@@ -1,0 +1,43 @@
+# Builds or updates the Next Stop database on Supabase. No software needed on your computer.
+# One-time setup: Settings → Secrets and variables → Actions → New repository secret
+#   Name:  SUPABASE_DB_URL
+#   Value: the "Session pooler" connection string from Supabase (Connect button → Session pooler),
+#          with your database password filled in.
+# Then: Actions tab → "Set up database" → Run workflow.
+name: Set up database
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/supabase/**"]
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secret is set
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB" ]; then
+            echo "::error::Add the SUPABASE_DB_URL secret first (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Install the Postgres client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Apply new database changes (migrations)
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: sh backend/supabase/apply.sh
+
+      - name: Load activities and deals (safe to re-run)
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$DB" -v ON_ERROR_STOP=1 -q -1 -f backend/supabase/seed.sql
+          psql "$DB" -t -A -c "select count(*) || ' activities loaded' from public.activities"

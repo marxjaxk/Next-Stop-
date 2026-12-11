@@ -1,0 +1,147 @@
+\set ON_ERROR_STOP 1
+-- users: A has Plus, B and C are free
+insert into auth.users(id,email,raw_user_meta_data) values
+ ('00000000-0000-0000-0000-00000000000a','a@x.com','{"name":"Avery"}'),
+ ('00000000-0000-0000-0000-00000000000b','b@x.com','{"name":"Blake"}'),
+ ('00000000-0000-0000-0000-00000000000c','c@x.com','{"name":"Casey"}');
+update public.profiles set plus_until = now() + interval '30 days' where id='00000000-0000-0000-0000-00000000000a';
+insert into public.activities(id,title,cat) values (101,'Throw axes','active');
+create table public.t_ids(k text primary key, v uuid);  grant all on public.t_ids to authenticated;
+
+create or replace function public.t_as(u text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', case u when 'A' then '00000000-0000-0000-0000-00000000000a'
+     when 'B' then '00000000-0000-0000-0000-00000000000b' when 'C' then '00000000-0000-0000-0000-00000000000c' else '' end, false);
+  perform set_config('request.jwt.claim.role', 'authenticated', false);
+end $$;
+grant execute on function public.t_as(text) to authenticated;
+create or replace function public.t_ok(cond boolean, msg text) returns void language plpgsql as $$
+begin if not coalesce(cond,false) then raise exception 'FAIL: %', msg; end if; raise notice 'pass: %', msg; end $$;
+grant execute on function public.t_ok(boolean,text) to authenticated;
+create or replace function public.t_fails(sql text, msg text) returns void language plpgsql as $$
+begin begin execute sql; exception when others then raise notice 'pass: % (%)', msg, sqlerrm; return; end;
+  raise exception 'FAIL (should have been blocked): %', msg; end $$;
+grant execute on function public.t_fails(text,text) to authenticated;
+
+select public.t_ok((select count(*) from public.profiles)=3, 'profiles auto-created on signup');
+set role authenticated;
+
+-- 1. nobody can give themselves Plus
+select public.t_as('B');
+update public.profiles set plus_until = now() + interval '1 year', name='Blake B' where id=auth.uid();
+select public.t_ok((select plus_until is null and name='Blake B' from public.profiles where id=auth.uid()), 'B cannot self-grant Plus but can edit name');
+select public.t_ok((select count(*) from public.profiles)=1, 'B sees only own private profile row');
+select public.t_ok((select count(*) from public.public_profiles)=3, 'public cards visible');
+
+-- 2. groups
+select public.t_fails($$insert into public.groups(name) values ('B group')$$, 'free user cannot create a group');
+select public.t_as('A');
+with x as (insert into public.groups(name,visibility) values ('417 Newcomers','public') returning id) insert into public.t_ids select 'g1', id from x;
+with x as (insert into public.groups(name,visibility) values ('Supper Club','private') returning id) insert into public.t_ids select 'g2', id from x;
+select public.t_ok(public.is_leader((select v from public.t_ids where k='g1')), 'A leads g1');
+select public.t_as('B');
+select public.join_group((select v from public.t_ids where k='g1'));
+select public.t_ok(public.is_member((select v from public.t_ids where k='g1')), 'B joined public group');
+select public.t_fails($$select public.join_group((select v from public.t_ids where k='g2'))$$, 'B cannot join private group without code');
+select public.t_fails($$select * from public.group_secrets$$, 'join codes are not readable');
+select public.t_ok((select count(*) from public.groups where id=(select v from public.t_ids where k='g2'))=0, 'private group hidden from non-members');
+select public.t_ok(public.group_join_code((select v from public.t_ids where k='g2')) is null, 'non-leader cannot fetch code');
+reset role; select set_config('my.code', (select join_code from public.group_secrets limit 1), false); set role authenticated;
+select public.t_as('B');
+select public.t_ok(public.join_group_with_code(current_setting('my.code')) is not null, 'B joins private group with code');
+
+-- 3. group event proposals need leader approval
+with x as (insert into public.events(title,starts_at,group_id,visibility)
+  values ('Taco crawl', now()+interval '2 days', (select v from public.t_ids where k='g1'), 'group') returning id) insert into public.t_ids select 'e1', id from x;
+select public.t_ok((select status from public.events where id=(select v from public.t_ids where k='e1'))='pending', 'member proposal starts pending');
+update public.events set status='approved' where id=(select v from public.t_ids where k='e1');
+select public.t_ok((select status from public.events where id=(select v from public.t_ids where k='e1'))='pending', 'proposer cannot self-approve');
+select public.t_fails($$select public.review_event((select v from public.t_ids where k='e1'), true)$$, 'non-leader cannot approve');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e1'))=0, 'outsider cannot see pending group event');
+select public.t_fails($$insert into public.events(title,starts_at,group_id,visibility) values ('sneak', now()+interval '1 day', (select v from public.t_ids where k='g1'),'group')$$, 'non-member cannot propose into group');
+select public.t_as('A');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e1'))=1, 'leader sees pending proposal');
+select public.review_event((select v from public.t_ids where k='e1'), true);
+select public.t_ok((select status from public.events where id=(select v from public.t_ids where k='e1'))='approved', 'leader approves');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e1'))=0, 'approved group event still members-only');
+select public.t_as('B');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e1'))=1, 'member sees approved group event');
+insert into public.rsvps(event_id) values ((select v from public.t_ids where k='e1'));
+select public.t_ok((select count(*) from public.rsvps)=1, 'member can RSVP');
+
+-- 4. private events (Plus) with invites
+select public.t_fails($$insert into public.events(title,starts_at,visibility) values ('My secret dinner', now()+interval '3 days','private')$$, 'free user cannot host private event');
+select public.t_as('A');
+with x as (insert into public.events(title,starts_at,visibility) values ('Friendsgiving', now()+interval '3 days','private') returning id) insert into public.t_ids select 'e2', id from x;
+insert into public.event_invites(event_id,user_id) values ((select v from public.t_ids where k='e2'),'00000000-0000-0000-0000-00000000000c');
+select public.t_as('B');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e2'))=0, 'uninvited cannot see private event');
+select public.t_fails($$insert into public.rsvps(event_id) values ((select v from public.t_ids where k='e2'))$$, 'uninvited cannot RSVP');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e2'))=1, 'invited guest sees private event');
+
+-- 5. friends-only events need a mutual follow
+select public.t_as('A');
+with x as (insert into public.events(title,starts_at,visibility) values ('Board game night', now()+interval '4 days','friends') returning id) insert into public.t_ids select 'e3', id from x;
+insert into public.follows(follower,followee) values (auth.uid(),'00000000-0000-0000-0000-00000000000b');
+select public.t_as('B');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e3'))=0, 'one-way follow is not enough');
+insert into public.follows(follower,followee) values (auth.uid(),'00000000-0000-0000-0000-00000000000a');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e3'))=1, 'mutual follow sees friends event');
+
+-- 6. deals: limited quantity, once per user, Plus-only, codes hidden
+reset role;
+insert into public.deals(id,biz_name,value,title,qty) values ('c1','Brick City Axe','2-for-1','Lanes',1);
+insert into public.deal_codes values ('c1','AXE2FOR1');
+insert into public.deals(id,biz_name,value,title,plus_only) values ('c9','Summit','$15','Day pass',true);
+insert into public.deal_codes values ('c9','SUMMIT15');
+insert into public.deals(id,biz_name,value,title,min_level) values ('c8','Lone Pine','$1','Tacos',3);
+insert into public.deal_codes values ('c8','TACO1');
+set role authenticated;
+select public.t_as('B');
+select public.t_fails($$select * from public.deal_codes$$, 'codes not readable directly');
+select public.t_ok(public.claim_deal('c1')='AXE2FOR1', 'B claims limited deal');
+select public.t_ok(public.claim_deal('c1')='AXE2FOR1', 'B re-opening claim gets same code, no double count');
+select public.t_ok((select remaining from public.deal_stock where id='c1')=0, 'stock goes to 0');
+select public.t_fails($$select public.claim_deal('c9')$$, 'free user blocked from Plus deal');
+select public.t_fails($$select public.claim_deal('c8')$$, 'level gate works');
+select public.t_as('C');
+select public.t_fails($$select public.claim_deal('c1')$$, 'sold out for C');
+select public.t_as('A');
+select public.t_ok(public.claim_deal('c9')='SUMMIT15', 'Plus user claims Plus deal');
+
+-- 7. posts + blocking
+select public.t_as('A');
+insert into public.posts(activity_id,note,visibility) values (101,'Hit the bullseye!','friends');
+insert into public.posts(activity_id,note,visibility) values (101,'Public one','public');
+select public.t_as('B');
+select public.t_ok((select count(*) from public.posts)=2, 'friend sees friends + public posts');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.posts)=1, 'non-friend sees only public post');
+insert into public.blocks(blocked) values ('00000000-0000-0000-0000-00000000000a');
+select public.t_ok((select count(*) from public.posts)=0, 'blocking hides their posts');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e2'))=0, 'blocking hides their events too');
+
+-- 8. anon (logged out) can browse the catalog and public events only
+reset role; set role anon; select set_config('request.jwt.claim.sub','',false); select set_config('request.jwt.claim.role','anon',false);
+select public.t_ok((select count(*) from public.activities)=1, 'anon reads catalog');
+select public.t_ok((select count(*) from public.events)=0, 'anon sees no group/private/friends events');
+reset role;
+
+-- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
+reset role;
+select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
+set role authenticated; select public.t_as('A');
+select public.delete_account();
+reset role;
+select public.t_ok((select count(*) from auth.users where id='00000000-0000-0000-0000-00000000000a')=0, 'delete_account removes the login');
+select public.t_ok((select count(*) from public.profiles where id='00000000-0000-0000-0000-00000000000a')=0, 'delete_account removes the profile');
+select public.t_ok((select count(*) from public.posts where user_id='00000000-0000-0000-0000-00000000000a')=0, 'delete_account removes their posts');
+select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')=0, 'no group is left with a deleted leader');
+select public.t_ok((select count(*) from auth.users)=2, 'other accounts untouched');
+set role anon; select set_config('request.jwt.claim.sub','',false);
+select public.t_fails('select public.delete_account()', 'logged-out user cannot call delete_account');
+reset role;
+select 'ALL TESTS PASSED' as result;
