@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Next Stop</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#0E0F12"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Next Stop"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%230E0F12%27/%3E%3Cg stroke=%27%23fff%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27%3E%3Cpath d=%27M27 64 L27 46 Q27 30 43 30 L56 30 Q72 30 72 46 L72 50%27 stroke-width=%2711%27/%3E%3Ccircle cx=%2727%27 cy=%2774%27 r=%278%27 stroke-width=%277%27/%3E%3C/g%3E%3Ccircle cx=%2772%27 cy=%2768%27 r=%2710%27 fill=%27%23C8FF3D%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><style>
 :root{
@@ -733,7 +734,10 @@ small{letter-spacing:0}
 .livebtn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 2px;padding:12px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:14.5px}.livebtn.on{background:var(--surface);color:var(--ink);border:1px solid var(--line);font-weight:700}
 .wl-fine a{color:inherit;text-decoration:underline}
 .wl-inv{margin:18px auto 0;max-width:300px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);color:#fff;font-size:14px;line-height:1.35;text-align:center}.wl-inv small{display:block;color:rgba(255,255,255,.75);font-size:12.5px;margin-top:4px}
-.invcard{font-size:16px;line-height:1.4;padding:6px 0 4px}.invcard small{display:block;color:var(--muted);font-size:13.5px;margin-top:6px}a.sbtn{display:flex;text-decoration:none;color:inherit}
+.invcard{font-size:16px;line-height:1.4;padding:6px 0 4px}.invcard small{display:block;color:var(--muted);font-size:13.5px;margin-top:6px}
+body.ns-live [data-act="bell"] .dot{display:none}body.ns-live.ns-unread [data-act="bell"] .dot{display:block}
+.nrows{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px}.nrow{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border-radius:10px;background:var(--bg);width:100%}.nrow.new{background:var(--brand-soft,rgba(61,214,140,.12))}.nrow div{flex:1;min-width:0}.nrow b{display:block;font-size:14.5px;line-height:1.3}.nrow small{display:block;color:var(--muted);font-size:13px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nrow i{font-style:normal;color:var(--muted);font-size:12px;flex:none}
+.nsws{margin-top:14px;display:flex;flex-direction:column;gap:8px}.nsw{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--bg)}.nsw div{flex:1}.nsw b{display:block;font-size:15px}.nsw small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.nsw input{width:22px;height:22px;accent-color:var(--brand)}a.sbtn{display:flex;text-decoration:none;color:inherit}
 #lmap{position:absolute;inset:0;background:var(--bg);z-index:0}.lm-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-weight:600;padding:20px;text-align:center}
 .leaflet-container{font:inherit;background:var(--bg)}.leaflet-control-attribution{font-size:10px!important;background:rgba(0,0,0,.45)!important;color:#ccc!important}.leaflet-control-attribution a{color:#ddd!important}
 .app:has(#lmap) .leaflet-bottom{bottom:0}
@@ -753,7 +757,9 @@ small{letter-spacing:0}
    Leave both blank to run the app in local-only demo mode. */
 window.NEXTSTOP_CONFIG = window.NEXTSTOP_CONFIG || {
   supabaseUrl: "https://bopogoxrmbjtwwyggtxj.supabase.co",
-  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvcG9nb3hybWJqdHd3eWdndHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTIzNTcsImV4cCI6MjExMjUyODM1N30.V4eQ6UmZ71h1kNjM-TaeN3Ztpai8hsWp4fDrJg2EHxw"
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvcG9nb3hybWJqdHd3eWdndHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTIzNTcsImV4cCI6MjExMjUyODM1N30.V4eQ6UmZ71h1kNjM-TaeN3Ztpai8hsWp4fDrJg2EHxw",
+  vapidPublic: "BKLOiND9kMTd-ly4gNFdCrf3UH6K6bmt0klaOdyos4WYN-xDhlhkdezbm3WlYwa0Dp6_d_J_VkGxedWlN94nSpU",   /* public half of the push key; the private half lives in Supabase secrets */
+  siteUrl: "https://marxjaxk.github.io/Next-Stop-/"
 };
 /* Demo content (sample people, posts, events, groups, deals) shows only when the backend is off,
    or when someone turns on "Show sample content" (You tab) or opens the site with ?demo. */
@@ -4585,6 +4591,110 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   rpc("invite_preview",{p_token:t}).then(p=>{if(!p){try{localStorage.removeItem(INVK)}catch(e){}toast("This invite link is no longer active.");return}
     invPrev=p;if(uid())acceptPending();else invBanner()}).catch(e=>console.warn("invite",e));
 })();
+
+/* ---------- notifications: the bell inbox + phone/desktop push ----------
+   Sending happens on the server (database triggers + the "push" Edge Function). */
+const VAPID=CFG.vapidPublic||"";
+const isStandalone=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&/^https:/.test(location.protocol)&&!!VAPID;
+let swReg=null,pendingOpen=null,unread=0;
+if(!isDemo())document.body.classList.add("ns-live");
+if("serviceWorker" in navigator&&/^https:/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").then(r=>{swReg=r}).catch(e=>console.warn("sw",e));
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.nsOpen){try{const o=new URL(e.data.nsOpen).searchParams.get("open");if(o)openTarget(o)}catch(err){}}});
+}
+const u8=b=>Uint8Array.from(atob(b.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((b.length+3)%4)),c=>c.charCodeAt(0));
+async function swReady(){return swReg||await navigator.serviceWorker.ready}
+async function pushStatus(){
+  if(isIOS&&!isStandalone()&&!("PushManager" in window))return "ios-install";
+  if(!pushOK())return "unsupported";
+  if(Notification.permission==="denied")return "blocked";
+  try{const s=await (await swReady()).pushManager.getSubscription();return s&&Notification.permission==="granted"?"on":"off"}catch(e){return "off"}
+}
+function iosHelp(){sheet(`<h3>Get notifications on iPhone</h3><small>iPhone only sends notifications to apps on your home screen. It takes 10 seconds:</small>
+  <ol style="margin:14px 0 0;padding-left:20px;line-height:1.7;font-size:15px"><li>Tap the <b>Share</b> button at the bottom of Safari.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Next Stop from your home screen and turn notifications on in the You tab.</li></ol>`)}
+const savePrefs=body=>rest("push_prefs","on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:{user_id:uid(),...body}});
+api.enablePush=async()=>{
+  if(!uid()){api.codeSheet("email",()=>{});toast("Sign in first so we know where to send them.");return false}
+  const st=await pushStatus();
+  if(st==="ios-install"){iosHelp();return false}
+  if(st==="unsupported"){toast("This browser can't show notifications. Try Chrome or Safari.");return false}
+  if(st==="blocked"){toast("Notifications are blocked for this site. Allow them in your browser settings, then try again.");return false}
+  let perm;try{perm=await Notification.requestPermission()}catch(e){perm="default"}
+  if(perm!=="granted"){toast("No problem. You can turn them on later in the You tab.");return false}
+  try{
+    const r=await swReady();let s=await r.pushManager.getSubscription();
+    if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)});
+    const j=s.toJSON();
+    await rpc("save_push_sub",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent.slice(0,200)});
+    try{await savePrefs({tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Chicago"})}catch(e){}
+    toast("Notifications are on.");return true;
+  }catch(err){toast("Couldn't turn on notifications: "+esc(err.message||String(err)));return false}
+};
+api.disablePush=async()=>{
+  try{const s=await (await swReady()).pushManager.getSubscription();if(s){try{await rpc("remove_push_sub",{p_endpoint:s.endpoint})}catch(e){}await s.unsubscribe()}}catch(e){}
+  toast("Notifications are off on this device.");
+};
+async function notifSheet(){
+  if(!uid()){api.codeSheet("email",()=>{});toast("Sign in to set up notifications.");return}
+  const st=await pushStatus();
+  let pr={reminders:true,social:true,groups:true};try{const [p]=await rest("push_prefs","user_id=eq."+uid()+"&select=reminders,social,groups");if(p)pr=p}catch(e){}
+  const label={on:"On for this device.",off:"Off for this device.",blocked:"Blocked in your browser settings.",unsupported:"This browser can't show notifications.","ios-install":"Add Next Stop to your home screen to get them on iPhone."}[st];
+  const row=(k,t,d)=>`<label class="nsw"><div><b>${t}</b><small>${d}</small></div><input type="checkbox" data-npref="${k}" ${pr[k]?"checked":""}></label>`;
+  const bg=sheet(`<h3>Notifications</h3><small>${label}</small>
+    ${st==="on"?`<button class="post-it ghost" data-pushoff>Turn off on this device</button>`:st==="ios-install"?`<button class="post-it" data-iosh>Show me how</button>`:st==="off"?`<button class="post-it" data-pushon>Turn on notifications</button>`:""}
+    <div class="nsws">${row("reminders","Event reminders","The day before and 2 hours before anything you're going to.")}${row("social","Friends & comments","Props, comments, new followers, RSVPs to your events.")}${row("groups","Groups","Events to approve, new members, and decisions on your proposals.")}</div>
+    <small style="display:block;margin-top:10px">Everything also shows up under the bell, even with these off.</small>`);
+  const on=bg.querySelector("[data-pushon]");if(on)on.onclick=async()=>{on.disabled=true;if(await api.enablePush()){bg.remove();notifSheet()}else on.disabled=false};
+  const off=bg.querySelector("[data-pushoff]");if(off)off.onclick=async()=>{await api.disablePush();bg.remove();notifSheet()};
+  const ih=bg.querySelector("[data-iosh]");if(ih)ih.onclick=()=>{bg.remove();iosHelp()};
+  bg.querySelectorAll("[data-npref]").forEach(c=>c.onchange=async()=>{try{await savePrefs({[c.dataset.npref]:c.checked})}catch(err){c.checked=!c.checked;toast(esc(err.message))}});
+}
+async function pullInbox(){
+  if(!uid())return [];
+  const L=await rest("notifications","select=id,title,body,url,kind,created_at,read_at&order=created_at.desc&limit=60");
+  unread=L.filter(n=>!n.read_at).length;document.body.classList.toggle("ns-unread",unread>0);return L;
+}
+async function inboxSheet(){
+  if(!uid()){const bg=sheet(`<h3>Notifications</h3><small>Sign in to see when friends comment, RSVP or join your groups.</small><button class="post-it" data-insign>Sign in</button>`);bg.querySelector("[data-insign]").onclick=()=>{bg.remove();api.codeSheet("email",()=>{})};return}
+  const bg=sheet(`<h3>Notifications</h3><div class="nrows" id="nsInbox"><div class="empty" style="padding:8px">Loading…</div></div><button class="post-it ghost" data-nsnotif>Notification settings</button>`);
+  const box=bg.querySelector("#nsInbox");
+  let L=[];try{L=await pullInbox()}catch(err){box.innerHTML=`<div class="empty" style="padding:8px">${esc(err.message)}</div>`;return}
+  box.innerHTML=L.length?L.map(n=>`<button class="nrow ${n.read_at?"":"new"}" data-nopen="${esc((n.url||"").replace(/^\?open=/,""))}"><div><b>${esc(n.title)}</b>${n.body?`<small>${esc(n.body)}</small>`:""}</div><i>${agoTxt(n.created_at)}</i></button>`).join("")
+    :`<div class="empty" style="padding:8px 0">Nothing yet. When friends comment, RSVP or join your groups, it shows up here.</div>`;
+  box.querySelectorAll("[data-nopen]").forEach(b=>b.onclick=()=>{bg.remove();if(b.dataset.nopen)openTarget(b.dataset.nopen)});
+  if(unread){rest("notifications","read_at=is.null",{method:"PATCH",headers:{Prefer:"return=minimal"},body:{read_at:new Date().toISOString()}}).then(()=>{unread=0;document.body.classList.remove("ns-unread")}).catch(()=>{})}
+}
+async function openTarget(o){
+  const i=o.indexOf(":"),k=o.slice(0,i),id=o.slice(i+1);if(!k||!id)return;
+  if(!S.profile||document.querySelector(".ob,.welcome")||!uid()){pendingOpen=o;return}
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  if(k==="ev"){let e=EV(id);if(!e){try{await hydrate()}catch(err){}e=EV(id)}if(e)evSheet(e);else toast("That event has ended or was removed.")}
+  else if(k==="g"){if(!G(id)){try{await hydrate()}catch(err){}}if(G(id))groupSheet(id);else toast("That group isn't available anymore.")}
+  else if(k==="u")api.profileSheet(id);
+  else if(k==="post"){const p=SEED.find(x=>x.srv&&x.id===id)||(S.myPosts||[]).find(x=>x.srvId===id);api.commentsSheet(id,p||null)}
+}
+(function(){const m=location.search.match(/[?&]open=([a-z]+:[A-Za-z0-9-]+)/);if(!m)return;pendingOpen=m[1];
+  const q=location.search.replace(/([?&])open=[^&]*&?/,"$1").replace(/[?&]$/,"");history.replaceState(null,"",location.pathname+q+location.hash)})();
+{const _pull2=api.pull;api.pull=async function(){await _pull2.apply(this,arguments);try{await pullInbox()}catch(e){}
+  if(pendingOpen&&S.profile&&!document.querySelector(".ob,.welcome")){const o=pendingOpen;pendingOpen=null;setTimeout(()=>openTarget(o),300)}}}
+{const _r2=render;render=function(){_r2.apply(this,arguments);if(pendingOpen&&uid()&&S.profile&&!document.querySelector(".ob,.welcome")){const o=pendingOpen;pendingOpen=null;setTimeout(()=>openTarget(o),300)}}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&uid())pullInbox().catch(()=>{})});
+/* entry points */
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target;if(!t)return;
+  const bell=t.closest('[data-act="bell"]');if(bell&&!isDemo()){e.preventDefault();e.stopImmediatePropagation();inboxSheet();return}
+  if(t.closest("[data-nsnotif]")){e.preventDefault();e.stopImmediatePropagation();document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());notifSheet();return}
+  const sh=t.closest('[data-act="share"]');if(sh&&!isDemo()){e.preventDefault();e.stopImmediatePropagation();
+    const evb=sh.parentElement&&sh.parentElement.querySelector("[data-ev]");const ev=evb&&EV(evb.dataset.ev);
+    if(ev&&(api.srvEvents.has(ev.id)||ev.host==="me"))api.invite("event",ev.id,{t:ev.t,when:evWhenTxt(ev.when),place:(ev.place||"").replace(/ Springfield MO$/,"")});
+    else api.invite("friend");return}
+},true);
+{const _y2=youView;youView=function(){const h=_y2();return h.replace('<div class="settings">','<div class="settings"><button class="sbtn" data-nsnotif>\u{1F514} Notifications '+I.chev+'</button>')}}
+{const _tr=toggleRsvp;toggleRsvp=function(id){_tr.apply(this,arguments);
+  if(S.rsvp[id]&&uid()&&pushOK()&&Notification.permission==="default"&&!S.pushAsked){S.pushAsked=1;save();
+    setTimeout(()=>{const bg=sheet(`<h3>Want a reminder?</h3><small>We'll ping you the day before and 2 hours before. You can change this anytime.</small><button class="post-it" data-rem>Turn on reminders</button><button class="post-it ghost" data-remno>Not now</button>`);
+      bg.querySelector("[data-rem]").onclick=async()=>{bg.remove();await api.enablePush()};bg.querySelector("[data-remno]").onclick=()=>bg.remove()},600)}}}
 
 /* boot */
 if(uid())api.pull();
