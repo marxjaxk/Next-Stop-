@@ -18,26 +18,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the secret is set
+      - name: Read the connection string
         env:
-          DB: ${{ secrets.SUPABASE_DB_URL }}
+          RAW: ${{ secrets.SUPABASE_DB_URL }}
+        shell: python
         run: |
-          if [ -z "$DB" ]; then
-            echo "::error::Add the SUPABASE_DB_URL secret first (Settings → Secrets and variables → Actions)."
-            exit 1
-          fi
+          import os, re, sys
+          from urllib.parse import unquote
+          raw = (os.environ.get("RAW") or "").strip().strip('"').strip("'")
+          def stop(msg):
+              print("::error::" + msg); sys.exit(1)
+          if not raw:
+              stop("The SUPABASE_DB_URL secret is missing. Add it under Settings → Secrets and variables → Actions.")
+          m = re.search(r"postgres(?:ql)?://\S+", raw)
+          if not m:
+              hint = "It looks like only a password." if "@" not in raw and len(raw) < 80 else "It doesn't contain postgresql://."
+              stop("The secret isn't a Supabase connection string. " + hint + " Copy the whole line that starts with postgresql:// from Supabase → Connect → Session pooler.")
+          url = m.group(0)
+          if "YOUR-PASSWORD" in url.upper() or "YOUR_PASSWORD" in url.upper():
+              stop("The secret still says [YOUR-PASSWORD]. Replace it (and the brackets) with your real database password.")
+          rest = url.split("://", 1)[1]
+          creds, _, hostpart = rest.rpartition("@")
+          if not creds:
+              stop("The connection string has no user and password before the @ sign.")
+          user, _, pw = creds.partition(":")
+          if pw.startswith("[") and pw.endswith("]"):
+              pw = pw[1:-1]
+          pw = unquote(pw)
+          hostport, _, db = hostpart.partition("/")
+          db = (db.split("?")[0] or "postgres")
+          host, _, port = hostport.partition(":")
+          port = port or "5432"
+          print(f"Connecting as {user} to {host}:{port}/{db}")
+          if "pooler.supabase.com" not in host:
+              print("::warning::This isn't the Session pooler address. If the connection fails, use Connect → Session pooler in Supabase.")
+          q = lambda v: "'" + v.replace("\\", "\\\\").replace("'", "\\'") + "'"
+          conn = f"host={q(host)} port={q(port)} dbname={q(db)} user={q(unquote(user))} password={q(pw)} sslmode=require"
+          print("::add-mask::" + pw)
+          print("::add-mask::" + conn)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("DB<<NS_EOF\n" + conn + "\nNS_EOF\n")
 
       - name: Install the Postgres client
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
 
+      - name: Test the connection
+        run: psql "$DB" -t -A -c "select 'Connected to Postgres ' || current_setting('server_version')"
+
       - name: Apply new database changes (migrations)
-        env:
-          DB: ${{ secrets.SUPABASE_DB_URL }}
         run: sh backend/supabase/apply.sh
 
       - name: Load activities and deals (safe to re-run)
-        env:
-          DB: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           psql "$DB" -v ON_ERROR_STOP=1 -q -1 -f backend/supabase/seed.sql
           psql "$DB" -t -A -c "select count(*) || ' activities loaded' from public.activities"
