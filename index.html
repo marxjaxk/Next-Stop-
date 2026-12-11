@@ -731,7 +731,9 @@ small{letter-spacing:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3DD68C;margin-right:6px;box-shadow:0 0 0 3px rgba(61,214,140,.25);animation:lvp 2s infinite}@keyframes lvp{50%{box-shadow:0 0 0 6px rgba(61,214,140,0)}}
 .livebtn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 2px;padding:12px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:14.5px}.livebtn.on{background:var(--surface);color:var(--ink);border:1px solid var(--line);font-weight:700}
-.wl-fine a{color:inherit;text-decoration:underline}a.sbtn{display:flex;text-decoration:none;color:inherit}
+.wl-fine a{color:inherit;text-decoration:underline}
+.wl-inv{margin:18px auto 0;max-width:300px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);color:#fff;font-size:14px;line-height:1.35;text-align:center}.wl-inv small{display:block;color:rgba(255,255,255,.75);font-size:12.5px;margin-top:4px}
+.invcard{font-size:16px;line-height:1.4;padding:6px 0 4px}.invcard small{display:block;color:var(--muted);font-size:13.5px;margin-top:6px}a.sbtn{display:flex;text-decoration:none;color:inherit}
 #lmap{position:absolute;inset:0;background:var(--bg);z-index:0}.lm-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-weight:600;padding:20px;text-align:center}
 .leaflet-container{font:inherit;background:var(--bg)}.leaflet-control-attribution{font-size:10px!important;background:rgba(0,0,0,.45)!important;color:#ccc!important}.leaflet-control-attribution a{color:#ddd!important}
 .app:has(#lmap) .leaflet-bottom{bottom:0}
@@ -1616,7 +1618,7 @@ function feedView(){
   if(feedSeg==="local") posts=isDemo()?[...SEED].reverse():SEED.filter(p=>!p.a||available(A(p.a)));
   if(!posts.length){const E=(t,b)=>`<div class="empty" style="padding-top:60px"><div style="font-size:44px">🎲</div><b style="color:var(--ink);font-size:17px;display:block;margin:8px 0 4px">${t}</b>${b}</div>`;
     h+=feedSeg==="local"&&!isDemo()?E("No check-ins near you yet","Be the first. Tap the dice, go do something new, and post it. People nearby will see it here.")
-      :feedSeg==="friends"&&!isDemo()?E("Your feed starts here",`Post what you try, and follow people from <a href="#" data-seg="local" style="color:var(--brand-text);font-weight:700">Near you</a> to see their check-ins.`)
+      :feedSeg==="friends"&&!isDemo()?E("Your feed starts here",`Post what you try, follow people from <a href="#" data-seg="local" style="color:var(--brand-text);font-weight:700">Near you</a>, or <a href="#" data-invfriend style="color:var(--brand-text);font-weight:700">invite a friend</a>.`)
       :E("Nothing yet","Tap the dice, go do something new, and post it here.")}
   if(feedSeg!=="you"){const up=allEvents().slice(0,3);if(up.length)h+=`<div class="section"><div class="sec-h"><b>Happening soon</b><span style="display:flex;gap:14px">${`<a href="#" data-goto="map">🗺️ Map</a>`}<a href="#" data-host="1">＋ Host</a></span></div></div><div class="evlist">${up.map(evMini).join("")}</div>`}
   posts.forEach((p,i)=>{h+=postCard(p,i);if(feedSeg!=="you"&&i===1)h+=sponsoredPost();if(feedSeg==="friends"&&i===3){const e=SEED_EVENTS[0];if(e&&new Date(e.when)>new Date())h+=eventPost(e)}});
@@ -4494,6 +4496,95 @@ document.addEventListener("click",e=>{
   if(e.target.closest&&e.target.closest("[data-nsout]")){e.preventDefault();api.signOut().then(()=>toast("Signed out. Your data is safe in your account."))}
 });
 const st=document.createElement("style");st.textContent=`.sheet-bg.nsauth{z-index:200}#toast{z-index:300}.nsacct{text-align:left;display:flex;align-items:center;gap:12px;justify-content:space-between;margin:12px 16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.nsacct small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}.nsdel{display:block;margin:-4px 16px 8px auto;padding:4px 2px;background:none;color:var(--ink2);font-size:12.5px;text-decoration:underline}.nsacct button{flex:none;padding:8px 14px;border-radius:999px;background:var(--brand);color:#fff;font-weight:800;font-size:13px}`;document.head.appendChild(st);
+
+/* ---------- invite links: friends, events, groups ----------
+   Link looks like https://marxjaxk.github.io/Next-Stop-/?i=k7f3a9c2d1
+   The server checks who may share what (see 20261211000004_invites.sql). */
+const SITE=/^https?:/.test(location.protocol)?location.origin+location.pathname:(CFG.siteUrl||"https://marxjaxk.github.io/Next-Stop-/");
+const INVK="ns_inv";
+let invPrev=null;
+const invUrl=t=>SITE+"?i="+t;
+const evWhenTxt=iso=>{const d=new Date(iso);return d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" · "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};
+function shareOut(title,text,url){
+  if(navigator.share){navigator.share({title,text,url}).catch(()=>{});return}
+  const msg=text+" "+url;
+  const bg=sheet(`<h3>${esc(title)}</h3><small>Send this link. When they open it and sign in, it works automatically.</small>
+    <div class="gcode" style="margin-top:14px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(url)}</span><button data-invcopy>Copy</button></div>
+    <div class="gact" style="margin-top:6px"><a class="post-it" style="text-align:center;text-decoration:none" href="sms:?&body=${encodeURIComponent(msg)}">Text it</a><a class="post-it ghost" style="text-align:center;text-decoration:none" href="mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(msg)}">Email it</a></div>`);
+  bg.querySelector("[data-invcopy]").onclick=async e=>{try{await navigator.clipboard.writeText(url);e.target.textContent="Copied ✓"}catch(err){prompt("Copy this link:",url)}};
+}
+api.invite=async(kind,target,meta)=>{
+  meta=meta||{};
+  if(!uid()){api.codeSheet("email",()=>{});toast("Sign in first so your friends land with you.");return}
+  if(kind==="event"&&!api.srvEvents.has(target)){toast("Saving your event. Try again in a few seconds.");pushChanges();return}
+  if(kind==="group"&&!api.srvGroups.has(target)){toast("Saving your group. Try again in a few seconds.");pushChanges();return}
+  let tok;try{tok=await rpc("create_invite",kind==="friend"?{p_kind:"friend"}:{p_kind:kind,p_target:target})}catch(err){toast(esc(err.message));return}
+  const url=invUrl(tok);
+  if(kind==="friend")shareOut("Join me on Next Stop","Come try new stuff with me on Next Stop. Open this and we'll be connected:",url);
+  else if(kind==="event")shareOut("You're invited: "+meta.t,`Come with me: ${meta.t} · ${meta.when}${meta.place?" at "+meta.place:""}.`,url);
+  else shareOut("Join "+meta.n,`Join our group "${meta.n}" on Next Stop:`,url);
+};
+function invLine(p){
+  if(!p)return"";
+  if(p.kind==="event")return `<b>${esc(p.from)}</b> invited you to <b>${esc(p.title)}</b><small>${esc(evWhenTxt(p.starts_at))}${p.place?" · "+esc(p.place):""}${p.going?` · ${p.going} going`:""}</small>`;
+  if(p.kind==="group")return `<b>${esc(p.from)}</b> invited you to join <b>${esc(p.name)}</b><small>${p.members} member${p.members===1?"":"s"}${p.private?" · private group":""}</small>`;
+  return `<b>${esc(p.from)}</b> invited you to Next Stop<small>Sign up and you'll be friends right away.</small>`;
+}
+function invBanner(){
+  if(!invPrev)return;
+  const w=document.querySelector(".welcome .wl-mid");
+  if(w&&!w.querySelector(".wl-inv")){const d=document.createElement("div");d.className="wl-inv";d.innerHTML=invLine(invPrev);w.appendChild(d);return}
+  if(!w&&S.profile&&!uid()&&!document.querySelector(".invsheet")){
+    const bg=sheet(`<div class="invcard">${invLine(invPrev)}</div><button class="post-it" data-invsign>Sign in to accept</button><button class="post-it ghost" data-invno>Not now</button>`);bg.classList.add("invsheet");
+    bg.querySelector("[data-invsign]").onclick=()=>{bg.remove();api.codeSheet("email",()=>{})};
+    bg.querySelector("[data-invno]").onclick=()=>{bg.remove();invPrev=null;try{localStorage.removeItem(INVK)}catch(e){}};
+  }
+}
+let invOpen=null;
+function openInv(o){if(!o)return;
+  if(o.kind==="event"){const e=EV(o.id);if(e){evSheet(e)}else toast("Couldn't find that event. It may have ended.")}
+  else if(o.kind==="group"){if(G(o.id))groupSheet(o.id)}
+  else if(o.kind==="friend"&&o.id)api.profileSheet(o.id);
+}
+async function acceptPending(){
+  let t=null;try{t=localStorage.getItem(INVK)}catch(e){}
+  if(!t||!uid())return;
+  try{localStorage.removeItem(INVK)}catch(e){}
+  if(!invPrev){try{invPrev=await rpc("invite_preview",{p_token:t})}catch(e){}}
+  let r;try{r=await rpc("accept_invite",{p_token:t})}catch(err){toast(esc(err.message));invPrev=null;return}
+  const who=(invPrev&&invPrev.from)||"your friend";invPrev=null;
+  document.querySelectorAll(".wl-inv,.invsheet").forEach(x=>x.remove());
+  if(r.kind==="friend"){if(r.self){toast("That's your own invite link. Send it to a friend.");return}
+    (api.following=api.following||new Set()).add(r.user);toast(`You and ${esc(who)} are now friends.`);invOpen={kind:"friend",id:r.user}}
+  else if(r.kind==="event"){toast(`You're on the guest list. Tap "I'm going" to RSVP.`);invOpen={kind:"event",id:r.event}}
+  else if(r.kind==="group"){ensureGroups();S.grp.joined[r.group]=1;syncMeta.joined=syncMeta.joined||{};syncMeta.joined[r.group]=1;keepMeta();toast("You're in the group.");invOpen={kind:"group",id:r.group}}
+  try{await hydrate()}catch(e){}
+  if(S.profile&&!document.querySelector(".ob,.welcome")){render();const o=invOpen;invOpen=null;setTimeout(()=>openInv(o),250)}
+}
+{const _pull=api.pull;api.pull=async function(){await _pull.apply(this,arguments);await acceptPending()}}
+{const _ro=renderOb;renderOb=function(){_ro.apply(this,arguments);invBanner()}}
+{const _r=render;render=function(){_r.apply(this,arguments);if(invOpen&&S.profile&&!document.querySelector(".ob,.welcome")){const o=invOpen;invOpen=null;setTimeout(()=>openInv(o),250)}}}
+/* entry points */
+{const _y=youView;youView=function(){let h=_y();const card=`<button class="bizbanner" data-invfriend style="margin-top:14px"><div><b>Invite friends</b><small>Send your link. When they join, you're friends automatically.</small></div><span class="go2">Share</span></button>`;const i=h.indexOf('<button class="recapbtn"');return i>0?h.slice(0,i)+card+h.slice(i):h+card}}
+{const _es=evSheet;evSheet=function(e){_es.apply(this,arguments);if(!e||e.sample)return;const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg)return;
+  const canShare=e.host==="me"||(api.srvEvents.has(e.id)&&e.vis==="public"&&e.open==="anyone");if(!canShare)return;
+  const b=document.createElement("button");b.className="post-it ghost";b.textContent="Invite people";b.dataset.inv="ev";
+  const anchor=bg.querySelector("#evGo,#evDel");anchor?anchor.before(b):bg.querySelector(".sheet").appendChild(b);
+  b.onclick=()=>api.invite("event",e.id,{t:e.t,when:evWhenTxt(e.when),place:(e.place||"").replace(/ Springfield MO$/,"")})}}
+{const _gs=groupSheet;groupSheet=function(id){_gs.apply(this,arguments);const g=G(id);if(!g||!isMember(g)||(g.vis==="private"&&!isLeader(g))||!(api.srvGroups.has(g.id)||g.leader==="me"))return;
+  const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg)return;
+  const b=document.createElement("button");b.className="post-it ghost";b.textContent="Invite people";b.style.marginTop="8px";
+  const anchor=bg.querySelector(".gnote");anchor?anchor.after(b):bg.querySelector(".sheet").appendChild(b);
+  b.onclick=()=>api.invite("group",g.id,{n:g.n})}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-invfriend]");if(!b)return;e.preventDefault();api.invite("friend")});
+/* arriving from a link */
+(function(){const m=location.search.match(/[?&]i=([a-z0-9]{6,20})/i);
+  if(m){try{localStorage.setItem(INVK,m[1].toLowerCase())}catch(e){}
+    const q=location.search.replace(/([?&])i=[^&]*&?/,"$1").replace(/[?&]$/,"");history.replaceState(null,"",location.pathname+q+location.hash)}
+  let t=null;try{t=localStorage.getItem(INVK)}catch(e){}if(!t)return;
+  rpc("invite_preview",{p_token:t}).then(p=>{if(!p){try{localStorage.removeItem(INVK)}catch(e){}toast("This invite link is no longer active.");return}
+    invPrev=p;if(uid())acceptPending();else invBanner()}).catch(e=>console.warn("invite",e));
+})();
 
 /* boot */
 if(uid())api.pull();
