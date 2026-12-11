@@ -735,6 +735,7 @@ small{letter-spacing:0}
 #lmap{position:absolute;inset:0;background:var(--bg)}.lm-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-weight:600;padding:20px;text-align:center}
 .leaflet-container{font:inherit;background:var(--bg)}.leaflet-control-attribution{font-size:10px!important;background:rgba(0,0,0,.45)!important;color:#ccc!important}.leaflet-control-attribution a{color:#ddd!important}
 .app:has(#lmap) .leaflet-bottom{bottom:0}
+#lmap.lm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
 .lpin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);background:var(--brand)}
 .lpin.pl{background:#1F2937;font-size:14px}.lpin.sp{border-color:#FFD43B}.lpin.done{opacity:.55}
 .lpin.ev{width:34px;height:38px;border-radius:9px;background:#fff;color:#111;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--brand)}.lpin.ev small{font-size:8px;font-weight:800;color:var(--brand)}.lpin.ev b{font-size:15px}.lpin.ev.going{background:var(--brand);color:#fff}.lpin.ev.going small{color:#fff}
@@ -3981,9 +3982,9 @@ initMap=function(){if(LMAP_FAIL&&isSgf())return _svgInitMap();const el=$("#lmap"
   loadLeaflet().then(()=>{if(!document.body.contains(el))return;LMAP&&LMAP.remove();
     const c=homeLL()||[37.209,-93.292];
     LMAP=L.map(el,{zoomControl:false,attributionControl:true,tap:true}).setView(c,S.home&&S.home.live?13:12);
-    const dark=(look().mode||"dark")!=="light";
-    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?"dark_all":"rastertiles/voyager"}/{z}/{x}/{y}{r}.png`,{subdomains:"abcd",maxZoom:19,
-      attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(LMAP);
+    const dark=(look().mode||"dark")!=="light";el.classList.toggle("lm-dark",dark);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
+      attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(LMAP);
     LMAP_LAYER=L.layerGroup().addTo(LMAP);
     const h=homeLL();if(h){LMAP_ME=L.marker(h,{icon:L.divIcon({className:"",html:'<div class="me-dot"></div>',iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,zIndexOffset:900}).addTo(LMAP)}
     LMAP.on("moveend",drawLmap);LMAP.on("click",()=>{mapSel=null;showMapCard()});
