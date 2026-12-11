@@ -736,8 +736,8 @@ small{letter-spacing:0}
    The anon key is safe to ship in the app: the database's security rules protect all data.
    Leave both blank to run the app in local-only demo mode. */
 window.NEXTSTOP_CONFIG = window.NEXTSTOP_CONFIG || {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://bopogoxrmbjtwwyggtxj.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvcG9nb3hybWJqdHd3eWdndHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTIzNTcsImV4cCI6MjExMjUyODM1N30.V4eQ6UmZ71h1kNjM-TaeN3Ztpai8hsWp4fDrJg2EHxw"
 };
 </script>
 </head>
@@ -4186,6 +4186,7 @@ api.block=(userId)=>rest("blocks","",{method:"POST",body:{blocked:userId},header
 
 /* ---------- sign-in sheet (phone or email code) ---------- */
 api.codeSheet=(mode,done)=>{
+  if(mode==="phone"&&!CFG.phoneSignIn)mode="email"; /* phone codes need Twilio: set phoneSignIn:true once it is connected */
   const isEmail=mode==="email";
   const bg=sheet(`<h3>${isEmail?"Sign in with email":"Continue with your phone"}</h3><small>We'll send a 6-digit code. No passwords.</small>
     <form class="form" id="nsA" style="margin:12px 0 0;padding:0">
@@ -4210,6 +4211,7 @@ document.addEventListener("click",e=>{
   const cont=()=>{if(S.profile){clearInterval(window.__wlT);render()}else{step++;renderOb()}};
   if(via==="phone")api.codeSheet("phone",cont);
   else if(via==="signin")api.codeSheet("email",cont);
+  else if(!CFG.oauth)api.codeSheet("email",cont); /* Google/Apple: set oauth:true once the providers are set up in Supabase */
   else{try{api.oauth(via)}catch(err){toast(esc(err.message))}}
 },true);
 
