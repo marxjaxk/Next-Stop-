@@ -3959,7 +3959,7 @@ window.PLACES_GEO={"St. Agnes Cathedral|533 S Jefferson Ave":[37.2041,-93.2903],
    Falls back to the simple Springfield map if the map library can't load. */
 let LMAP=null,LMAP_LAYER=null,LMAP_ME=null,LMAP_FAIL=false;mapLayer.places=mapLayer.places??1;
 const PL_E={hoops:"target",coffee:"cup",brew:"cup",drinks:"cup",diner:"fork",tacos:"fork",bowl:"target",escape:"lock",climb:"target",pottery:"edit",studio:"heart",museum:"map",theater:"ticket",music:"music",outdoor:"sun",nature:"sun",parks:"sun",paddle:"sun",golf:"target",fall:"sun",farm:"fork",library:"edit",volunteer:"users",trucks:"fork",karaoke:"mic",comedy:"ticket",games:"dice",ice:"snow",roller:"bolt",jump:"bolt",pickle:"target",runclub:"bolt",sweets:"fork",bakery:"fork",books:"edit",thrift:"gift",watch:"play",wild:"shield",stars:"moon",tours:"map",movies:"play",dance:"music",gym:"flame",combat:"flame",axe:"target",legend:"star",asian:"fork",thai:"fork",viet:"fork",indian:"fork",world:"fork",intl:"fork",cook:"fork",country:"music",downtown:"map",football:"trophy",piano:"music",skatepark:"bolt",symph:"music"};
-const plIcon=k=>window.ICON?ICON(PL_E[k]||(/^ch|^fe/.test(k)?"church":"pin")):"";
+const plIcon=k=>window.ICO_K?ICO_K(PL_E[k]||(/^ch|^fe/.test(k)?"church":"pin")):"";
 function loadLeaflet(){if(window.L&&L.map)return Promise.resolve();if(window.__llP)return window.__llP;
   window.__llP=new Promise((ok,no)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(c);
     const j=document.createElement("script");j.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";j.onload=()=>ok();j.onerror=()=>{window.__llP=null;no()};document.head.appendChild(j);setTimeout(()=>{if(!(window.L&&L.map)){window.__llP=null;no()}},12000)});
@@ -4105,6 +4105,7 @@ const RE=/(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic})(?:️|︎|\p{E
 const KEEP=/^[©®™]$/;
 const svg=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
 window.ICON=svg;
+window.ICO_K=k=>svg(P[k]?k:"pin");
 window.EMO_ICON=e=>{const b=String(e||"").replace(/[\uFE0F\uFE0E\u200D]/g,"");return svg(MAP[e]||MAP[b]||MAP[[...b][0]]||"pin")};
 const NOHTML=new Set(["TEXTAREA","OPTION","SELECT","TITLE","SCRIPT","STYLE","INPUT"]);
 function fixText(n){
