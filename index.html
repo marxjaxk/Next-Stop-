@@ -734,6 +734,10 @@ small{letter-spacing:0}
 .livebtn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 2px;padding:12px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:14.5px}.livebtn.on{background:var(--surface);color:var(--ink);border:1px solid var(--line);font-weight:700}
 .wl-fine a{color:inherit;text-decoration:underline}
 .wl-inv{margin:18px auto 0;max-width:300px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);color:#fff;font-size:14px;line-height:1.35;text-align:center}.wl-inv small{display:block;color:rgba(255,255,255,.75);font-size:12.5px;margin-top:4px}
+.srch{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:10px;padding:0 12px;margin:4px 0 6px;border:1px solid var(--line)}.srch>span{display:flex;color:var(--muted)}.srch input{flex:1;border:0;background:transparent;font:inherit;font-size:16px;padding:14px 0;color:var(--ink);outline:0;min-width:0}.srch input::-webkit-search-cancel-button{display:none}.sq-x{color:var(--muted);font-size:15px;padding:6px}
+.ssec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 6px}.ssec b{font-size:13px;letter-spacing:.02em;color:var(--ink2)}.ssec b span{color:var(--muted);font-weight:600;margin-left:4px}.ssec a{color:var(--brand-text);font-weight:700;font-size:13.5px;text-decoration:none}
+.srow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 4px;border-radius:10px}.srow:active{background:var(--bg)}.sic{width:38px;height:38px;flex:none;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:17px;color:#fff;font-weight:800}.stx{min-width:0;flex:1}.stx b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stx small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schips{display:flex;flex-wrap:wrap;gap:8px}.schips button{padding:9px 14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px;font-weight:600}
 .invcard{font-size:16px;line-height:1.4;padding:6px 0 4px}.invcard small{display:block;color:var(--muted);font-size:13.5px;margin-top:6px}
 body.ns-live [data-act="bell"] .dot{display:none}body.ns-live.ns-unread [data-act="bell"] .dot{display:block}
 .nrows{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px}.nrow{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border-radius:10px;background:var(--bg);width:100%}.nrow.new{background:var(--brand-soft,rgba(61,214,140,.12))}.nrow div{flex:1;min-width:0}.nrow b{display:block;font-size:14.5px;line-height:1.3}.nrow small{display:block;color:var(--muted);font-size:13px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nrow i{font-style:normal;color:var(--muted);font-size:12px;flex:none}
@@ -1960,6 +1964,7 @@ function bind(){
     else if(a==="safety")safetySheet();
     else if(a==="squad")squadSheet();
     else if(a==="nudge")toast("👊 Nudge sent to your squad");
+    else if(a==="search")searchSheet();
     else toast("Coming in the full app");
   });
   bindBrowse();
@@ -4024,6 +4029,70 @@ showMapCard=function(){const el=$("#mcard");if(!el)return;
   _svgMapCard();
   el.querySelectorAll("[data-rsvp]").forEach(b=>b.onclick=()=>{toggleRsvp(b.dataset.rsvp);drawLmap();showMapCard()});
 };
+/* ===================== SEARCH (the magnifier in the top bar) =====================
+   One box for ideas, places, events, groups and people. */
+let srchQ="";
+const sNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9$ ]+/g," ");
+const sScore=(title,q)=>{const t=sNorm(title);return t.startsWith(q)?3:t.includes(" "+q)?2:t.includes(q)?1:0};
+const sWhen=iso=>{const d=new Date(iso);return d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};
+function nearbyPlaces(){const h=homeLL(),out=[],seen=new Set();
+  PLACES_SGF.forEach(c=>c.list.forEach(r=>{const k=r[0]+"|"+r[2];if(seen.has(k))return;seen.add(k);const ll=spotLL(r),mi=h&&ll?miBetween(h,ll):0;if(h&&mi>60)return;out.push({k,r,cat:c.n,ck:c.k,ll,mi})}));
+  return out}
+function searchRun(q){
+  const qn=sNorm(q).trim().replace(/\s+/g," ");if(!qn)return null;
+  const stem=t=>{if(t.length>4)t=t.replace(/(ing|es|s)$/,"");if(t.length>4)t=t.replace(/e$/,"");return t};
+  const toks=qn.split(" ").map(t=>" "+stem(t)),q1=qn.split(" ")[0];   // match the start of words: "hiking" finds hike, hikes, hiking
+  const tokIn=(hay)=>{hay=" "+sNorm(hay).replace(/\s+/g," ");return toks.every(t=>hay.includes(t))};
+  const ideas=ACTS.filter(a=>available(a)&&!a.dup&&tokIn(a.t+" "+(a.d||"")+" "+(a.p||"")+" "+a.cat+" "+(a.i||[]).join(" "))).sort((a,b)=>sScore(b.t,qn)-sScore(a.t,qn));
+  const places=nearbyPlaces().filter(p=>tokIn(p.r[0]+" "+p.r[1]+" "+p.cat+" "+p.r[2])).sort((a,b)=>sScore(b.r[0],qn)-sScore(a.r[0],qn)||a.mi-b.mi);
+  const events=allEvents().filter(e=>tokIn(e.t+" "+(e.d||"")+" "+(e.place||"")));
+  const groups=allGroups().filter(g=>tokIn(g.n+" "+(g.d||"")));
+  return {ideas,places,events,groups,q1};
+}
+const SCAT={food:"fork",drink:"cup",outdoors:"compass",water:"compass",music:"music",art:"edit",social:"users",active:"bolt",learning:"edit",culture:"ticket",nightlife:"moon",volunteer:"heart",wellness:"heart",cave:"moon"};
+const ideaIco=(a,c)=>{if(!window.ICO_K)return c.e;const e=EMO_ICON(c.e);return e===ICO_K("pin")?ICO_K(SCAT[a.cat]||"spark"):e};
+function searchSheet(){
+  const bg=sheet(`<div class="srch"><span>${I.search}</span><input id="sq" type="search" placeholder="Search ideas, places, events, people" value="${esc(srchQ)}" autocomplete="off" enterkeyhint="search"><button class="sq-x" aria-label="Clear">✕</button></div><div id="sres"></div>`);
+  bg.classList.add("srchsheet");const sh=bg.querySelector(".sheet");sh.style.minHeight="82vh";
+  const inp=bg.querySelector("#sq"),box=bg.querySelector("#sres");let pT=null,seq=0;
+  const row=(k,id,ic,t,s,bgc)=>`<button class="srow" data-sk="${k}" data-sid="${esc(String(id))}"><span class="sic" ${bgc?`style="background:${bgc}"`:""}>${ic}</span><span class="stx"><b>${esc(t)}</b>${s?`<small>${esc(s)}</small>`:""}</span></button>`;
+  const sec=(t,more)=>`<div class="ssec"><b>${t}</b>${more||""}</div>`;
+  const people=()=>{const q=inp.value.trim();const pbox=box.querySelector("#speople");if(!pbox)return;
+    const api=window.NSAPI;if(!api||!api.on||!api.searchPeople||q.length<2){pbox.innerHTML="";return}
+    const my=++seq;clearTimeout(pT);pT=setTimeout(async()=>{let L=[];try{L=await api.searchPeople(q)}catch(e){}
+      if(my!==seq||!document.body.contains(pbox))return;L=L.filter(p=>p.name&&(!api.user||p.id!==api.user.id));
+      pbox.innerHTML=L.length?sec("People")+L.map(p=>row("u",p.id,initials(p.name),p.name,[p.city,p.level?"Level "+p.level:""].filter(Boolean).join(" · "),"var(--brand)")).join(""):"";bindRows(pbox)},280)};
+  const bindRows=root=>root.querySelectorAll("[data-sk]").forEach(b=>b.onclick=()=>{const k=b.dataset.sk,id=b.dataset.sid;
+    if(k==="idea"){bg.remove();current={a:A(+id),match:1};tab="spin";render();setTimeout(()=>$("#result")?.scrollIntoView({behavior:"smooth"}),50)}
+    else if(k==="pl"){const p=nearbyPlaces().find(x=>x.k===id);if(p)placeSheet(p)}
+    else if(k==="ev"){bg.remove();evSheet(EV(id))}
+    else if(k==="g"){bg.remove();groupSheet(id)}
+    else if(k==="u"){window.NSAPI&&NSAPI.profileSheet(id)}});
+  const draw=()=>{srchQ=inp.value;bg.querySelector(".sq-x").style.visibility=srchQ?"visible":"hidden";const R=searchRun(srchQ);
+    if(!R){box.innerHTML=`<div class="ssec"><b>Try</b></div><div class="schips">${["coffee","hiking","trivia","free","date night","live music","volunteer","tacos","pottery","sunset"].map(s=>`<button data-sq="${s}">${s}</button>`).join("")}</div>`;
+      box.querySelectorAll("[data-sq]").forEach(b=>b.onclick=()=>{inp.value=b.dataset.sq;draw();people()});return}
+    let h="";
+    if(R.events.length)h+=sec("Events")+R.events.slice(0,5).map(e=>row("ev",e.id,(window.ICO_K?ICO_K("cal"):""),e.t,sWhen(e.when)+(e.place?" · "+e.place.replace(/ Springfield MO$/,""):""))).join("");
+    if(R.ideas.length)h+=sec(`Ideas <span>${R.ideas.length}</span>`,R.ideas.length>6?`<a href="#" data-sall>See all</a>`:"")+R.ideas.slice(0,6).map(a=>{const c=catOf(a);return row("idea",a.id,ideaIco(a,c),a.t,(a.p?a.p+" · ":"")+["Free","$","$$","$$$"][a.c||0]+" · Level "+a.l,c.g)}).join("");
+    if(R.places.length)h+=sec(`Places <span>${R.places.length}</span>`)+R.places.slice(0,8).map(p=>row("pl",p.k,(window.ICO_K?ICO_K("pin"):""),p.r[0],p.cat+(p.mi?` · ${minTxt(driveMin(p.mi*1.2))}`:""))).join("");
+    if(R.groups.length)h+=sec("Groups")+R.groups.slice(0,5).map(g=>row("g",g.id,(window.ICO_K?ICO_K("users"):""),g.n,(g.members?g.members+" members · ":"")+(g.vis==="private"?"Private":"Public"))).join("");
+    h+=`<div id="speople"></div>`;
+    if(!R.events.length&&!R.ideas.length&&!R.places.length&&!R.groups.length)h=`<div class="empty" style="padding:18px 4px">No matches for "${esc(srchQ.trim())}" near ${esc(townName())}. Try one word, like "coffee" or "hike".</div>`+h;
+    box.innerHTML=h;bindRows(box);
+    const all=box.querySelector("[data-sall]");if(all)all.onclick=e=>{e.preventDefault();bg.remove();browseQ=srchQ;browseN=40;tab="browse";render();window.scrollTo(0,0)};
+  };
+  inp.oninput=()=>{draw();people()};
+  inp.onkeydown=e=>{if(e.key==="Enter")inp.blur()};
+  bg.querySelector(".sq-x").onclick=()=>{inp.value="";draw();people();inp.focus()};
+  draw();people();setTimeout(()=>inp.focus(),60);
+}
+function placeSheet(p){const r=p.r,geo=window.PLACES_GEO&&PLACES_GEO[p.k];
+  const bg=sheet(`<h3>${esc(r[0])}</h3><small>${esc(p.cat)}${p.mi?` · ${minTxt(driveMin(p.mi*1.2))} away`:""}</small>
+    <p style="margin:12px 0 4px;line-height:1.45">${esc(r[1])}</p><small style="display:block">${esc(r[2])}</small>
+    <div class="mbtns" style="margin-top:14px"><a href="${gmap(r[0]+" "+r[2])}" target="_blank" rel="noopener">Directions</a>${r[3]?`<a href="tel:${esc(r[3].replace(/[^\d+]/g,""))}">Call</a>`:""}${geo?`<button class="pri" data-onmap>Show on map</button>`:""}</div>`);
+  const b=bg.querySelector("[data-onmap]");if(b)b.onclick=()=>{document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());mapLayer.places=1;tab="map";render();window.scrollTo(0,0);
+    let n=0;const go=()=>{if(typeof LMAP!=="undefined"&&LMAP&&LMAP._loaded){setTimeout(()=>{LMAP.setView(geo,16);mapSel={k:"pl",id:p.k};drawLmap();showMapCard()},150)}else if(++n<40)setTimeout(go,150)};go()};
+}
 /* legal pages live next to the app on the website */
 function legalUrl(k){const base=/^https?:/.test(location.href)?location.href.split(/[?#]/)[0].replace(/[^/]*$/,""):"https://marxjaxk.github.io/Next-Stop-/";return base+k+".html"}
 {const _yv3=youView;youView=function(){let h=_yv3();const links=`<a class="sbtn" href="${legalUrl("privacy")}" target="_blank" rel="noopener">Privacy Policy ${I.chev}</a><a class="sbtn" href="${legalUrl("terms")}" target="_blank" rel="noopener">Terms of Service ${I.chev}</a>`+
@@ -4333,6 +4402,7 @@ api.commentsSheet=async(postId,post)=>{
   bg.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>send(b.dataset.q));bg.querySelector("#cmtS").onclick=()=>send(bg.querySelector("#cmt").value);
   load();
 };
+api.searchPeople=q=>rest("public_profiles","select=id,name,city,level&name=ilike.*"+encodeURIComponent(String(q).replace(/[*,()%]/g," ").trim())+"*&limit=8");
 api.unfollow=async(userId)=>{await rest("follows","follower=eq."+uid()+"&followee=eq."+userId,{method:"DELETE"});api.following&&api.following.delete(userId);SEED.forEach(p=>{if(p.uid===userId)p.fol=false})};
 api.profileSheet=async(userId)=>{
   const bg=sheet(`<div id="nsP"><div class="empty" style="padding:20px">Loading…</div></div>`);bg.classList.add("nsauth");const box=bg.querySelector("#nsP");
