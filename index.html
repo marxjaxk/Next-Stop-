@@ -4192,16 +4192,16 @@ api.block=(userId)=>rest("blocks","",{method:"POST",body:{blocked:userId},header
 api.codeSheet=(mode,done)=>{
   if(mode==="phone"&&!CFG.phoneSignIn)mode="email"; /* phone codes need Twilio: set phoneSignIn:true once it is connected */
   const isEmail=mode==="email";
-  const bg=sheet(`<h3>${isEmail?"Sign in with email":"Continue with your phone"}</h3><small>${isEmail?"We'll email you a sign-in link. No passwords.":"We'll send a 6-digit code. No passwords."}</small>
+  const bg=sheet(`<h3>${isEmail?"Sign in with email":"Continue with your phone"}</h3><small>${isEmail?"We'll email you a 6-digit code. No passwords.":"We'll send a 6-digit code. No passwords."}</small>
     <form class="form" id="nsA" style="margin:12px 0 0;padding:0">
       <input name="t" ${isEmail?'type="email" placeholder="you@email.com" autocomplete="email"':'type="tel" placeholder="(417) 555-0123" autocomplete="tel"'} required>
-      <button class="sub" type="submit">${isEmail?"Email me a link":"Send code"}</button></form>
-    <form class="form" id="nsB" style="margin:12px 0 0;padding:0;display:none">${isEmail?`<p style="margin:0 0 10px;line-height:1.5;color:var(--ink)"><b>Check your email.</b> Open the sign-in link <b>on this phone</b> and you'll come right back here, signed in. If the email shows a 6-digit code instead, enter it below.</p>`:""}
+      <button class="sub" type="submit">Send code</button></form>
+    <form class="form" id="nsB" style="margin:12px 0 0;padding:0;display:none">${isEmail?`<p style="margin:0 0 10px;line-height:1.5;color:var(--ink)"><b>Check your email</b> for a 6-digit code from Next Stop and enter it here. Not there? Check spam.</p>`:""}
       <input name="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" maxlength="8" required>
       <button class="sub" type="submit">Verify</button><small id="nsBack" style="text-decoration:underline;cursor:pointer">Use a different ${isEmail?"email":"number"}</small></form>`);bg.classList.add("nsauth");
   const A=bg.querySelector("#nsA"),B=bg.querySelector("#nsB");let target="";
   A.onsubmit=async ev=>{ev.preventDefault();target=A.elements.t.value;const b=A.querySelector("button");b.disabled=true;b.textContent="Sending…";
-    try{await api.sendCode(target);A.style.display="none";B.style.display="";B.elements.c.focus()}catch(e){toast(esc(e.message))}b.disabled=false;b.textContent=isEmail?"Email me a link":"Send code"};
+    try{await api.sendCode(target);A.style.display="none";B.style.display="";B.elements.c.focus()}catch(e){toast(esc(e.message))}b.disabled=false;b.textContent="Send code"};
   B.querySelector("#nsBack").onclick=()=>{B.style.display="none";A.style.display=""};
   B.onsubmit=async ev=>{ev.preventDefault();const b=B.querySelector("button");b.disabled=true;b.textContent="Checking…";
     try{await api.verifyCode(target,B.elements.c.value);bg.remove();toast("You're signed in");done&&done()}catch(e){toast(esc(e.message))}b.disabled=false;b.textContent="Verify"};
