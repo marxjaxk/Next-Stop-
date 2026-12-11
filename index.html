@@ -732,12 +732,12 @@ small{letter-spacing:0}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3DD68C;margin-right:6px;box-shadow:0 0 0 3px rgba(61,214,140,.25);animation:lvp 2s infinite}@keyframes lvp{50%{box-shadow:0 0 0 6px rgba(61,214,140,0)}}
 .livebtn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 2px;padding:12px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:14.5px}.livebtn.on{background:var(--surface);color:var(--ink);border:1px solid var(--line);font-weight:700}
 .wl-fine a{color:inherit;text-decoration:underline}a.sbtn{display:flex;text-decoration:none;color:inherit}
-#lmap{position:absolute;inset:0;background:var(--bg)}.lm-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-weight:600;padding:20px;text-align:center}
+#lmap{position:absolute;inset:0;background:var(--bg);z-index:0}.lm-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-weight:600;padding:20px;text-align:center}
 .leaflet-container{font:inherit;background:var(--bg)}.leaflet-control-attribution{font-size:10px!important;background:rgba(0,0,0,.45)!important;color:#ccc!important}.leaflet-control-attribution a{color:#ddd!important}
 .app:has(#lmap) .leaflet-bottom{bottom:0}
 #lmap.lm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
 .lpin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);background:var(--brand)}
-.lpin.pl{background:#1F2937;font-size:14px}.lpin.sp{border-color:#FFD43B}.lpin.done{opacity:.55}
+.lpin{color:#fff}.lpin .ic{width:16px;height:16px}.lpin.pl{background:#1F2937;font-size:14px}.lpin.sp{border-color:#FFD43B}.lpin.done{opacity:.55}
 .lpin.ev{width:34px;height:38px;border-radius:9px;background:#fff;color:#111;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid var(--brand)}.lpin.ev small{font-size:8px;font-weight:800;color:var(--brand)}.lpin.ev b{font-size:15px}.lpin.ev.going{background:var(--brand);color:#fff}.lpin.ev.going small{color:#fff}
 .lpin.sel{transform:scale(1.3);box-shadow:0 0 0 4px rgba(61,214,140,.45),0 6px 16px rgba(0,0,0,.4)}
 .me-dot{width:22px;height:22px;border-radius:50%;background:#1F8BFF;border:3px solid #fff;box-shadow:0 0 0 0 rgba(31,139,255,.6);animation:mep 2s infinite}@keyframes mep{70%{box-shadow:0 0 0 14px rgba(31,139,255,0)}100%{box-shadow:0 0 0 0 rgba(31,139,255,0)}}
@@ -3958,13 +3958,14 @@ window.PLACES_GEO={"St. Agnes Cathedral|533 S Jefferson Ave":[37.2041,-93.2903],
    Leaflet + OpenStreetMap/CARTO tiles. Shows you, events, ideas with a location and hand-picked places.
    Falls back to the simple Springfield map if the map library can't load. */
 let LMAP=null,LMAP_LAYER=null,LMAP_ME=null,LMAP_FAIL=false;mapLayer.places=mapLayer.places??1;
-const PL_E={hoops:"🏀",coffee:"☕",brew:"🍺",drinks:"🍸",diner:"🍳",tacos:"🌮",bowl:"🎳",escape:"🔐",climb:"🧗",pottery:"🏺",studio:"🧘",museum:"🏛️",theater:"🎭",music:"🎸",outdoor:"🌲",nature:"🌿",parks:"🌳",paddle:"🛶",golf:"⛳",fall:"🎃",farm:"🥕",library:"📚",volunteer:"🤝",trucks:"🚚",karaoke:"🎤",comedy:"😂",games:"🕹️",ice:"⛸️",roller:"🛼",jump:"🤸",pickle:"🏓",runclub:"🏃",sweets:"🍦",bakery:"🥐",books:"📖",thrift:"🛍️",watch:"📺",wild:"🦁",stars:"🔭",tours:"🗺️",movies:"🎬",dance:"💃",gym:"🏋️",combat:"🥊",axe:"🪓",legend:"⭐",asian:"🍣",thai:"🍜",viet:"🍲",indian:"🍛",world:"🌍",intl:"🛒",cook:"🧑‍🍳",country:"🤠",downtown:"🏙️",football:"🏈",piano:"🎹",skatepark:"🛹",symph:"🎻"};
+const PL_E={hoops:"target",coffee:"cup",brew:"cup",drinks:"cup",diner:"fork",tacos:"fork",bowl:"target",escape:"lock",climb:"target",pottery:"edit",studio:"heart",museum:"map",theater:"ticket",music:"music",outdoor:"sun",nature:"sun",parks:"sun",paddle:"sun",golf:"target",fall:"sun",farm:"fork",library:"edit",volunteer:"users",trucks:"fork",karaoke:"mic",comedy:"ticket",games:"dice",ice:"snow",roller:"bolt",jump:"bolt",pickle:"target",runclub:"bolt",sweets:"fork",bakery:"fork",books:"edit",thrift:"gift",watch:"play",wild:"shield",stars:"moon",tours:"map",movies:"play",dance:"music",gym:"flame",combat:"flame",axe:"target",legend:"star",asian:"fork",thai:"fork",viet:"fork",indian:"fork",world:"fork",intl:"fork",cook:"fork",country:"music",downtown:"map",football:"trophy",piano:"music",skatepark:"bolt",symph:"music"};
+const plIcon=k=>window.ICON?ICON(PL_E[k]||(/^ch|^fe/.test(k)?"church":"pin")):"";
 function loadLeaflet(){if(window.L&&L.map)return Promise.resolve();if(window.__llP)return window.__llP;
   window.__llP=new Promise((ok,no)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(c);
     const j=document.createElement("script");j.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";j.onload=()=>ok();j.onerror=()=>{window.__llP=null;no()};document.head.appendChild(j);setTimeout(()=>{if(!(window.L&&L.map)){window.__llP=null;no()}},12000)});
   return window.__llP}
 function placePins(){const G=window.PLACES_GEO||{},seen=new Set(),out=[];
-  PLACES_SGF.forEach(c=>c.list.forEach(r=>{const k=r[0]+"|"+r[2],ll=G[k];if(!ll||seen.has(k))return;seen.add(k);out.push({k:"pl",id:k,ll,r,e:PL_E[c.k]||"⛪",cat:c.n})}));return out}
+  PLACES_SGF.forEach(c=>c.list.forEach(r=>{const k=r[0]+"|"+r[2],ll=G[k];if(!ll||seen.has(k))return;seen.add(k);out.push({k:"pl",id:k,ll,r,e:plIcon(c.k),cat:c.n})}));return out}
 function lmapItems(){const items=[];
   if(mapLayer.events)allEvents().forEach(e=>items.push({k:"ev",id:e.id,ll:evLL(e),e}));
   if(mapLayer.spots)ACTS.filter(a=>a.ll&&available(a)&&!a.sp&&!a.dup).forEach(a=>items.push({k:"spot",id:a.id,ll:a.ll,a}));
@@ -4000,7 +4001,7 @@ function drawLmap(){if(!LMAP||!LMAP_LAYER)return;LMAP_LAYER.clearLayers();
     let html;
     if(it.k==="ev"){const d=new Date(it.e.when);html=`<div class="lpin ev ${sel?'sel':''} ${S.rsvp[it.e.id]?'going':''}"><small>${d.toLocaleDateString([], {month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div>`}
     else if(it.k==="pl")html=`<div class="lpin pl ${sel?'sel':''}">${it.e}</div>`;
-    else{const c=catOf(it.a);html=`<div class="lpin ${it.k==="sp"?"sp":""} ${sel?'sel':''} ${S.done.find(d=>d.id===it.a.id)?'done':''}" style="background:${c.g}">${c.e}</div>`}
+    else{const c=catOf(it.a);html=`<div class="lpin ${it.k==="sp"?"sp":""} ${sel?'sel':''} ${S.done.find(d=>d.id===it.a.id)?'done':''}" style="background:${c.g}">${window.EMO_ICON?EMO_ICON(c.e):c.e}</div>`}
     const m=L.marker(it.ll,{icon:L.divIcon({className:"",html,iconSize:it.k==="ev"?[34,38]:[30,30],iconAnchor:it.k==="ev"?[17,19]:[15,15]}),zIndexOffset:sel?1000:it.k==="ev"?500:0});
     m.on("click",e=>{L.DomEvent.stopPropagation(e);mapSel={k:it.k==="sp"?"sp":it.k,id:String(it.id)};drawLmap();showMapCard()});
     LMAP_LAYER.addLayer(m)}
@@ -4104,6 +4105,7 @@ const RE=/(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic})(?:️|︎|\p{E
 const KEEP=/^[©®™]$/;
 const svg=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
 window.ICON=svg;
+window.EMO_ICON=e=>{const b=String(e||"").replace(/[\uFE0F\uFE0E\u200D]/g,"");return svg(MAP[e]||MAP[b]||MAP[[...b][0]]||"pin")};
 const NOHTML=new Set(["TEXTAREA","OPTION","SELECT","TITLE","SCRIPT","STYLE","INPUT"]);
 function fixText(n){
   const t=n.nodeValue;if(!t)return;RE.lastIndex=0;if(!RE.test(t))return;RE.lastIndex=0;
