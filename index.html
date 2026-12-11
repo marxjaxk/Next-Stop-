@@ -4006,7 +4006,8 @@ api.req=req;api.rest=rest;api.rpc=rpc;
 /* ---------- auth ---------- */
 api.sendCode=async(target)=>{
   const body=target.includes("@")?{email:target.trim(),create_user:true}:{phone:normPhone(target),create_user:true};
-  await req("/auth/v1/otp",{method:"POST",body});return true;
+  const back=location.href.split("#")[0];const q=/^https?:/.test(back)?"?redirect_to="+encodeURIComponent(back):"";
+  await req("/auth/v1/otp"+q,{method:"POST",body});return true;
 };
 api.verifyCode=async(target,token)=>{
   const email=target.includes("@");
@@ -4020,11 +4021,12 @@ api.oauth=(provider)=>{
 };
 api.signOut=async()=>{try{await req("/auth/v1/logout",{method:"POST",body:{}})}catch(e){}keep(null);api.status="local";syncMeta={};keepMeta();render()};
 function normPhone(p){let d=String(p).replace(/[^\d+]/g,"");if(!d.startsWith("+")){d=d.replace(/^1/,"");d="+1"+d}return d}
-// returning from Google/Apple on the web
-(function(){const m=location.hash.match(/access_token=([^&]+)/);if(!m)return;const p=new URLSearchParams(location.hash.slice(1));
+// returning from an email sign-in link, or from Google/Apple, on the web
+(function(){const er=location.hash.match(/error_description=([^&]+)/);if(er){history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>{try{toast(decodeURIComponent(er[1].replace(/\+/g," "))+". Try signing in again.")}catch(e){}},2500);return}
+  const m=location.hash.match(/access_token=([^&]+)/);if(!m)return;const p=new URLSearchParams(location.hash.slice(1));
   keep({access_token:p.get("access_token"),refresh_token:p.get("refresh_token"),expires_at:Date.now()/1e3+ +(p.get("expires_in")||3600),user:null});
   history.replaceState(null,"",location.pathname+location.search);
-  req("/auth/v1/user").then(u=>{keep({...ses,user:u});api.pull()}).catch(e=>console.warn(e))})();
+  req("/auth/v1/user").then(u=>{keep({...ses,user:u});api.pull();setTimeout(()=>{try{toast("You're signed in");render()}catch(e){}},2500)}).catch(e=>console.warn(e))})();
 
 /* ---------- pull: server -> app ---------- */
 const FRC=["#F43F5E","#0EA5E9","#F59E0B","#10B981","#8B5CF6","#14935F","#64748B"];
@@ -4188,16 +4190,16 @@ api.block=(userId)=>rest("blocks","",{method:"POST",body:{blocked:userId},header
 api.codeSheet=(mode,done)=>{
   if(mode==="phone"&&!CFG.phoneSignIn)mode="email"; /* phone codes need Twilio: set phoneSignIn:true once it is connected */
   const isEmail=mode==="email";
-  const bg=sheet(`<h3>${isEmail?"Sign in with email":"Continue with your phone"}</h3><small>We'll send a 6-digit code. No passwords.</small>
+  const bg=sheet(`<h3>${isEmail?"Sign in with email":"Continue with your phone"}</h3><small>${isEmail?"We'll email you a sign-in link. No passwords.":"We'll send a 6-digit code. No passwords."}</small>
     <form class="form" id="nsA" style="margin:12px 0 0;padding:0">
       <input name="t" ${isEmail?'type="email" placeholder="you@email.com" autocomplete="email"':'type="tel" placeholder="(417) 555-0123" autocomplete="tel"'} required>
-      <button class="sub" type="submit">Send code</button></form>
-    <form class="form" id="nsB" style="margin:12px 0 0;padding:0;display:none">
+      <button class="sub" type="submit">${isEmail?"Email me a link":"Send code"}</button></form>
+    <form class="form" id="nsB" style="margin:12px 0 0;padding:0;display:none">${isEmail?`<p style="margin:0 0 10px;line-height:1.5;color:var(--ink)"><b>Check your email.</b> Open the sign-in link <b>on this phone</b> and you'll come right back here, signed in. If the email shows a 6-digit code instead, enter it below.</p>`:""}
       <input name="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" maxlength="8" required>
       <button class="sub" type="submit">Verify</button><small id="nsBack" style="text-decoration:underline;cursor:pointer">Use a different ${isEmail?"email":"number"}</small></form>`);bg.classList.add("nsauth");
   const A=bg.querySelector("#nsA"),B=bg.querySelector("#nsB");let target="";
   A.onsubmit=async ev=>{ev.preventDefault();target=A.elements.t.value;const b=A.querySelector("button");b.disabled=true;b.textContent="Sending…";
-    try{await api.sendCode(target);A.style.display="none";B.style.display="";B.elements.c.focus()}catch(e){toast(esc(e.message))}b.disabled=false;b.textContent="Send code"};
+    try{await api.sendCode(target);A.style.display="none";B.style.display="";B.elements.c.focus()}catch(e){toast(esc(e.message))}b.disabled=false;b.textContent=isEmail?"Email me a link":"Send code"};
   B.querySelector("#nsBack").onclick=()=>{B.style.display="none";A.style.display=""};
   B.onsubmit=async ev=>{ev.preventDefault();const b=B.querySelector("button");b.disabled=true;b.textContent="Checking…";
     try{await api.verifyCode(target,B.elements.c.value);bg.remove();toast("You're signed in");done&&done()}catch(e){toast(esc(e.message))}b.disabled=false;b.textContent="Verify"};
