@@ -4026,7 +4026,9 @@ function normPhone(p){let d=String(p).replace(/[^\d+]/g,"");if(!d.startsWith("+"
   const m=location.hash.match(/access_token=([^&]+)/);if(!m)return;const p=new URLSearchParams(location.hash.slice(1));
   keep({access_token:p.get("access_token"),refresh_token:p.get("refresh_token"),expires_at:Date.now()/1e3+ +(p.get("expires_in")||3600),user:null});
   history.replaceState(null,"",location.pathname+location.search);
-  req("/auth/v1/user").then(u=>{keep({...ses,user:u});api.pull();setTimeout(()=>{try{toast("You're signed in");render()}catch(e){}},2500)}).catch(e=>console.warn(e))})();
+  req("/auth/v1/user").then(async u=>{keep({...ses,user:u});try{await api.pull()}catch(e){}setTimeout(()=>{try{toast("You're signed in");api.afterSignIn()}catch(e){}},2500)}).catch(e=>console.warn(e))})();
+/* after signing in: returning users go to the app, new users continue setup */
+api.afterSignIn=()=>{if(S.profile){clearInterval(window.__wlT);render();return}if(document.querySelector(".welcome")||!document.querySelector(".ob")){step=Math.max(step,1);renderOb()}};
 
 /* ---------- pull: server -> app ---------- */
 const FRC=["#F43F5E","#0EA5E9","#F59E0B","#10B981","#8B5CF6","#14935F","#64748B"];
@@ -4211,6 +4213,7 @@ document.addEventListener("click",e=>{
   e.preventDefault();e.stopImmediatePropagation();
   const via=b.dataset.auth;S.authVia=via;
   const cont=()=>{if(S.profile){clearInterval(window.__wlT);render()}else{step++;renderOb()}};
+  if(api.user){cont();return} /* already signed in (e.g. came back from the email link) */
   if(via==="phone")api.codeSheet("phone",cont);
   else if(via==="signin")api.codeSheet("email",cont);
   else if(!CFG.oauth)api.codeSheet("email",cont); /* Google/Apple: set oauth:true once the providers are set up in Supabase */
