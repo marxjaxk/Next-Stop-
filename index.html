@@ -729,6 +729,11 @@ small{letter-spacing:0}
 .micro .mk2{color:var(--brand-text)!important}
 .ttl span{letter-spacing:0!important;font-weight:800}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3DD68C;margin-right:6px;box-shadow:0 0 0 3px rgba(61,214,140,.25);animation:lvp 2s infinite}@keyframes lvp{50%{box-shadow:0 0 0 6px rgba(61,214,140,0)}}
+.livebtn{display:flex;align-items:center;justify-content:center;width:100%;margin:12px 0 2px;padding:12px;border-radius:12px;background:var(--brand);color:#fff;font-weight:800;font-size:14.5px}.livebtn.on{background:var(--surface);color:var(--ink);border:1px solid var(--line);font-weight:700}
+.wl-fine a{color:inherit;text-decoration:underline}a.sbtn{display:flex;text-decoration:none;color:inherit}
+.followbtn{margin-left:auto;flex:none;padding:6px 14px;border-radius:999px;background:var(--brand);color:#fff;font-weight:800;font-size:12.5px}
+.visrow{margin:12px 0 4px}.visrow b{display:block;font-size:13.5px;margin-bottom:6px}.seg2{display:flex;gap:6px}.seg2 button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-weight:700;font-size:13px}.seg2 button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -739,6 +744,10 @@ window.NEXTSTOP_CONFIG = window.NEXTSTOP_CONFIG || {
   supabaseUrl: "https://bopogoxrmbjtwwyggtxj.supabase.co",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvcG9nb3hybWJqdHd3eWdndHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTIzNTcsImV4cCI6MjExMjUyODM1N30.V4eQ6UmZ71h1kNjM-TaeN3Ztpai8hsWp4fDrJg2EHxw"
 };
+/* Demo content (sample people, posts, events, groups, deals) shows only when the backend is off,
+   or when someone turns on "Show sample content" (You tab) or opens the site with ?demo. */
+window.NS_DEMO = (function(){try{if(/[?&]demo\b/.test(location.search))return true;var v=localStorage.getItem("ns_demo");if(v!==null)return v==="1"}catch(e){}
+  var c=window.NEXTSTOP_CONFIG;return !(c&&c.supabaseUrl&&c.supabaseAnonKey)})();
 </script>
 </head>
 <body>
@@ -900,7 +909,7 @@ const WX={now:{t:44,txt:"Partly cloudy"},days:[
  ["2026-11-07","Sat",53,35,10,"rain"],["2026-11-08","Sun",66,34,0,""],["2026-11-09","Mon",72,40,0,""],["2026-11-10","Tue",73,46,0,""],
  ["2026-11-11","Wed",69,46,10,"rain"],["2026-11-12","Thu",59,36,10,"rain"],["2026-11-13","Fri",52,33,5,""],["2026-11-14","Sat",54,33,5,"snow"]]};
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function wxDay(d){if(typeof isSgf==="function"&&S.profile&&!isSgf())return null;const r=WX.days.find(x=>x[0]===ymd(d));return r?{date:r[0],dow:r[1],hi:r[2],lo:r[3],pop:r[4],type:r[5]}:null}
+function wxDay(d){if(!WX.live&&typeof isSgf==="function"&&S.profile&&!isSgf())return null;const r=WX.days.find(x=>x[0]===ymd(d));return r?{date:r[0],dow:r[1],hi:r[2],lo:r[3],pop:r[4],type:r[5]}:null}
 function wxIcon(w){if(!w)return"🌤️";if(w.pop>=40)return w.type==="snow"?"🌨️":"🌧️";if(w.hi<45)return"🥶";if(w.hi>=65)return"☀️";return"⛅"}
 function wxVerdict(w){if(!w)return null;if(w.pop>=40)return{bad:1,msg:"Rain likely — inside ideas today"};if(w.hi<45)return{bad:1,msg:"Cold one — staying inside"};if(w.hi<58)return{bad:0,cool:1,msg:"Jacket weather — outdoor's still on"};return{bad:0,msg:"Great day to be outside"}}
 function bestDay(){const up=WX.days.filter(r=>r[0]>=ymd(new Date())&&r[4]<20);if(!up.length)return null;return up.reduce((a,b)=>b[2]>a[2]?b:a)}
@@ -1026,7 +1035,7 @@ const mapsUrl=a=>{let q=(a.q||a.p||a.t).replace(/\s*Springfield,?\s*MO\s*$/i,"")
 function initWeather(){const v=wxVerdict(wxDay(new Date()));T.weather=v?(v.bad?"bad":"nice"):"nice";T.wxAuto=!!v}
 function wxStrip(){
   const w=wxDay(new Date()), v=wxVerdict(w), b=bestDay();
-  if(!w)return `<div class="wx"><div class="wx-now"><span class="wx-ic">🌤️</span><div><b>${esc(townName())}</b><small>Live local weather comes with the full app. For now, set "Outside OK" or "Inside only" on the dice screen.</small></div></div></div>`;
+  if(!w)return `<div class="wx"><div class="wx-now"><span class="wx-ic">🌤️</span><div><b>${esc(townName())}</b><small>${navigator.geolocation?`Turn on live location for your local forecast, or set "Outside OK" or "Inside only" on the dice screen.`:`Set "Outside OK" or "Inside only" on the dice screen.`}</small></div></div></div>`;
   return `<div class="wx"><div class="wx-now"><span class="wx-ic">${wxIcon(w)}</span><div><b>${WX.now.t}° · ${WX.now.txt}</b><small>${esc(city().split(",")[0])} · H ${w.hi}° L ${w.lo}° · ${w.pop}% ${w.type||"rain"}</small></div><span class="wx-v ${v.bad?'bad':''}">${v.msg}</span></div>
    <div class="wx-days">${WX.days.filter(r=>r[0]>=w.date).slice(0,7).map(r=>{const d={hi:r[2],lo:r[3],pop:r[4],type:r[5]};return `<div class="${b&&b[0]===r[0]?'best':''}"><small>${r[0]===w.date?"Today":r[1]}</small><span>${wxIcon(d)}</span><b>${r[2]}°</b><small>${r[3]}°</small></div>`}).join("")}</div>
    ${b?`<div class="wx-tip">${I.spark} ${b[0]===w.date?"Today":b[1]} is the best outdoor day this week (${b[2]}°, dry). Save something outside for it.</div>`:""}
@@ -1314,8 +1323,8 @@ const CITY_SPOTS_RAW=[["nyc", "Walk the Brooklyn Bridge at sunrise", "Brooklyn B
 /* =================== CITIES =================== */
 CITY_SPOTS_RAW.push(...[["rsv", "Watch the sunset from Mount Nebo's Sunset Point", "Mount Nebo State Park, Dardanelle", "Drive the switchbacks up, park near Sunset Point and watch the sun drop over the river valley. Come back another day for Sunrise Point.", "0", "1", "o", "outdoors"], ["rsv", "Hike down to Cedar Falls at Petit Jean", "Cedar Falls Trail, Petit Jean State Park, Morrilton", "The trail starts behind Mather Lodge and drops to a 95-foot waterfall. It's about 2 miles round trip, and the climb back up is steep.", "0", "2", "o", "outdoors"], ["rsv", "Stand on the highest point in Arkansas", "Signal Hill Trail, Mount Magazine State Park", "An easy-to-moderate loop of about 1.5 miles to Signal Hill (2,753 ft). There's a big stone map of Arkansas at the top.", "0", "2", "o", "outdoors"], ["rsv", "Paddle Lake Dardanelle", "Lake Dardanelle State Park, Russellville", "Rent a kayak or paddleboard at the visitor center and explore the coves. Go near sunset.", "1", "2", "o", "water"], ["rsv", "Learn the fish at the Lake Dardanelle aquariums", "Lake Dardanelle State Park Visitor Center", "Free visitor center with big aquariums of the fish in the lake, plus Trail of Tears exhibits. Ask about ranger programs.", "0", "1", "", "animal"], ["rsv", "Walk the Bona Dea Trails", "Bona Dea Trails & Sanctuary, Russellville", "Nearly 6 miles of trails through wetlands right in town. Say hi to everyone you pass.", "0", "1", "o", "outdoors"], ["rsv", "Play a round of disc golf at Old Post", "Old Post Road Park, Russellville", "Free 19-hole course by the river. Borrow a disc or buy a cheap one and ask a regular for tips.", "0", "1", "o", "active"], ["rsv", "Go eagle spotting at Holla Bend", "Holla Bend National Wildlife Refuge, Dardanelle", "Bald eagles winter here from about November to February. Bring binoculars. There's a small daily fee per car.", "1", "1", "o", "animal"], ["rsv", "Jump into the Long Pool on Big Piney Creek", "Long Pool Recreation Area, Dover, AR", "A deep, clear swimming hole with big rocks, north of Dover. Bring water shoes. Best in summer.", "1", "2", "o", "water"], ["rsv", "Get a burger at Feltner's Whatta-Burger", "Feltner's Whatta-Burger, Russellville", "A Russellville classic since 1967, across from Arkansas Tech. Order a shake and sit at a table with strangers if it's packed.", "1", "1", "", "food"], ["rsv", "Try the cheese dip at Stoby's", "Stoby's, Russellville", "A local favorite for cheese dip and breakfast. Ask your server what regulars order.", "1", "1", "", "food"], ["rsv", "Go to trivia or karaoke at The Old Bank", "The Old Bank, Russellville", "Downtown spot with live music, trivia and karaoke nights. Join a team you don't know.", "1", "2", "", "night"], ["rsv", "Grab a pint at Point Remove Brewing", "Point Remove Brewing Co, Russellville", "Downtown brewery on W 2nd St. Sit at the bar and ask what's new.", "1", "1", "alcohol", "night"], ["rsv", "Do a free tasting in Altus wine country", "Wiederkehr Wine Cellars, Altus", "About 45 minutes west. Several wineries do free tastings. Bring a designated driver.", "1", "1", "alcohol", "food"], ["rsv", "Take a pottery or painting class at the Arts Center", "Arkansas River Valley Arts Center, Russellville", "They offer pottery, painting and watercolor classes and monthly exhibits. Sign up for one you've never tried.", "2", "2", "", "art"], ["rsv", "Cheer at an Arkansas Tech home game", "Tucker Coliseum, Arkansas Tech University", "Wonder Boys and Golden Suns basketball are cheap and loud. Sit in the student section.", "1", "1", "", "social"], ["rsv", "Beat the clock at Hourglass Escape Rooms", "Hourglass Escape Rooms, Russellville", "Book a room with friends, or join a group you don't know.", "2", "2", "", "social"], ["rsv", "Bowl a few frames at Strikers", "Strikers Bowling Alley, Russellville", "Bring a friend who's terrible at bowling. Keep score anyway.", "1", "1", "", "social"], ["rsv", "Hear live music at Front Street Grill", "Front Street Grill, Dardanelle", "Across the river in Dardanelle. Live music most weekends. Go even if you don't know the band.", "1", "2", "", "music"], ["rsv", "Find a book at Dog Ear Books + a Retro Roasts coffee", "Dog Ear Books, Russellville", "The coffee shop is inside the bookstore. Ask staff for a pick and read the first chapter there.", "1", "1", "", "learn"], ["rsv", "Get Saturday BBQ from Ridgewood Brothers", "Ridgewood Brothers BBQ, Russellville", "Only open Saturdays, so go early. Eat it at a park.", "1", "1", "", "food"], ["rsv", "Try a boba flavor you've never had", "Dreami Tea, Russellville", "Pick the weirdest flavor on the menu and rate it honestly.", "1", "1", "", "food"], ["rsv", "Walk a downtown art walk", "Main Street Russellville", "Main Street Russellville hosts art walks and events through the year. Talk to at least two artists.", "0", "1", "o", "art"], ["rsv", "Rock climb Seven Hollows at Petit Jean", "Seven Hollows, Petit Jean State Park, Morrilton", "Climbing and bouldering need a free permit from the visitor center or Mather Lodge. Go with someone experienced.", "1", "3", "o", "active"], ["rsv", "Ride the Ouita Coal mountain bike trail", "Ouita Coal Company Trail, Russellville", "Borrow or rent a bike and ride the beginner sections first.", "0", "2", "o", "active"]]);
 const CITIES=[
- {k:"sgf",n:"Springfield, MO",re:/springfield|nixa|ozark|republic|willard|battlefield|strafford|rogersville/i},
- {k:"rsv",n:"Russellville, AR",re:/russellville,? ?ar|\brussellville$|dardanelle|pottsville|atkins,? ?ar|london,? ?ar|morrilton|dover,? ?ar|arkansas tech/i},
+ {k:"sgf",n:"Springfield, MO",re:/springfield|nixa|ozark|republic|willard|battlefield|strafford|rogersville|branson|hollister|joplin|ash grove|marshfield|bolivar/i},
+ {k:"rsv",n:"Russellville, AR",re:/russellville,? ?ar|\brussellville$|dardanelle|pottsville|atkins,? ?ar|london,? ?ar|morrilton|dover,? ?ar|clarksville,? ?ar|arkansas tech/i},
  {k:"nyc",n:"New York, NY",re:/new york|\bnyc\b|manhattan|brooklyn|queens|bronx/i},
  {k:"la",n:"Los Angeles, CA",re:/los angeles|\bl\.?a\.?\b|hollywood|santa monica|pasadena/i},
  {k:"chi",n:"Chicago, IL",re:/chicago|evanston/i},
@@ -1342,7 +1351,7 @@ const CITIES=[
  {k:"pdx",n:"Portland, OR",re:/portland(?!,? ?(me|maine))/i},
  {k:"clt",n:"Charlotte, NC",re:/charlotte/i},
 ];
-function cityKey(c){c=c||"";for(const x of CITIES){if(x.re.test(c)){if(x.k==="sgf"&&/,\s*(il|ill|illinois|ma|mass|oh|ohio|or|oregon|va|virginia|tn|ky|nj|vt|pa)\b/i.test(c))continue;if(x.k==="kc"&&/independence/i.test(c)&&!/mo/i.test(c))continue;return x.k}}return null}
+function cityKey(c){c=c||"";for(const x of CITIES){if(x.re.test(c)){if(x.k==="sgf"&&/,\s*(il|ill|illinois|ma|mass|oh|ohio|or|oregon|va|virginia|tn|ky|nj|vt|pa|ar|arkansas)\b/i.test(c))continue;if(x.k==="kc"&&/independence/i.test(c)&&!/mo/i.test(c))continue;return x.k}}return null}
 const isSgf=()=>cityKey(city())==="sgf";
 const townName=()=>(city().split(",")[0]||"your town").trim();
 const CAT2INT={outdoors:"outdoors",water:"outdoors",animal:"outdoors",cave:"outdoors",food:"food",art:"art",music:"music",learn:"learning",night:"nightlife",active:"active",social:"social"};
@@ -1490,7 +1499,7 @@ function renderOb(){
      <div class="wl-mid">${NSCRIPT(230,"#fff")}<p class="wl-tag">Do something new.<br>Meet someone new.</p></div>
      <div class="wl-bot"><button class="wl-btn light" data-auth="apple">Continue with Apple</button><button class="wl-btn light" data-auth="google">Continue with Google</button><button class="wl-btn ghost" data-auth="phone">Continue with phone number</button>
      <button class="wl-link" data-auth="signin">Already have an account? <b>Sign in</b></button>
-     <p class="wl-fine">By continuing, you agree to our Terms of Service and Privacy Policy.</p></div></div>`;
+     <p class="wl-fine">By continuing, you confirm you're 18+ and agree to our <a href="${legalUrl("terms")}" target="_blank" rel="noopener">Terms of Service</a> and <a href="${legalUrl("privacy")}" target="_blank" rel="noopener">Privacy Policy</a>.</p></div></div>`;
     $("#app").innerHTML=h;
     const imgs=[...document.querySelectorAll(".wl-bg img")];let k=0;
     clearInterval(window.__wlT);if(imgs.length>1)window.__wlT=setInterval(()=>{const live=[...document.querySelectorAll(".wl-bg img")];if(!live.length){clearInterval(window.__wlT);return}live.forEach(x=>x.classList.remove("on"));k=(k+1)%live.length;live[k].classList.add("on")},3300);
@@ -1593,13 +1602,16 @@ function feedView(){
   }
   let posts=[];
   const mine=S.myPosts.map(p=>({...p,me:1}));
-  if(feedSeg==="friends") posts=[...mine,...SEED];
+  if(feedSeg==="friends") posts=isDemo()?[...mine,...SEED]:[...mine,...SEED.filter(p=>p.fol)].sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(feedSeg==="you") posts=mine;
-  if(feedSeg==="local") posts=[...SEED].reverse();
-  if(!posts.length) h+=`<div class="empty" style="padding-top:60px"><div style="font-size:44px">🎲</div><b style="color:var(--ink);font-size:17px;display:block;margin:8px 0 4px">Nothing yet</b>Tap the dice, go do something new, and post it here.</div>`;
+  if(feedSeg==="local") posts=isDemo()?[...SEED].reverse():SEED.filter(p=>!p.a||available(A(p.a)));
+  if(!posts.length){const E=(t,b)=>`<div class="empty" style="padding-top:60px"><div style="font-size:44px">🎲</div><b style="color:var(--ink);font-size:17px;display:block;margin:8px 0 4px">${t}</b>${b}</div>`;
+    h+=feedSeg==="local"&&!isDemo()?E("No check-ins near you yet","Be the first. Tap the dice, go do something new, and post it. People nearby will see it here.")
+      :feedSeg==="friends"&&!isDemo()?E("Your feed starts here",`Post what you try, and follow people from <a href="#" data-seg="local" style="color:var(--brand-text);font-weight:700">Near you</a> to see their check-ins.`)
+      :E("Nothing yet","Tap the dice, go do something new, and post it here.")}
   if(feedSeg!=="you"){const up=allEvents().slice(0,3);if(up.length)h+=`<div class="section"><div class="sec-h"><b>Happening soon</b><span style="display:flex;gap:14px">${isSgf()?`<a href="#" data-goto="map">🗺️ Map</a>`:""}<a href="#" data-host="1">＋ Host</a></span></div></div><div class="evlist">${up.map(evMini).join("")}</div>`}
   posts.forEach((p,i)=>{h+=postCard(p,i);if(feedSeg!=="you"&&i===1)h+=sponsoredPost();if(feedSeg==="friends"&&i===3){const e=SEED_EVENTS[0];if(e&&new Date(e.when)>new Date())h+=eventPost(e)}});
-  h+=`<div class="demo">Friend activity shown is sample data for this prototype.</div>`;
+  if(window.NS_DEMO)h+=`<div class="demo">Friend activity shown is sample data for this prototype.</div>`;
   return h;
 }
 function evMini(e){const c=CAT[e.cat]||CAT.social,d=new Date(e.when);
@@ -1616,7 +1628,7 @@ function postCard(p,i){
   const key=p.me?"m"+p.ts:"s"+p.f+(p.a||p.lvup);
   const on=!!S.propped[key];
   const props=(p.props||0)+(on?1:0);
-  let h=`<div class="post"><div class="ph"><div class="av" style="background:${f.c}">${initials(f.n)}</div><div class="who"><b>${esc(f.n)}</b><small>${p.ago||"Just now"} · ${esc(townName())} · Lvl ${f.lv}</small></div></div>`;
+  let h=`<div class="post"><div class="ph"><div class="av" style="background:${f.c}">${initials(f.n)}</div><div class="who"><b>${esc(f.n)}</b><small>${p.ago||"Just now"} · ${esc(townName())} · Lvl ${f.lv}</small></div>${p.srv&&!p.fol?`<button class="followbtn" data-follow="${esc(p.uid)}">Follow</button>`:""}</div>`;
   if(p.lvup){
     h+=`<div class="lvlup"><div class="badge">${p.lvup}</div><div><b>Leveled up to ${LEVELS[p.lvup]}</b><small>3 new things in a row. Comfort zone officially bigger.</small></div></div>`;
   }else{
@@ -1724,7 +1736,7 @@ function exploreView(){
   let h=topbar(`<h1>Explore</h1>`,`<div style="padding:0 16px 10px"><button class="citychip" data-act="city">📍 ${esc(city())} <span>▾ change</span></button></div>`);
   h+=`<div class="section"><div class="sec-h"><b>✨ ${ACTS.filter(available).length.toLocaleString()} things to try</b><a href="#" data-goto="browse">Browse all</a></div></div><div class="catchips">${BROWSE.filter(b=>ACTS.some(a=>a.bc===b.k&&available(a))).map(b=>`<button data-bcat="${b.k}"><span>${b.e}</span>${esc(bName(b))}</button>`).join("")}</div>`;
   if(isSgf())h+=`<button class="mapteaser" data-goto="map"><svg viewBox="${(()=>{const[x,y]=PX(DOWNTOWN);return `${x-70} ${y-24} 140 48`})()}" preserveAspectRatio="xMidYMid slice"><g>${roadsSVG()}</g><g>${(()=>{const keep=VB;VB={w:70};const s=pinsSVG();VB=keep;return s})()}</g></svg><span class="mtl"><b>🗺️ Map view</b><small>${allEvents().length} events · ${ACTS.filter(a=>a.ll).length} spots</small></span><span class="go2">Open</span></button>`;
-  {const today=COUPONS.filter(c=>available(A(c.act))&&couponActiveOn(c,new Date()));if(today.length)h+=`<div class="section"><div class="sec-h"><b>🎟️ Deals today</b><a href="#" data-goto="deals">All deals</a></div></div><div class="minideals">${today.map(c=>couponCard(c)).join("")}</div>`;else if(!isSgf())h+=`<button class="bizbanner" data-goto="biz" style="margin-top:14px"><div><b>Deals in ${esc(townName())} are coming</b><small>Know a local business? They can get featured here.</small></div><span class="go2">Invite</span></button>`;}
+  {const today=COUPONS.filter(c=>available(A(c.act))&&couponActiveOn(c,new Date()));if(today.length)h+=`<div class="section"><div class="sec-h"><b>🎟️ Deals today</b><a href="#" data-goto="deals">All deals</a></div></div><div class="minideals">${today.map(c=>couponCard(c)).join("")}</div>`;else if(!isSgf()||!COUPONS.length)h+=`<button class="bizbanner" data-goto="biz" style="margin-top:14px"><div><b>Deals in ${esc(townName())} are coming</b><small>Know a local business? They can get featured here.</small></div><span class="go2">Invite</span></button>`;}
   h+=`<div class="section"><div class="sec-h"><b>📅 Events near you</b><a href="#" data-host="1">＋ Host one</a></div></div>`;
   const evs=allEvents();
   h+=evs.length?`<div class="evlist">${evs.map(evMini).join("")}</div>`:`<div class="empty" style="padding:6px 16px">No events yet.</div>`;
@@ -2348,9 +2360,11 @@ function compose(a,planId,verified){
    <div class="psec"><b>Mood before → after</b><div class="moodrow"><div>${moods.map((m,i)=>`<button data-mb="${i}" class="${i===2?'on':''}">${m}</button>`).join("")}</div><span>→</span><div>${moods.map((m,i)=>`<button data-ma="${i}" class="${i===4?'on':''}">${m}</button>`).join("")}</div></div></div>
    <div class="psec"><b>🔒 What did you learn about yourself?</b><small>Private — only you see this.</small><textarea id="learned" placeholder="e.g. I'm braver around strangers than I thought."></textarea></div>
    <div class="rate">${["😬 Scary","🙂 Good","🔥 Loved it"].map(r=>`<button data-r="${r}">${r}</button>`).join("")}</div>
-   <textarea id="note" placeholder="Post for friends: how'd it go?"></textarea>
+   <textarea id="note" placeholder="How'd it go?"></textarea>
    <label class="photo-in"><input type="file" accept="image/*" id="ph"><span id="phPrev">📷</span><span id="phTxt">Add a photo</span></label>
+   ${isDemo()?"":`<div class="visrow"><b>Who sees this post?</b><div class="seg2"><button type="button" data-vis="public" class="on">Everyone nearby</button><button type="button" data-vis="friends">Friends only</button></div></div>`}
    <button class="post-it" id="postIt">Post & get stamp</button>`);
+  let vis="public";bg.querySelectorAll("[data-vis]").forEach(b=>b.onclick=()=>{vis=b.dataset.vis;bg.querySelectorAll("[data-vis]").forEach(x=>x.classList.toggle("on",x===b))});
   let mb=2,ma=4,photo=null;
   const fB=bg.querySelector("#fB"),fA=bg.querySelector("#fA");fB.oninput=()=>bg.querySelector("#fBv").textContent=fB.value;fA.oninput=()=>bg.querySelector("#fAv").textContent=fA.value;
   bg.querySelectorAll("[data-mb]").forEach(b=>b.onclick=()=>{mb=+b.dataset.mb;bg.querySelectorAll("[data-mb]").forEach(x=>x.classList.toggle("on",x===b))});
@@ -2362,7 +2376,7 @@ function compose(a,planId,verified){
     const entry={id:a.id,l:a.l,ts,fearB:+fB.value,fearA:+fA.value,moodB:mb,moodA:ma,learned:bg.querySelector("#learned").value.trim(),verified:!!verified,photo:!!photo};
     S.done=S.done.filter(d=>!(d.id===a.id&&d.prior));S.done.unshift(entry);S.saved=S.saved.filter(x=>x!==a.id);
     a.i.forEach(i=>S.skips[i]=Math.max(0,(S.skips[i]||0)-1));
-    S.xp+=1; S.myPosts.unshift({a:a.id,note:bg.querySelector("#note").value.trim(),rate:rate.split(" ")[0]||"",ts,props:0,photo,fear:[+fB.value,+fA.value]});
+    S.xp+=1; S.myPosts.unshift({a:a.id,note:bg.querySelector("#note").value.trim(),rate:rate.split(" ")[0]||"",ts,props:0,photo,fear:[+fB.value,+fA.value],vis});
     if(planId){const p=S.plans.find(x=>x.id===planId);if(p){p.closed=1}}
     const after=level(); if(after>before)S.myPosts.unshift({lvup:after,ts:ts+1,props:0});
     save(); bg.remove(); current=null; tab="feed"; feedSeg="friends"; render();
@@ -2485,6 +2499,7 @@ function challengeCards(){
    {pill:"Bold",t:"Stage Fright",p:"Do one level 4+ thing.",cur:Math.min(S.done.filter(d=>d.l>=4).length,1),max:1,g:"linear-gradient(135deg,#0E0F12,#3B3355)",e:"🎤",j:"203 joined"},
    {pill:"Sponsored",t:"Taco Trail",p:"Try 3 taco spots you've never had. Sponsored by Lone Pine Taco Truck (sample).",cur:Math.min(S.done.filter(d=>/taco/i.test((A(d.id)||{}).t||"")).length,3),max:3,g:"#B45309",e:"🌮",j:"Win a free taco month"},
   ];
+  if(!window.NS_DEMO){const k=cs.findIndex(c=>c.pill==="Sponsored");if(k>=0)cs.splice(k,1);cs.forEach(c=>c.j="")} /* no made-up partners or join counts on the real site */
   return `<div class="hscroll">${cs.map(c=>`<div class="chall" style="background:${c.g}"><div class="big">${c.e}</div><span class="pill">${esc(c.pill)}</span><h4>${esc(c.t)}</h4><p>${esc(c.p)}</p><div class="prog"><i style="width:${c.cur/c.max*100}%"></i></div><div class="meta"><span>${c.cur}/${c.max}</span><span>${esc(c.j)}</span></div></div>`).join("")}</div>`;
 }
 const SQUAD_SCORE={bri:9,dre:7,tasha:6,luis:5,kenz:4,cole:2};
@@ -2494,15 +2509,16 @@ function groupsView(){
   // tracks
   h+=`<div class="section"><div class="sec-h"><b>🛤️ 30-day tracks</b><span style="font-size:12.5px;color:var(--muted)">12 steps, ~3 a week</span></div></div><div class="tracks">${TRACKS.map(t=>{const st=trackState(t.k),done=st?st.d.length:0,locked=!t.free&&!isPlus();
     return `<button class="trk" data-track="${t.k}" style="background:${t.g}"><span class="te">${t.e}</span><b>${esc(t.n)}</b><small>${esc(t.d)}</small><div class="prog"><i style="width:${done/12*100}%"></i></div><span class="tmeta">${locked?"🔒 Plus":st?`${done}/12`:"Start"}</span></button>`}).join("")}</div>`;
-  // squads
-  h+=`<div class="section"><div class="sec-h"><b>🫂 Your squad</b>${S.squads?`<a href="#" data-act="squad">Edit</a>`:""}</div></div>`;
+  // squads (demo only until real friends lists exist)
+  if(window.NS_DEMO){h+=`<div class="section"><div class="sec-h"><b>🫂 Your squad</b>${S.squads?`<a href="#" data-act="squad">Edit</a>`:""}</div></div>`;
   if(S.squads){const sq=S.squads;const mon=S.done.filter(d=>new Date(d.ts).getMonth()===new Date().getMonth()).length;
     const rows=sq.members.map(k=>({n:FR[k].n,c:FR[k].c,sc:SQUAD_SCORE[k]%(sq.goal+2)})).concat([{n:myName(),c:"#0E0F12",sc:mon,me:1}]).sort((a,b)=>b.sc-a.sc);
     const tot=rows.reduce((t,r)=>t+Math.min(r.sc,sq.goal),0),max=rows.length*sq.goal;
     h+=`<div class="squad"><div class="sq-h"><b>${esc(sq.name)}</b><small>Goal: ${sq.goal} new things each this month</small><div class="lvbar" style="background:var(--bg)"><i style="width:${tot/max*100}%;background:var(--brand)"></i></div><small>${tot}/${max} as a squad</small></div>${rows.map(r=>`<div class="sq-r ${r.me?'me':''}"><div class="av" style="width:32px;height:32px;font-size:12px;background:${r.c}">${initials(r.n)}</div><b>${esc(r.n)}${r.me?" (you)":""}</b><span>${"●".repeat(Math.min(r.sc,sq.goal))}${"○".repeat(Math.max(0,sq.goal-r.sc))}</span></div>`).join("")}<button class="more" style="margin:10px 0 0;width:100%" data-act="nudge">👊 Nudge the squad</button></div>`;}
-  else h+=`<button class="bizbanner" data-act="squad"><div><b>Start a squad</b><small>3–6 friends, one monthly goal, a shared board.</small></div><span class="go2">Create</span></button>`;
+  else h+=`<button class="bizbanner" data-act="squad"><div><b>Start a squad</b><small>3–6 friends, one monthly goal, a shared board.</small></div><span class="go2">Create</span></button>`;}
   // meetups
   h+=groupsSectionHTML();h+=meetupsHTML();
+  if(!window.NS_DEMO)return h;
   const board=Object.entries(FR).map(([k,f])=>({n:f.n,c:f.c,sc:SQUAD_SCORE[k]})).concat([{n:myName(),c:"#0E0F12",sc:S.done.length,me:1}]).sort((a,b)=>b.sc-a.sc);
   h+=`<div class="section"><div class="sec-h"><b>This month · Friends</b><span style="font-size:13px;color:var(--muted)">New things tried</span></div></div>`;
   h+=board.map((r,i)=>`<div class="lrow ${r.me?'me':''}"><span class="rk">${i+1}</span><div class="av" style="width:36px;height:36px;font-size:13px;background:${r.c}">${initials(r.n)}</div><div><b>${esc(r.n)}${r.me?" (you)":""}</b><small>${i===0?"🔥 On a streak":esc(townName())}</small></div><span class="sc">${r.sc}</span></div>`).join("");
@@ -3001,7 +3017,7 @@ function dareWindow(now=new Date()){const d=new Date(now);d.setHours(10,0,0,0);d
 function dareDropCard(){const w=dareWindow(),my=SO().proofs[w.key],ms=w.start-Date.now();
   const cd=ms>0?(ms>864e5?`${Math.ceil(ms/864e5)} days`:ms>36e5?`${Math.floor(ms/36e5)} hrs`:`${Math.ceil(ms/6e4)} min`):"";
   const count=420+Math.floor(seeded(w.start.getTime()/1e7,3)*600);
-  return `<div class="dare ${w.live?'live':''}"><div class="dd-h"><span class="dd-k">${w.live?"🔴 Dare drop · live now":"⏳ Dare drop · "+fmtD(w.start)+" 10 AM"}</span><span class="dd-c">${w.live?`${count} in ${esc(townName())} doing it`:"Drops in "+cd}</span></div>
+  return `<div class="dare ${w.live?'live':''}"><div class="dd-h"><span class="dd-k">${w.live?"🔴 Dare drop · live now":"⏳ Dare drop · "+fmtD(w.start)+" 10 AM"}</span><span class="dd-c">${w.live?(window.NS_DEMO?`${count} in ${esc(townName())} doing it`:"Live for 2 hours"):"Drops in "+cd}</span></div>
    <b>${w.live||my?esc(w.dare):"🤫 Secret until the drop"}</b><small>${w.live?"You have 2 hours. Post proof to earn +20 courage.":"Everyone in "+esc(townName())+" gets the same dare at the same moment."}</small>
    <div class="pbtns">${my?`<button disabled>✓ Proof posted</button><button data-dareproofs="1">See everyone's</button>`:w.live?`<button class="pri" data-dareproof="1">📸 Post proof</button><button data-dareproofs="1">See proofs</button>`:`<button data-dareremind="1">🔔 Remind me</button><button data-daredemo="1">Preview a live drop</button>`}</div></div>`}
 function dareProofSheet(){const w=dareWindow();let photo=null;
@@ -3009,12 +3025,12 @@ function dareProofSheet(){const w=dareWindow();let photo=null;
   bg.querySelector("#dph").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await readPhoto(f);bg.querySelector("#dpp").innerHTML=`<img src="${photo}">`}catch(_){}};
   bg.querySelector("#dpGo").onclick=()=>{SO().proofs[w.key]={note:bg.querySelector("#dpn").value.trim(),photo,ts:Date.now()};S.xp+=1;S.micro[ymd(new Date())]=true;save();bg.remove();render();toast("Dare done 🔥 <b>+20 courage</b>")}}
 function dareProofsSheet(){const w=dareWindow(),my=SO().proofs[w.key];
-  const fr=Object.entries(FR).slice(0,5).map(([k,f],i)=>({n:f.n,c:f.c,t:["Did it at lunch, no regrets","Way easier than I thought","Made someone's whole day","My hands were shaking lol","Already planning next week's"][i],m:12+i*17}));
+  const fr=(window.NS_DEMO?Object.entries(FR):[]).slice(0,5).map(([k,f],i)=>({n:f.n,c:f.c,t:["Did it at lunch, no regrets","Way easier than I thought","Made someone's whole day","My hands were shaking lol","Already planning next week's"][i],m:12+i*17}));
   sheet(`<h3>🔥 Dare Drop proofs</h3><small>${esc(w.dare)}</small><div class="proofs">${my?`<div class="pf me">${my.photo?`<img src="${my.photo}">`:`<div class="pfa" style="background:var(--night)">${initials(myName())}</div>`}<b>You</b><small>${esc(my.note||"Done ✓")}</small></div>`:""}${fr.map(p=>`<div class="pf"><div class="pfa" style="background:${p.c}">${initials(p.n)}</div><b>${esc(p.n)}</b><small>${esc(p.t)} · ${p.m}m ago</small></div>`).join("")}</div><small style="display:block;margin-top:8px">Friend proofs are sample data in this prototype.</small>`)}
 
 /* ---------- 2. COURAGE + BECOMING CARD ---------- */
 function courageCard(){const tot=courageTotal(),m=courageTotal(30*864e5);
-  const rows=Object.entries(FR).map(([k,f])=>({n:f.n,c:f.c,s:Math.round((SQUAD_SCORE[k]||3)*38+seeded(k.length,7)*40)})).concat([{n:myName(),c:"#0E0F12",s:m,me:1}]).sort((a,b)=>b.s-a.s);
+  const rows=(window.NS_DEMO?Object.entries(FR):[]).map(([k,f])=>({n:f.n,c:f.c,s:Math.round((SQUAD_SCORE[k]||3)*38+seeded(k.length,7)*40)})).concat([{n:myName(),c:"#0E0F12",s:m,me:1}]).sort((a,b)=>b.s-a.s);
   return `<div class="section"><div class="sec-h"><b>🦁 Courage score</b><a href="#" data-courageinfo="1">How it works</a></div></div><div class="couragec"><div><span>${tot}</span><small>all-time courage</small></div><div><span>${m}</span><small>this month</small></div></div>
    <div class="cboard">${rows.map((r,i)=>`<div class="${r.me?'me':''}"><i>${i+1}</i><span class="av" style="background:${r.c}">${initials(r.n)}</span><b>${esc(r.n)}${r.me?" (you)":""}</b><em>${r.s}</em></div>`).join("")}</div>`}
 function courageInfo(){sheet(`<h3>🦁 How courage works</h3><small>It measures how far outside <b>your</b> comfort zone you went, not how extreme the activity was.</small><div class="xp">
@@ -3866,10 +3882,94 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 if(location.hash==="#welcome"){setTimeout(()=>{step=0;renderOb()},50)}
 function evBg(e,g){try{const n=netPhotoFor({...e,id:[...String(e.id)].reduce((s,c)=>(s*31+c.charCodeAt(0))%100000,7),p:(e.p||"")+" "+(e.place||"")});const src=e.photo||(n&&n.src);return src?`linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),url('${src}') center/cover,${g}`:g}catch(x){return g}}
 (function(){const L=document.getElementById("loader");let done=false;const go=()=>{if(done)return;done=true;L.classList.add("out");setTimeout(()=>L.remove(),950)};setTimeout(go,5600);L.addEventListener("click",go)})();
+/* ===================== LIVE LOCATION + LIVE WEATHER =====================
+   With permission, Next Stop checks where you are when you open it (and every 10 minutes while open),
+   switches to the closest town, re-sorts everything by drive time, and loads a real 7-day forecast.
+   Location is rounded to about half a mile and only kept on this device and in your private account data. */
+const CITY_LL={sgf:[37.209,-93.292],rsv:[35.278,-93.134],nyc:[40.713,-74.006],la:[34.052,-118.244],chi:[41.878,-87.630],hou:[29.760,-95.370],phx:[33.448,-112.074],phl:[39.953,-75.165],sat:[29.424,-98.494],sd:[32.716,-117.161],dal:[32.777,-96.797],aus:[30.267,-97.743],nsh:[36.163,-86.781],atl:[33.749,-84.388],mia:[25.762,-80.192],den:[39.739,-104.990],sea:[47.606,-122.332],sf:[37.775,-122.419],bos:[42.360,-71.059],dc:[38.907,-77.037],nola:[29.951,-90.072],lv:[36.170,-115.140],kc:[39.100,-94.579],stl:[38.627,-90.199],msp:[44.978,-93.265],pdx:[45.515,-122.679],clt:[35.227,-80.843]};
+const LIVE={busy:false,last:0};
+const tcase=t=>t.replace(/,\s*[a-z]{2}$/i,"").replace(/\b\w/g,c=>c.toUpperCase());
+async function placeFor(lat,lng){
+  const here=[lat,lng];
+  let town=null,td=1e9;for(const k of Object.keys(TOWNS)){const d=miBetween(here,TOWNS[k]);if(d<td){td=d;town=k}}
+  let reg=null,rd=1e9;for(const c of CITIES){const ll=CITY_LL[c.k];if(!ll)continue;const d=miBetween(here,ll);if(d<rd){rd=d;reg=c}}
+  if(reg&&rd<=75){const st=reg.n.split(",")[1].trim();
+    if(town&&td<=12){const lab=tcase(town)+", "+st;if(cityKey(lab)===reg.k)return lab}
+    return reg.n}
+  try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);const j=await r.json();
+    const nm=j.city||j.locality,st=(j.principalSubdivisionCode||"").split("-")[1]||j.principalSubdivision||"";if(nm)return st?nm+", "+st:nm}catch(e){}
+  if(town&&td<=25)return tcase(town);
+  return null;
+}
+async function liveWeather(){
+  const h=homeLL();if(!h)return;const key="ns_wx_"+h[0].toFixed(2)+","+h[1].toFixed(2);
+  try{const c=JSON.parse(localStorage.getItem(key)||"null");if(c&&Date.now()-c.at<36e5){applyWX(c.j);return}}catch(e){}
+  try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${h[0].toFixed(2)}&longitude=${h[1].toFixed(2)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&temperature_unit=fahrenheit&timezone=auto&forecast_days=7`;
+    const j=await (await fetch(u)).json();if(!j.daily)return;try{localStorage.setItem(key,JSON.stringify({at:Date.now(),j}))}catch(e){}applyWX(j)}catch(e){console.warn("weather",e)}
+}
+function wxText(c){return c===0?"Clear":c<=2?"Partly cloudy":c===3?"Cloudy":c<=48?"Foggy":c<=57?"Drizzle":c<=67?"Rain":c<=77?"Snow":c<=82?"Showers":c<=86?"Snow showers":"Storms"}
+function wxType(c){return (c>=71&&c<=77)||c===85||c===86?"snow":(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95?"rain":""}
+function applyWX(j){const D=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  WX.now={t:Math.round(j.current.temperature_2m),txt:wxText(j.current.weather_code)};
+  WX.days=j.daily.time.map((t,i)=>[t,D[new Date(t+"T12:00").getDay()],Math.round(j.daily.temperature_2m_max[i]),Math.round(j.daily.temperature_2m_min[i]),j.daily.precipitation_probability_max[i]||0,wxType(j.daily.weather_code[i])]);
+  WX.live=1;try{initWeather()}catch(e){}if(S.profile&&!document.querySelector(".sheet-bg"))render();
+}
+function liveLocate(ask){
+  if(!navigator.geolocation||LIVE.busy)return;LIVE.busy=true;
+  navigator.geolocation.getCurrentPosition(async pos=>{LIVE.busy=false;LIVE.last=Date.now();
+    const lat=+pos.coords.latitude.toFixed(2),lng=+pos.coords.longitude.toFixed(2);
+    const moved=!S.home||!S.home.live||miBetween([lat,lng],[S.home.lat,S.home.lng])>0.6;
+    S.liveLoc=true;S.home={lat,lng,live:1,at:Date.now()};
+    if(moved||ask){const lab=await placeFor(lat,lng);
+      if(lab&&S.profile&&lab!==S.profile.city){S.profile.city=lab;toast(`📍 You're in <b>${esc(townName())}</b>. Showing what's near you.`)}
+      else if(ask)toast(`📍 Live location on · <b>${esc(townName())}</b>`);
+      save();applyCity();if(!document.querySelector(".sheet-bg"))render();liveWeather()}
+    else save();
+  },err=>{LIVE.busy=false;if(err&&err.code===1){S.liveLoc=false;if(S.home&&S.home.live)S.home=null;save();if(ask)toast("Location is blocked. Turn it on for this site in your browser settings to use live location.")}else if(ask)toast("Couldn't get your location. Try again in a minute.")},
+  {enableHighAccuracy:false,maximumAge:6e4,timeout:15000});
+}
+function liveLocOff(){S.liveLoc=false;if(S.home&&S.home.live)S.home=null;save();applyCity();render();toast("Live location off. Pick your city any time.")}
+function liveLocCard(){if(S.liveLoc!==undefined||!navigator.geolocation||!S.profile)return "";
+  return `<button class="bizbanner liveask" data-liveloc="on"><div><b>📍 Turn on live location</b><small>Next Stop finds what's close wherever you are, with drive times and your local forecast.</small></div><span class="go2">Turn on</span></button>`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-liveloc]");if(!b)return;e.preventDefault();
+  const v=b.dataset.liveloc;document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  if(v==="off")liveLocOff();else if(v==="later"){S.liveLoc=false;save();render()}else liveLocate(true)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.liveLoc&&Date.now()-LIVE.last>10*6e4)liveLocate(false)});
+setInterval(()=>{if(!document.hidden&&S.liveLoc)liveLocate(false)},10*6e4);
+/* feed + city sheet hooks */
+{const _fv2=feedView;feedView=function(){let h=_fv2();const card=liveLocCard();if(card)h=h.replace('<div class="wx">',card+'<div class="wx">');
+  if(S.liveLoc&&S.home&&S.home.live)h=h.replace(/(<button class="citychip" data-act="city">)📍 /,'$1<i class="livedot"></i>');return h}}
+{const _cs=citySheet;citySheet=function(){_cs.apply(this,arguments);const sh=document.querySelector(".sheet-bg:last-child .sheet");if(!sh)return;const h3=sh.querySelector("h3");
+  const box=document.createElement("div");box.innerHTML=S.liveLoc&&S.home&&S.home.live?`<button class="livebtn on" data-liveloc="off"><i class="livedot"></i>Live location is on · <u>Turn off</u></button>`:navigator.geolocation?`<button class="livebtn" data-liveloc="on">📍 Use my live location</button>`:"";
+  const sm=sh.querySelector("small");if(sm&&box.firstElementChild)sm.insertAdjacentElement("afterend",box.firstElementChild)}}
+/* legal pages live next to the app on the website */
+function legalUrl(k){const base=/^https?:/.test(location.href)?location.href.split(/[?#]/)[0].replace(/[^/]*$/,""):"https://marxjaxk.github.io/Next-Stop-/";return base+k+".html"}
+{const _yv3=youView;youView=function(){let h=_yv3();const links=`<a class="sbtn" href="${legalUrl("privacy")}" target="_blank" rel="noopener">Privacy Policy ${I.chev}</a><a class="sbtn" href="${legalUrl("terms")}" target="_blank" rel="noopener">Terms of Service ${I.chev}</a>`+
+  (window.NEXTSTOP_CONFIG&&NEXTSTOP_CONFIG.supabaseUrl?`<button class="sbtn" data-demo="${isDemo()?0:1}">${isDemo()?"Hide sample content (demo is on)":"Show sample content (demo)"} ${I.chev}</button>`:"");
+  return h.replace('<div class="settings">','<div class="settings">'+links)}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-demo]");if(!b)return;e.preventDefault();try{localStorage.setItem("ns_demo",b.dataset.demo)}catch(x){}location.href=location.href.split(/[?#]/)[0]});
+/* ===== LIVE MODE: on the real site, people only see real people and real activity =====
+   Sample people, posts, events, groups, deals and made-up counts stay in demo mode only. */
+function isDemo(){return !!window.NS_DEMO}
+(function(){
+  if(window.NS_DEMO)return;
+  const DEMO_FR=["tasha","dre","kenz","luis","bri","cole"];
+  SEED.length=0;
+  for(let i=SEED_EVENTS.length-1;i>=0;i--)if(!SEED_EVENTS[i].srv)SEED_EVENTS.splice(i,1);
+  for(let i=GROUPS_SEED.length-1;i>=0;i--)if(!GROUPS_SEED[i].srv)GROUPS_SEED.splice(i,1);
+  DEMO_FR.forEach(k=>delete FR[k]);
+  [COUPONS,FLASH_SAMPLES,SECRETS,DINNERS,MEETUPS].forEach(L=>{try{L.length=0}catch(e){}});
+  ensureGroups();["g1","g2","g3","g4","g5"].forEach(k=>delete S.grp.joined[k]);
+  S.events=(S.events||[]).filter(e=>e.host==="me"||e.srv);
+  if(S.squads&&(S.squads.members||[]).some(k=>DEMO_FR.includes(k)))S.squads=null;
+  ACTS.forEach(a=>{if(a.sp)a.dup=1}); /* sample partner businesses */
+  sponsoredPost=()=>"";dinnersHTML=()=>"";secretsHTML=()=>"";buddyHTML=()=>"";invitesHTML=()=>"";meetupsHTML=()=>"";flashHTML=()=>"";
+})();
 applyTheme();
 initWeather();
 if(S.profile)applyCity();
 render();
+if(S.profile){if(S.liveLoc)setTimeout(()=>liveLocate(false),1200);else if(S.home)setTimeout(liveWeather,1200);else if(!isDemo())setTimeout(liveWeather,1200)}
 </script>
 <script>/* ===================== DESIGN LAYER v2: emoji -> line icons ===================== */
 (function(){
@@ -4099,7 +4199,26 @@ async function hydrate(){
     if(joined.has(g.id))S.grp.joined[g.id]=1;else delete S.grp.joined[g.id];
   }
   syncMeta.joined=Object.fromEntries([...joined].map(k=>[k,1]));keepMeta();
+  try{await pullPosts()}catch(e){console.warn("posts",e)}
 }
+/* real check-ins from other people (the database decides who can see what) */
+async function pullPosts(){
+  const me=uid();
+  const ps=await rest("posts","select=id,user_id,activity_id,note,rating,photo_path,created_at,visibility&user_id=neq."+me+"&order=created_at.desc&limit=80");
+  const fol=new Set((await rest("follows","follower=eq."+me+"&select=followee")).map(f=>f.followee));
+  api.following=fol;
+  const ids=[...new Set(ps.map(p=>p.user_id))];
+  const people=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,level"):[];
+  const P=Object.fromEntries(people.map(p=>[p.id,p]));
+  for(let i=SEED.length-1;i>=0;i--)if(SEED[i].srv)SEED.splice(i,1);
+  ps.forEach(p=>{if(!p.activity_id||!A(p.activity_id))return;
+    SEED.push({srv:1,id:p.id,uid:p.user_id,f:person(p.user_id,P[p.user_id]),a:p.activity_id,note:p.note||"",rate:p.rating||"",photo:p.photo_path?publicUrl(p.photo_path):null,ts:Date.parse(p.created_at),ago:agoTxt(p.created_at),fol:fol.has(p.user_id),props:0,com:0,ppl:[]})});
+}
+function agoTxt(iso){const m=Math.max(1,Math.round((Date.now()-Date.parse(iso))/6e4));return m<60?m+"m":m<1440?Math.round(m/60)+"h":m<2880?"Yesterday":Math.round(m/1440)+"d"}
+api.follow=async(userId)=>{await rest("follows","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{followee:userId}});(api.following=api.following||new Set()).add(userId);SEED.forEach(p=>{if(p.uid===userId)p.fol=true})};
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-follow]");if(!b)return;e.preventDefault();
+  if(!api.user){api.codeSheet("email",()=>render());return}
+  b.disabled=true;try{await api.follow(b.dataset.follow);toast("Following. Their check-ins now show in your Following feed.");render()}catch(err){b.disabled=false;toast(esc(err.message))}});
 const publicUrl=p=>URL_+"/storage/v1/object/public/photos/"+p;
 
 /* ---------- push: app -> server (runs after every save) ---------- */
@@ -4164,7 +4283,7 @@ async function pushChanges(){
     for(const p of (S.myPosts||[]).slice(0,20)){
       if(!p.a||p.srv||syncMeta["p_"+p.ts])continue;
       try{const photo=p.photo&&String(p.photo).startsWith("data:")?await upload(p.photo):null;
-        await rest("posts","",{method:"POST",headers:{Prefer:"return=minimal"},body:{activity_id:typeof p.a==="number"?p.a:null,note:p.note||null,rating:p.rate||null,photo_path:photo,visibility:"friends"}});
+        await rest("posts","",{method:"POST",headers:{Prefer:"return=minimal"},body:{activity_id:typeof p.a==="number"?p.a:null,note:p.note||null,rating:p.rate||null,photo_path:photo,visibility:p.vis==="friends"?"friends":"public"}});
         await rest("completions","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{activity_id:p.a}}).catch(()=>{});
         syncMeta["p_"+p.ts]=1}catch(err){console.warn("post",err)}
     }
