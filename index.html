@@ -738,6 +738,16 @@ small{letter-spacing:0}
 .ssec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 6px}.ssec b{font-size:13px;letter-spacing:.02em;color:var(--ink2)}.ssec b span{color:var(--muted);font-weight:600;margin-left:4px}.ssec a{color:var(--brand-text);font-weight:700;font-size:13.5px;text-decoration:none}
 .srow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 4px;border-radius:10px}.srow:active{background:var(--bg)}.sic{width:38px;height:38px;flex:none;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:17px;color:#fff;font-weight:800}.stx{min-width:0;flex:1}.stx b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stx small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .schips{display:flex;flex-wrap:wrap;gap:8px}.schips button{padding:9px 14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px;font-weight:600}
+.pmore{flex:none;margin-left:6px;width:32px;height:32px;border-radius:50%;color:var(--muted);font-size:20px;line-height:1}.ph .followbtn+.pmore{margin-left:6px}
+.rpts{display:flex;flex-direction:column;gap:6px;margin-top:14px}.rpt{text-align:left;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px;font-weight:600}.rpt.on{border-color:var(--brand);background:var(--brand-soft,rgba(61,214,140,.12))}
+.crep{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--muted);text-decoration:none}
+.rlinks{display:flex;gap:18px;justify-content:center;margin-top:16px}.rlinks a{color:var(--muted);font-size:13px;text-decoration:none}
+.msegs{display:flex;gap:6px;margin:10px 0 6px}.msegs button{flex:1;padding:9px;border-radius:10px;background:var(--bg);font-weight:700;font-size:14px}.msegs button.on{background:var(--brand);color:#fff}
+.mcard{padding:12px;border-radius:12px;background:var(--bg);margin-top:10px}.mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mhead b{font-size:15px}.mtype{font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:var(--line);color:var(--ink2)}.mtag{font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:#8a6d1f;color:#fff}.mtag.red{background:#C2362B}
+.mcard p{margin:8px 0 6px;line-height:1.4;font-size:14.5px;white-space:pre-wrap}.mcard img{width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin:4px 0 6px}.mcard small{color:var(--muted);font-size:12.5px}.mcard small a{color:var(--brand-text)}
+.mreasons{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mreasons span{font-size:12.5px;padding:4px 8px;border-radius:999px;border:1px solid var(--line)}
+.mbtns2{display:flex;gap:8px;margin-top:10px}.mbtns2 button{flex:1;padding:10px;border-radius:10px;background:var(--raise);font-weight:700;font-size:14px;border:1px solid var(--line)}.mbtns2 button.danger{background:#C2362B;color:#fff;border-color:#C2362B}
+.bannote{margin:14px 0;padding:14px;border-radius:12px;background:rgba(194,54,43,.14);border:1px solid rgba(194,54,43,.4)}.bannote b{display:block;font-size:15px}.bannote small{display:block;color:var(--ink2);margin-top:4px;line-height:1.4}
 .invcard{font-size:16px;line-height:1.4;padding:6px 0 4px}.invcard small{display:block;color:var(--muted);font-size:13.5px;margin-top:6px}
 body.ns-live [data-act="bell"] .dot{display:none}body.ns-live.ns-unread [data-act="bell"] .dot{display:block}
 .nrows{display:flex;flex-direction:column;gap:2px;margin:12px 0 4px}.nrow{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border-radius:10px;background:var(--bg);width:100%}.nrow.new{background:var(--brand-soft,rgba(61,214,140,.12))}.nrow div{flex:1;min-width:0}.nrow b{display:block;font-size:14.5px;line-height:1.3}.nrow small{display:block;color:var(--muted);font-size:13px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nrow i{font-style:normal;color:var(--muted);font-size:12px;flex:none}
@@ -1649,7 +1659,7 @@ function postCard(p,i){
   const key=p.srv?"p_"+p.id:p.me?"m"+p.ts:"s"+p.f+(p.a||p.lvup);
   const on=p.srv?!!p.propped:!!S.propped[key];
   const props=p.srv?(p.props||0):(p.props||0)+(on?1:0);
-  let h=`<div class="post"><div class="ph"><div class="av" style="background:${f.c}" ${p.srv?`data-person="${esc(p.uid)}"`:""}>${initials(f.n)}</div><div class="who" ${p.srv?`data-person="${esc(p.uid)}"`:""}><b>${esc(f.n)}</b><small>${p.ago||"Just now"} · ${esc(townName())} · Lvl ${f.lv}</small></div>${p.srv&&!p.fol?`<button class="followbtn" data-follow="${esc(p.uid)}">Follow</button>`:""}</div>`;
+  let h=`<div class="post"><div class="ph"><div class="av" style="background:${f.c}" ${p.srv?`data-person="${esc(p.uid)}"`:""}>${initials(f.n)}</div><div class="who" ${p.srv?`data-person="${esc(p.uid)}"`:""}><b>${esc(f.n)}</b><small>${p.ago||"Just now"} · ${esc(townName())} · Lvl ${f.lv}</small></div>${p.srv&&!p.fol?`<button class="followbtn" data-follow="${esc(p.uid)}">Follow</button>`:""}${p.srv?`<button class="pmore" data-pmore="${esc(p.id)}" aria-label="More options">&#8943;</button>`:""}</div>`;
   if(p.lvup){
     h+=`<div class="lvlup"><div class="badge">${p.lvup}</div><div><b>Leveled up to ${LEVELS[p.lvup]}</b><small>3 new things in a row. Comfort zone officially bigger.</small></div></div>`;
   }else{
@@ -4395,7 +4405,8 @@ api.commentsSheet=async(postId,post)=>{
   const box=bg.querySelector("#nsC");
   const load=async()=>{try{const L=await rest("comments","post_id=eq."+postId+"&select=id,user_id,body,created_at&order=created_at.asc&limit=200");
       const ids=[...new Set(L.map(c=>c.user_id))].filter(x=>x!==uid());const ppl=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name"):[];const N=Object.fromEntries(ppl.map(p=>[p.id,p.name]));
-      box.innerHTML=L.length?L.map(c=>`<div><b ${c.user_id===uid()?"":`data-person="${esc(c.user_id)}"`}>${esc(c.user_id===uid()?myName():(N[c.user_id]||"Member"))}</b><p>${esc(c.body)}</p></div>`).join(""):`<div class="empty" style="padding:8px">Be the first to cheer.</div>`;
+      box.innerHTML=L.length?L.map(c=>`<div><b ${c.user_id===uid()?"":`data-person="${esc(c.user_id)}"`}>${esc(c.user_id===uid()?myName():(N[c.user_id]||"Member"))}</b><p>${esc(c.body)}</p>${c.user_id!==uid()?`<a href="#" class="crep" data-crep="${esc(c.id)}">Report</a>`:""}</div>`).join(""):`<div class="empty" style="padding:8px">Be the first to cheer.</div>`;
+      box.querySelectorAll("[data-crep]").forEach(a=>a.onclick=e=>{e.preventDefault();api.reportSheet("comment",a.dataset.crep,"this comment",()=>{a.parentElement.remove()})});
       if(post){post.com=L.length}}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message)}</div>`}};
   const send=async t=>{t=(t||"").trim();if(!t)return;if(!api.user){api.codeSheet("email",()=>{});return}
     try{await rest("comments","",{method:"POST",headers:{Prefer:"return=minimal"},body:{post_id:postId,body:t.slice(0,400)}});bg.querySelector("#cmt").value="";await load();const y=window.scrollY;render();window.scrollTo(0,y)}catch(e){toast(esc(e.message))}};
@@ -4416,7 +4427,7 @@ api.profileSheet=async(userId)=>{
       <div class="cmts">${posts.length?posts.map(p=>{const a=A(p.activity_id);return a?`<div><b>${esc(a.t)}</b><p>${p.note?esc(p.note):`<span style="color:var(--muted)">${agoTxt(p.created_at)} ago</span>`}</p></div>`:""}).join(""):`<div class="empty" style="padding:8px">No check-ins you can see yet.</div>`}</div>
       <div style="display:flex;gap:16px;justify-content:center;margin-top:14px"><a href="#" data-preport style="color:var(--muted);font-size:13px">Report</a><a href="#" data-pblock style="color:var(--muted);font-size:13px">Block</a></div>`;
     box.querySelector("[data-pfollow]").onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{if(b.dataset.pfollow==="1"){await api.follow(userId);b.dataset.pfollow="0";b.textContent="Following ✓"}else{await api.unfollow(userId);b.dataset.pfollow="1";b.textContent="Follow"}render()}catch(err){toast(esc(err.message))}b.disabled=false};
-    box.querySelector("[data-preport]").onclick=async e=>{e.preventDefault();const why=prompt("What happened? (We review every report.)");if(!why)return;try{await api.report("user",userId,why);toast("Thanks. We'll review it.")}catch(err){toast(esc(err.message))}};
+    box.querySelector("[data-preport]").onclick=e=>{e.preventDefault();api.reportSheet("user",userId,nm)};
     box.querySelector("[data-pblock]").onclick=async e=>{e.preventDefault();try{await rest("blocks","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{blocked:userId}});for(let i=SEED.length-1;i>=0;i--)if(SEED[i].uid===userId)SEED.splice(i,1);bg.remove();render();toast("Blocked. You won't see their posts or events.")}catch(err){toast(esc(err.message))}};
   }catch(e){box.innerHTML=`<div class="empty" style="padding:20px">${esc(e.message)}</div>`}
 };
@@ -4765,6 +4776,97 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target;if(!t)r
   if(S.rsvp[id]&&uid()&&pushOK()&&Notification.permission==="default"&&!S.pushAsked){S.pushAsked=1;save();
     setTimeout(()=>{const bg=sheet(`<h3>Want a reminder?</h3><small>We'll ping you the day before and 2 hours before. You can change this anytime.</small><button class="post-it" data-rem>Turn on reminders</button><button class="post-it ghost" data-remno>Not now</button>`);
       bg.querySelector("[data-rem]").onclick=async()=>{bg.remove();await api.enablePush()};bg.querySelector("[data-remno]").onclick=()=>bg.remove()},600)}}}
+
+/* ---------- reporting + moderation ----------
+   Anyone can report; admins (set on the server) review from You > Moderation. */
+api.isAdmin=false;api.bannedUntil=null;api.modOpen=0;
+api.report=(type,id,reason)=>rest("reports","on_conflict=reporter,target_type,target_id",{method:"POST",body:{target_type:type,target_id:String(id),reason:String(reason).slice(0,500)},headers:{Prefer:"resolution=ignore-duplicates,return=minimal"}});
+const RPT=["Spam or scam","Harassment or hate","Nudity or sexual content","Violence or threats","Unsafe meetup","Fake account","Something else"];
+function reportSheet(type,id,what,after){
+  if(!uid()){api.codeSheet("email",()=>{});toast("Sign in to report.");return}
+  const bg=sheet(`<h3>Report ${esc(what)}</h3><small>Reports are private. We review every one, usually within a day.</small>
+    <div class="rpts">${RPT.map(r=>`<button class="rpt" data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+    <textarea id="rptx" class="pin" placeholder="Anything else we should know? (optional)" maxlength="400" style="margin-top:10px;min-height:70px;width:100%"></textarea>
+    <button class="post-it" data-rsend disabled>Send report</button>`);
+  let pick=null;const send=bg.querySelector("[data-rsend]");
+  bg.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{bg.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x===b));pick=b.dataset.r;send.disabled=false});
+  send.onclick=async()=>{send.disabled=true;const x=bg.querySelector("#rptx").value.trim();
+    try{await api.report(type,id,pick+(x?": "+x:""));bg.remove();toast("Thanks for telling us. We'll take a look.");after&&after()}catch(err){send.disabled=false;toast(esc(err.message))}};
+}
+api.reportSheet=reportSheet;
+async function blockUser(userId,name){
+  try{await rest("blocks","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{blocked:userId}});
+    for(let i=SEED.length-1;i>=0;i--)if(SEED[i].uid===userId)SEED.splice(i,1);
+    document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());render();toast(`Blocked${name?" "+esc(name):""}. You won't see each other's posts or events.`)}
+  catch(err){toast(esc(err.message))}
+}
+async function adminDo(type,id,action,days,note){
+  try{await rpc("mod_action",{p_type:type,p_id:String(id),p_action:action,p_days:days??null,p_note:note||null});
+    const msg={hide:"Hidden.",unhide:"Visible again.",ban:"Account suspended and their posts hidden.",unban:"Account restored.",dismiss:"Report dismissed."}[action];toast(msg||"Done.");
+    try{api.modOpen=await rpc("mod_open_count")}catch(e){}try{await hydrate()}catch(e){}return true}
+  catch(err){toast(esc(err.message));return false}
+}
+function banPicker(type,id,name,done){
+  const bg=sheet(`<h3>Suspend ${esc(name||"this person")}?</h3><small>They can still browse, but can't post, comment, host, RSVP, follow or join groups. Their posts and events are hidden while suspended.</small>
+    <button class="post-it ghost" data-bd="7">For 7 days</button><button class="post-it ghost" data-bd="30">For 30 days</button><button class="post-it" data-bd="0" style="background:#C2362B">Permanently</button>`);
+  bg.querySelectorAll("[data-bd]").forEach(b=>b.onclick=async()=>{const d=+b.dataset.bd;bg.remove();if(await adminDo(type,id,"ban",d||null,null))done&&done()});
+}
+/* the "..." on posts */
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-pmore]");if(!t)return;e.preventDefault();e.stopImmediatePropagation();
+  const p=SEED.find(x=>x.srv&&String(x.id)===t.dataset.pmore);if(!p)return;const nm=(FR[p.f]||{}).n||"them";
+  const bg=sheet(`<h3>${esc(nm)}'s check-in</h3><button class="post-it ghost" data-pm="report">Report this post</button><button class="post-it ghost" data-pm="block">Block ${esc(nm)}</button>${api.isAdmin?`<button class="post-it ghost" data-pm="hide">Hide post (admin)</button><button class="post-it ghost" data-pm="ban">Suspend ${esc(nm)} (admin)</button>`:""}`);
+  bg.querySelector('[data-pm="report"]').onclick=()=>{bg.remove();reportSheet("post",p.id,"this post",()=>{const i=SEED.indexOf(p);if(i>=0){SEED.splice(i,1);render()}})};
+  bg.querySelector('[data-pm="block"]').onclick=()=>blockUser(p.uid,nm);
+  const h=bg.querySelector('[data-pm="hide"]');if(h)h.onclick=async()=>{bg.remove();if(await adminDo("post",p.id,"hide"))render()};
+  const bn=bg.querySelector('[data-pm="ban"]');if(bn)bn.onclick=()=>{bg.remove();banPicker("post",p.id,nm,()=>render())};
+},true);
+/* report links on events and groups */
+{const _es2=evSheet;evSheet=function(e){_es2.apply(this,arguments);if(!e||!api.srvEvents.has(e.id)||e.host==="me")return;
+  const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg)return;
+  const d=document.createElement("div");d.className="rlinks";d.innerHTML=`<a href="#" data-rev>Report this event</a>${api.isAdmin?`<a href="#" data-hev>Hide (admin)</a>`:""}`;bg.querySelector(".sheet").appendChild(d);
+  d.querySelector("[data-rev]").onclick=ev=>{ev.preventDefault();reportSheet("event",e.id,"this event")};
+  const h=d.querySelector("[data-hev]");if(h)h.onclick=async ev=>{ev.preventDefault();if(await adminDo("event",e.id,"hide")){bg.remove();render()}}}}
+{const _gs2=groupSheet;groupSheet=function(id){_gs2.apply(this,arguments);const g=G(id);if(!g||!api.srvGroups.has(g.id)||g.leader==="me")return;
+  const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg)return;
+  const d=document.createElement("div");d.className="rlinks";d.innerHTML=`<a href="#" data-rg>Report this group</a>${api.isAdmin?`<a href="#" data-hg>Hide (admin)</a>`:""}`;bg.querySelector(".sheet").appendChild(d);
+  d.querySelector("[data-rg]").onclick=ev=>{ev.preventDefault();reportSheet("group",g.id,"this group")};
+  const h=d.querySelector("[data-hg]");if(h)h.onclick=async ev=>{ev.preventDefault();if(await adminDo("group",g.id,"hide")){bg.remove();render()}}}}
+/* the admin review screen */
+async function modSheet(status){
+  if(!api.isAdmin){toast("Only admins can open moderation.");return}
+  status=status||"open";document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  const bg=sheet(`<h3>Moderation</h3><div class="msegs"><button data-ms="open" class="${status==="open"?"on":""}">Open</button><button data-ms="done" class="${status!=="open"?"on":""}">Handled</button></div><div id="mq"><div class="empty" style="padding:8px">Loading…</div></div>`);
+  bg.querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>modSheet(b.dataset.ms));
+  const box=bg.querySelector("#mq");let L=[];
+  try{L=await rpc("mod_queue",{p_status:status})}catch(err){box.innerHTML=`<div class="empty" style="padding:8px">${esc(err.message)}</div>`;return}
+  if(!L.length){box.innerHTML=`<div class="empty" style="padding:14px 4px">${status==="open"?"All clear. No open reports.":"Nothing handled in the last 60 days."}</div>`;return}
+  const TL={post:"Post",comment:"Comment",event:"Event",group:"Group",user:"Person"};
+  box.innerHTML=L.map((q,i)=>{const t=q.target||{};const gone=t.gone;
+    return `<div class="mcard" data-i="${i}"><div class="mhead"><span class="mtype">${TL[q.type]||q.type}</span><b>${esc(gone?"(deleted)":t.title||"")}</b>${t.hidden?`<span class="mtag">Hidden</span>`:""}${t.banned?`<span class="mtag red">Suspended</span>`:""}</div>
+      ${t.text?`<p>${esc(t.text)}</p>`:""}${t.photo?`<img src="${esc(publicUrl(t.photo))}" alt="" loading="lazy">`:""}
+      <small>${t.author_name?`By <a href="#" data-mu>${esc(t.author_name)}</a> · `:""}${q.reporters} report${q.reporters===1?"":"s"} · ${agoTxt(q.last_at)} ago</small>
+      <div class="mreasons">${(q.reasons||[]).map(r=>`<span>${esc(r)}</span>`).join("")}</div>
+      ${gone?`<div class="mbtns2"><button data-ma="dismiss">Dismiss</button></div>`:`<div class="mbtns2">${status==="open"?`<button data-ma="dismiss">Dismiss</button>`:""}
+        ${q.type!=="user"?`<button data-ma="${t.hidden?"unhide":"hide"}">${t.hidden?"Unhide":"Hide"}</button>`:""}
+        ${t.author_admin?"":t.banned?`<button data-ma="unban">Unsuspend</button>`:`<button data-ma="ban" class="danger">Suspend</button>`}</div>`}</div>`}).join("");
+  box.querySelectorAll(".mcard").forEach(c=>{const q=L[+c.dataset.i],t=q.target||{};
+    const mu=c.querySelector("[data-mu]");if(mu)mu.onclick=e=>{e.preventDefault();if(t.author)api.profileSheet(t.author)};
+    c.querySelectorAll("[data-ma]").forEach(b=>b.onclick=async()=>{const a=b.dataset.ma;
+      if(a==="ban"){banPicker(q.type,q.id,t.author_name,()=>modSheet(status));return}
+      b.disabled=true;if(await adminDo(q.type,q.id,a))modSheet(status);else b.disabled=false})});
+}
+api.modSheet=modSheet;
+{const _ot=openTarget;openTarget=async function(o){if(o==="mod:queue"){if(!uid()||!S.profile){pendingOpen=o;return}if(!api.isAdmin){try{const s=await rpc("my_status");api.isAdmin=!!s.admin}catch(e){}}return modSheet("open")}return _ot.apply(this,arguments)}}
+async function pullStatus(){if(!uid())return;try{const s=await rpc("my_status");api.isAdmin=!!s.admin;api.bannedUntil=s.banned_until&&new Date(s.banned_until)>new Date()?s.banned_until:null;
+  api.modOpen=api.isAdmin?await rpc("mod_open_count"):0}catch(e){}}
+{const _pull3=api.pull;api.pull=async function(){await _pull3.apply(this,arguments);const was=api.isAdmin+"|"+api.modOpen+"|"+api.bannedUntil;await pullStatus();
+  if(was!==api.isAdmin+"|"+api.modOpen+"|"+api.bannedUntil&&S.profile&&tab==="you"&&!document.querySelector(".sheet-bg,.ob,.welcome"))render()}}
+{const _y3=youView;youView=function(){let h=_y3();
+  if(api.bannedUntil){const d=new Date(api.bannedUntil),forever=d.getFullYear()>9000;
+    h=h.replace('<div class="settings">',`<div class="bannote"><b>Your account is suspended${forever?"":" until "+d.toLocaleDateString([],{month:"short",day:"numeric"})}.</b><small>You can still browse, but can't post, comment, host or RSVP. Think this is a mistake? Email nextstopdestinations1@gmail.com.</small></div><div class="settings">`)}
+  if(api.isAdmin)h=h.replace('<div class="settings">',`<button class="bizbanner" data-modq style="margin:14px 0"><div><b>Moderation</b><small>${api.modOpen?api.modOpen+" open report"+(api.modOpen===1?"":"s")+" to review.":"No open reports."}</small></div><span class="go2">${api.modOpen?api.modOpen:"Open"}</span></button><div class="settings">`);
+  return h}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-modq]");if(!t)return;e.preventDefault();e.stopImmediatePropagation();modSheet("open")},true);
 
 /* boot */
 if(uid())api.pull();
