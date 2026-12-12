@@ -11,7 +11,7 @@ create table public.t_ids(k text primary key, v uuid);  grant all on public.t_id
 create or replace function public.t_as(u text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', case u when 'A' then '00000000-0000-0000-0000-00000000000a'
-     when 'B' then '00000000-0000-0000-0000-00000000000b' when 'C' then '00000000-0000-0000-0000-00000000000c' else '' end, false);
+     when 'B' then '00000000-0000-0000-0000-00000000000b' when 'C' then '00000000-0000-0000-0000-00000000000c' when 'D' then '00000000-0000-0000-0000-00000000000d' else '' end, false);
   perform set_config('request.jwt.claim.role', 'authenticated', false);
 end $$;
 grant execute on function public.t_as(text) to authenticated;
@@ -210,6 +210,74 @@ select public.t_as('C');
 select public.t_ok((select count(*) from public.push_subs)=0, 'a shared device moves to whoever signed in last');
 reset role;
 
+-- 8d. moderation
+reset role;
+insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000d','d@x.com','{"name":"Dana"}');
+insert into public.admins(user_id) values ('00000000-0000-0000-0000-00000000000d');
+set role authenticated;
+select public.t_as('C');
+insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb'),'Spam');
+select public.t_fails($$insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb'),'Spam again')$$, 'one report per person per thing');
+select public.t_fails($$select public.mod_queue()$$, 'regular users cannot open the moderation queue');
+select public.t_fails($$select public.mod_action('post',(select v::text from public.t_ids where k='pb'),'hide')$$, 'regular users cannot hide things');
+select public.t_ok(public.mod_open_count()=0, 'open count is 0 for non-admins');
+select public.t_as('D');
+select public.t_ok((public.my_status()->>'admin')::boolean, 'D is an admin');
+select public.t_ok(json_array_length(public.mod_queue())=1, 'admin sees one reported item');
+select public.t_ok((public.mod_queue()->0->'target'->>'text')='Tried axe throwing', 'queue shows what was reported');
+select public.t_ok((public.mod_queue()->0->'target'->>'author_name')='Blake B', 'queue shows who posted it');
+select public.t_ok((select count(*) from public.notifications where kind='mod')=1, 'admin got an alert');
+select public.mod_action('post',(select v::text from public.t_ids where k='pb'),'hide');
+select public.t_ok(json_array_length(public.mod_queue())=0, 'handled report leaves the open queue');
+select public.t_ok(json_array_length(public.mod_queue('done'))=1, 'and shows under handled');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.posts where id=(select v from public.t_ids where k='pb'))=0, 'hidden post is gone for others');
+select public.t_as('B');
+select public.t_ok((select count(*) from public.posts where id=(select v from public.t_ids where k='pb'))=1, 'author still sees own hidden post');
+update public.posts set hidden_at=null, note='Tried axe throwing!' where id=(select v from public.t_ids where k='pb');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.posts where id=(select v from public.t_ids where k='pb'))=0, 'author cannot unhide by editing');
+select public.t_as('D');
+select public.mod_action('post',(select v::text from public.t_ids where k='pb'),'unhide');
+select public.mod_action('post',(select v::text from public.t_ids where k='pb'),'ban',7,'spam');
+select public.t_as('B');
+select public.t_ok(public.is_banned(), 'B is suspended');
+select public.t_fails($$insert into public.posts(activity_id,note,visibility) values (101,'still here','public')$$, 'suspended user cannot post');
+select public.t_fails($$insert into public.comments(post_id,body) values ((select v from public.t_ids where k='pb'),'hi')$$, 'suspended user cannot comment');
+update public.profiles set banned_until=null where id=auth.uid();
+select public.t_ok(public.is_banned(), 'suspended user cannot lift it themselves');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.posts where user_id='00000000-0000-0000-0000-00000000000b')=0, 'suspended user''s posts are hidden');
+select public.t_as('D');
+select public.t_fails($$select public.mod_action('user','00000000-0000-0000-0000-00000000000d','ban')$$, 'admins cannot be suspended here');
+select public.mod_action('user','00000000-0000-0000-0000-00000000000b','unban');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.posts where id=(select v from public.t_ids where k='pb'))=1, 'unsuspend brings their posts back');
+select public.t_as('B');
+with x as (insert into public.posts(activity_id,note,visibility) values (101,'Back again','public') returning id) insert into public.t_ids select 'pb2', id from x;
+select public.t_ok(true, 'B can post again after unsuspend');
+select public.t_as('A');
+insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb2'),'Inappropriate');
+select public.t_as('C');
+insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb2'),'Inappropriate');
+select public.t_ok((select count(*) from public.posts where id=(select v from public.t_ids where k='pb2'))=1, 'two reports do not hide it');
+select public.t_as('D');
+insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb2'),'Harassment');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.posts where id=(select v from public.t_ids where k='pb2'))=0, 'three different people auto-hide it');
+reset role;
+select public.t_ok((select count(*) from public.notifications where kind='mod' and title like 'Auto-hidden after 3%')=1, 'admin told about the auto-hide');
+select public.t_ok((select count(*) from public.mod_log)>=4, 'every action is logged');
+
+-- 8e. canceling an event
+set role authenticated;
+select public.t_as('B');
+delete from public.events where id=(select v from public.t_ids where k='e5');
+select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e5'))=0, 'host can cancel their event');
+select public.t_as('C');
+select public.t_ok((select count(*) from public.notifications where title='Canceled: Pickleball meetup')=1, 'guests are told it was canceled');
+reset role;
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
@@ -220,7 +288,7 @@ select public.t_ok((select count(*) from auth.users where id='00000000-0000-0000
 select public.t_ok((select count(*) from public.profiles where id='00000000-0000-0000-0000-00000000000a')=0, 'delete_account removes the profile');
 select public.t_ok((select count(*) from public.posts where user_id='00000000-0000-0000-0000-00000000000a')=0, 'delete_account removes their posts');
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')=0, 'no group is left with a deleted leader');
-select public.t_ok((select count(*) from auth.users)=2, 'other accounts untouched');
+select public.t_ok((select count(*) from auth.users)=3, 'other accounts untouched');
 set role anon; select set_config('request.jwt.claim.sub','',false);
 select public.t_fails('select public.delete_account()', 'logged-out user cannot call delete_account');
 reset role;
