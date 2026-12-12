@@ -2039,7 +2039,10 @@ function evSheet(e){if(!e)return;const h=evHost(e),c=CAT[e.cat]||CAT.social,w=wx
    ${e.place?`<a class="maplink" href="${mapsUrl({q:e.place})}" target="_blank" rel="noopener"><div>Get directions<small>${esc(e.place)}</small></div>${I.arrow}</a>`:""}
    ${e.host==="me"?`<button class="post-it" style="background:var(--bg);color:var(--heart)" id="evDel">Cancel event</button>`:`<button class="post-it" id="evGo" style="${S.rsvp[e.id]?'background:var(--night)':''}">${S.rsvp[e.id]?"✓ You're going — tap to undo":"I'm going"}</button>`}`);
   const g=bg.querySelector("#evGo");if(g)g.onclick=()=>{toggleRsvp(e.id);bg.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
-  const d=bg.querySelector("#evDel");if(d)d.onclick=()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent="Tap again to cancel it";return}S.events=S.events.filter(x=>x.id!==e.id);S.myPosts=S.myPosts.filter(p=>p.ev!==e.id);save();bg.remove();render();toast("Event canceled")};
+  const d=bg.querySelector("#evDel");if(d)d.onclick=async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent="Tap again to cancel it";return}
+    if(d.disabled)return;d.disabled=true;d.textContent="Canceling\u2026";
+    if(window.NSAPI&&NSAPI.cancelEvent&&!(await NSAPI.cancelEvent(e))){d.disabled=false;d.dataset.armed="";d.textContent="Cancel event";return}
+    S.events=S.events.filter(x=>x.id!==e.id);S.myPosts=S.myPosts.filter(p=>p.ev!==e.id);delete S.rsvp[e.id];save();bg.remove();render();toast("Event canceled")};
 }
 function hostSheet(pre){pre=pre||{};
   const tmr=new Date(Date.now()+864e5);
@@ -4413,6 +4416,18 @@ api.commentsSheet=async(postId,post)=>{
   bg.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>send(b.dataset.q));bg.querySelector("#cmtS").onclick=()=>send(bg.querySelector("#cmt").value);
   load();
 };
+/* canceling an event removes it from the server too (guests get a "canceled" notice) */
+api.canceledLocal=new Set();
+api.cancelEvent=async e=>{
+  const sid=(api.srvEvents&&api.srvEvents.has(e.id))?e.id:syncMeta["ev_"+e.id];
+  if(!sid){api.canceledLocal.add(e.id);return true}            // never reached the server (or is on its way: pushChanges deletes it on arrival)
+  if(!uid()){toast("Sign in to cancel this event.");return false}
+  try{const gone=await rest("events","id=eq."+sid+"&select=id",{method:"DELETE",headers:{Prefer:"return=representation"}});
+    if(!gone||!gone.length){toast("Couldn't cancel it. Only the host can cancel an event.");return false}
+    for(let i=SEED_EVENTS.length-1;i>=0;i--)if(SEED_EVENTS[i].id===sid)SEED_EVENTS.splice(i,1);
+    api.srvEvents.delete(sid);delete S.rsvp[sid];return true}
+  catch(err){toast("Couldn't cancel it: "+esc(err.message));return false}
+};
 api.searchPeople=q=>rest("public_profiles","select=id,name,city,level&name=ilike.*"+encodeURIComponent(String(q).replace(/[*,()%]/g," ").trim())+"*&limit=8");
 api.unfollow=async(userId)=>{await rest("follows","follower=eq."+uid()+"&followee=eq."+userId,{method:"DELETE"});api.following&&api.following.delete(userId);SEED.forEach(p=>{if(p.uid===userId)p.fol=false})};
 api.profileSheet=async(userId)=>{
@@ -4471,6 +4486,7 @@ async function pushChanges(){
           visibility:(vis==="group"&&!g)?"anyone":vis,group_id:g,photo_path:photo}});
         syncMeta["ev_"+e.id]=row.id;S.rsvp[row.id]=true;delete S.rsvp[e.id];
         S.events=S.events.filter(x=>x!==e);
+        if(api.canceledLocal.has(e.id)){await rest("events","id=eq."+row.id,{method:"DELETE"}).catch(()=>{});delete S.rsvp[row.id];changed=true;continue}
         await rest("rsvps","",{method:"POST",body:{event_id:row.id},headers:{Prefer:"return=minimal"}}).catch(()=>{});
         changed=true;
       }catch(err){toast(esc(err.message));S.events=S.events.filter(x=>x!==e);changed=true}
