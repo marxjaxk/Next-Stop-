@@ -50,10 +50,13 @@ export async function vapidAuth(endpoint: string, subject: string, publicB64: st
 }
 
 type Sub = { endpoint: string; p256dh: string; auth: string };
+// only real browser push services (the database checks this too)
+export const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)\//;
 export async function sendOne(sub: Sub, message: unknown, v: { pub: string; jwk: JsonWebKey; subject: string }) {
+  if (!PUSH_HOST.test(sub.endpoint)) return 404;
   const body = await encryptPayload(te.encode(JSON.stringify(message)), sub.p256dh, sub.auth);
   const r = await fetch(sub.endpoint, {
-    method: "POST",
+    method: "POST", signal: AbortSignal.timeout(8000),
     headers: {
       "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "normal",
       Authorization: await vapidAuth(sub.endpoint, v.subject, v.pub, v.jwk),
@@ -86,19 +89,25 @@ export async function handle(req: Request, env: (k: string) => string | undefine
                 returning id, user_id, title, body, url, kind`
     : await sql`update public.notifications set sent_at = now() where id in (
                   select id from public.notifications where push and sent_at is null and created_at > now() - interval '36 hours'
-                  order by id limit 200 for update skip locked)
+                  order by id limit 100 for update skip locked)
                 returning id, user_id, title, body, url, kind`;
   let sent = 0, gone = 0, failed = 0;
-  for (const n of rows) {
+  // ten notifications at a time, so a slow push service can't run the function out of time
+  const one = async (n: Row) => {
     const subs: Sub[] = await sql`select endpoint, p256dh, auth from public.push_subs where user_id = ${n.user_id}`;
+    let ok = 0, retry = 0;
     for (const s of subs) {
       try {
         const st = await sendOne(s, { title: n.title, body: n.body || "", url: n.url || "./", tag: n.kind + ":" + n.id }, v);
         if (st === 404 || st === 410) { await sql`delete from public.push_subs where endpoint = ${s.endpoint}`; gone++; }
-        else if (st >= 200 && st < 300) sent++; else { failed++; console.warn("push status", st, new URL(s.endpoint).host); }
-      } catch (e) { failed++; console.warn("push error", String(e)); }
+        else if (st >= 200 && st < 300) { sent++; ok++; }
+        else { failed++; if (st === 429 || st >= 500) retry++; console.warn("push status", st, new URL(s.endpoint).host); }
+      } catch (e) { failed++; retry++; console.warn("push error", String(e)); }
     }
-  }
+    // a push service was down or slow and nothing got through: try again on the next sweep (for up to 6 hours)
+    if (!ok && retry) await sql`update public.notifications set sent_at = null where id = ${n.id} and created_at > now() - interval '6 hours'`;
+  };
+  for (let i = 0; i < rows.length; i += 10) for (const r of await Promise.allSettled(rows.slice(i, i + 10).map(one))) if (r.status === "rejected") { failed++; console.warn("push row", String(r.reason)); }
   return new Response(JSON.stringify({ claimed: rows.length, sent, gone, failed }), { headers: { "Content-Type": "application/json" } });
 }
 // deno-lint-ignore no-explicit-any
