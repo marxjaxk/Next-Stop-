@@ -116,6 +116,8 @@ svg{display:block}
 .segc::-webkit-scrollbar{display:none}
 .segc button{padding:7px 10px;border-radius:3px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .segc button.on{background:var(--raise);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#dDays button{flex:1}
+#dDays button.on{background:var(--brand);color:#fff}
 .spinbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px;width:calc(100% - 32px);background:var(--night);color:#fff;border-radius:6px;padding:18px;font-size:18px;font-weight:800;letter-spacing:-.02em;transition:transform .1s}
 .spinbtn:active{transform:scale(.97)}
 .spinbtn .v{width:26px;height:26px;border-radius:50%;background:var(--volt);color:var(--night);display:grid;place-items:center}
@@ -1056,9 +1058,10 @@ let tab="feed", feedSeg="friends", current=null;
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){for(let i=0;i<6;i++){try{localStorage.setItem(KEY,JSON.stringify(S));return}catch(e){const p=[...S.myPosts].reverse().find(x=>x.photo);if(!p)return;p.photo=null}}}
 const $=s=>document.querySelector(s);
-const A=id=>ACTS.find(a=>a.id===id);
+const BIZ_ACTS={};   /* stand-in "ideas" for real businesses' deals (never shown in spins) */
+const A=id=>ACTS.find(a=>a.id===id)||BIZ_ACTS[id];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const initials=n=>n.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
+const initials=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").split(" ").filter(Boolean).map(x=>[...x][0]).join("").slice(0,2).toUpperCase()||"?";
 const level=()=>Math.min(5,1+Math.floor(S.xp/PER_LEVEL));
 const myName=()=>S.profile?.name||"You";
 const city=()=>S.profile?.city||"Springfield, MO";
@@ -1199,14 +1202,16 @@ const REAL_SAVES=[
  {act:6,value:"Always free",title:"Wilson's Creek National Battlefield",desc:"No entrance fee since 2023.",src:"nps.gov"},
 ];
 const ymdD=d=>ymd(d);
-function couponActiveOn(c,d){const k=ymdD(d);if(c.from)return k>=c.from&&k<=c.to;return c.days.includes(d.getDay())}
-function couponWhen(c){if(c.from){const a=new Date(c.from+"T12:00"),b=new Date(c.to+"T12:00");const f=x=>x.toLocaleDateString([], {month:"short",day:"numeric"});return c.from===c.to?f(a):`${f(a)}–${f(b)}`}
+function couponActiveOn(c,d){const k=ymdD(d);if(c.from||c.to){if(c.from&&k<c.from)return false;if(c.to&&k>c.to)return false;if(!c.srv)return true}return c.days.includes(d.getDay())}
+function couponWhen(c){if(c.srv){const dd=c.days.length===7?"Every day":c.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(d=>DOW[d]).join(", ");return dd+(c.to?" through "+new Date(c.to+"T12:00").toLocaleDateString([],{month:"short",day:"numeric"}):"")}
+ if(c.from){const a=new Date(c.from+"T12:00"),b=new Date(c.to+"T12:00");const f=x=>x.toLocaleDateString([], {month:"short",day:"numeric"});return c.from===c.to?f(a):`${f(a)}–${f(b)}`}
  if(c.days.length===7)return "Every day";return c.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(d=>DOW[d]).join(", ")}
 function couponCard(c,opts={}){const a=A(c.act),now=new Date(),live=couponActiveOn(c,now),got=S.wallet&&S.wallet[c.id];
  return `<div class="cpn ${live?'live':''}"><div class="cstub">${cine(a)}<div class="cval">${esc(c.value)}</div></div>
   <div class="cbody">${c.special?`<span class="cspecial">${esc(c.special)}</span>`:live?`<span class="ctoday">Today${c.until?` · until ${esc(c.until)}`:""}</span>`:`<span class="cnext">${esc(couponWhen(c))}</span>`}
-  <b>${esc(c.title)}</b><small>${esc(c.biz)} · ~${a.m||"—"} min</small>
-  <div class="crow"><button data-claim="${c.id}" class="${got?'got':''}">${got?(got.used?"Used ✓":"In wallet"):"Claim"}</button><button data-open="${c.act}" class="cg">View</button></div></div></div>`}
+  <b>${esc(c.title)}</b><small>${esc(c.biz)} · ${c.srv?esc(c.place||"Springfield"):`~${a.m||"—"} min`}</small>${c.srv&&c.descr?`<small>${esc(c.descr)}</small>`:""}
+  <div class="crow"><button data-claim="${c.id}" class="${got?'got':''}">${got?(got.used?"Used ✓":"In wallet"):"Claim"}</button>${c.srv?`<button data-dirq="${esc((c.place||c.biz)+" Springfield MO")}" class="cg">Directions</button>`:`<button data-open="${c.act}" class="cg">View</button>`}</div></div></div>`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dirq]");if(!b)return;e.preventDefault();e.stopPropagation();window.open(gmap(b.dataset.dirq),"_blank","noopener")},true);
 function dealsView(){
  const now=new Date();
  let h=`<div class="top"><div class="row"><button class="backrow" data-goto="explore">${I.chev}Explore</button><b style="font-size:16px">Deals</b><span style="width:70px"></span></div></div>`;
@@ -1228,13 +1233,13 @@ function dealsView(){
  return h;
 }
 let dealDay=0;
-function walletSheet(cid){const c=COUPONS.find(x=>x.id===cid);if(!c)return;const w=S.wallet[cid];const a=A(c.act);
+function walletSheet(cid){const c=COUPONS.find(x=>x.id===cid);if(!c)return;const w=S.wallet[cid];const a=A(c.act);const code=(w&&w.code)||c.code||"";
  // pseudo-QR from code
- const r=rng(hashStr(c.code)+11);let q="";const N=21;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const finder=(x<7&&y<7)||(x>=N-7&&y<7)||(x<7&&y>=N-7);if(finder){const fx=x<7?x:x-(N-7),fy=y<7?y:y-(N-7);const on=fx===0||fx===6||fy===0||fy===6||(fx>=2&&fx<=4&&fy>=2&&fy<=4);if(on)q+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}else if(r()<.48)q+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
+ const r=rng(hashStr(code||c.id)+11);let q="";const N=21;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const finder=(x<7&&y<7)||(x>=N-7&&y<7)||(x<7&&y>=N-7);if(finder){const fx=x<7?x:x-(N-7),fy=y<7?y:y-(N-7);const on=fx===0||fx===6||fy===0||fy===6||(fx>=2&&fx<=4&&fy>=2&&fy<=4);if(on)q+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}else if(r()<.48)q+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
  const bg=sheet(`<div class="tile" style="height:120px;margin-bottom:14px">${cine(a)}<div class="loc">${esc(c.biz)}</div></div>
   <div style="text-align:center"><div style="font-size:34px;font-weight:900;letter-spacing:-.03em">${esc(c.value)}</div><div style="font-weight:700;margin-top:2px">${esc(c.title)}</div><small>${couponActiveOn(c,new Date())?`Valid today${c.until?` until ${esc(c.until)}`:""}`:`Valid ${esc(couponWhen(c))}`}</small>
   <svg viewBox="-1 -1 23 23" width="170" height="170" style="margin:16px auto 6px;display:block;background:var(--raise);border-radius:4px;padding:8px;box-shadow:0 0 0 1px var(--line)" shape-rendering="crispEdges" fill="#0E0F12">${q}</svg>
-  <div style="font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:800;letter-spacing:0">${esc(c.code)}</div>
+  <div style="font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:800;letter-spacing:0">${code?esc(code):"Getting your code\u2026"}</div>
   <small style="display:block;margin-top:6px">Show this screen at the counter.</small></div>
   <button class="post-it" id="useIt" style="${w.used?'background:var(--bg);color:var(--muted)':''}">${w.used?"Used — thanks!":"Mark as used"}</button>`);
  const u=bg.querySelector("#useIt");u.onclick=()=>{if(w.used)return;w.used=Date.now();save();bg.remove();toast("Deal used. <b>Enjoy it.</b>");const y=window.scrollY;render();window.scrollTo(0,y)};
@@ -1646,7 +1651,7 @@ function feedView(){
   return h;
 }
 function evMini(e){const c=CAT[e.cat]||CAT.social,d=new Date(e.when);
-  return `<button data-ev="${e.id}" class="evmini"><div class="evdate" style="background:${evBg(e,c.g)}"><small>${d.toLocaleDateString([], {month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(e.t)}</b><small>${evWhen(e).split(" · ")[1]} · ${esc((e.place||"").replace(/ Springfield MO$/,""))}</small><small>${esc((e.price||BUDGET_L[e.c]).split(/[·—]/)[0].trim())} · ${evHost(e).n.split(" ")[0]} hosting · ${evCount(e)} going${S.rsvp[e.id]?" · <span style='color:var(--brand-text);font-weight:700'>You're in</span>":""}</small></div></button>`}
+  return `<button data-ev="${e.id}" class="evmini"><div class="evdate" style="background:${evBg(e,c.g)}"><small>${d.toLocaleDateString([], {month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(e.t)}</b><small>${evWhen(e).split(" · ")[1]} · ${esc((e.place||"").replace(/ Springfield MO$/,""))}</small><small>${esc((e.price||BUDGET_L[e.c]).split(/[·—]/)[0].trim())} · ${esc(evHost(e).n.split(" ")[0])} hosting · ${evCount(e)} going${S.rsvp[e.id]?" · <span style='color:var(--brand-text);font-weight:700'>You're in</span>":""}</small></div></button>`}
 function eventPost(e){const h=evHost(e),c=CAT[e.cat]||CAT.social,w=wxDay(new Date(e.when));
   return `<div class="post"><div class="ph"><div class="av" style="background:${h.c}">${initials(h.n)}</div><div class="who"><b>${esc(h.n)}</b><small>is hosting an event · ${esc(visLabel(e))}</small>${statusPill(e)}</div></div>
   <h3>${esc(e.t)}</h3><div class="note">${esc(e.d)}</div>
@@ -1665,7 +1670,7 @@ function postCard(p,i){
   }else{
     const a=A(p.a), c=catOf(a);
     h+=`<h3>${esc(a.t)}</h3>${p.note?`<div class="note">${esc(p.note)}</div>`:""}
-    <div class="stats"><div><small>Level</small><b>${a.l}</b></div><div><small>Cost</small><b>${BUDGET[a.c][1]}</b></div><div><small>Drive</small><b>${a.m?a.m+" min":"—"}</b></div>${p.rate?`<div><small>Verdict</small><b>${p.rate}</b></div>`:""}</div>
+    <div class="stats"><div><small>Level</small><b>${a.l}</b></div><div><small>Cost</small><b>${BUDGET[a.c][1]}</b></div><div><small>Drive</small><b>${a.m?a.m+" min":"—"}</b></div>${p.rate?`<div><small>Verdict</small><b>${esc(p.rate)}</b></div>`:""}</div>
     <div class="tile">${p.photo?`<div class="kb"><img class="scn" src="${p.photo}" alt=""></div><div class="grain"></div><div class="vig"></div>`:cine(a)}${a.p?`<div class="loc">${I.pin}${esc(a.p.replace(/ Springfield MO$/,""))}</div>`:""}</div>`;
     if(!p.me && !S.done.find(d=>d.id===a.id)) h+=`<div class="tryit"><span>You haven't tried this yet</span><button data-try="${a.id}">Try it</button></div>`;
   }
@@ -1754,7 +1759,7 @@ function resultCard(r){
    <div class="why">${I.spark}${why}</div>
    ${a.o&&wxVerdict(wxDay(new Date()))?.cool?`<div class="friendtried">🧥 Bring a jacket — high of ${wxDay(new Date()).hi}° today</div>`:""}
    ${(()=>{const c=COUPONS.find(c=>c.act===a.id&&couponActiveOn(c,new Date()));if(c)return `<div class="offer"><span class="t">🎟️</span><div style="flex:1">${esc(c.value)} — ${esc(c.title)}<small style="display:block;font-weight:500">Valid today${c.until?" until "+esc(c.until):""}</small></div><button data-claim="${c.id}" style="background:#92400E;color:#fff;border-radius:4px;padding:7px 12px;font-weight:800;font-size:12.5px">${S.wallet[c.id]?"Show":"Claim"}</button></div>`;const any=COUPONS.find(c=>c.act===a.id);return a.sp?`<div class="offer"><span class="t">🎟️</span>${esc(any?any.value+" — "+any.title+" ("+couponWhen(any)+")":a.sp.offer)}</div>`:""})()}
-   ${friends.length?`<div class="friendtried"><span class="faces">${friends.map(f=>`<i style="background:${f.c}"></i>`).join("")}</span>${friends.map(f=>f.n.split(" ")[0]).join(", ")} tried this</div>`:""}
+   ${friends.length?`<div class="friendtried"><span class="faces">${friends.map(f=>`<i style="background:${f.c}"></i>`).join("")}</span>${esc(friends.map(f=>f.n.split(" ")[0]).join(", "))} tried this</div>`:""}
    ${infoBlock(a)}
    ${placesBlock(a)}
    ${a.bc==="events"?`<button class="post-it" data-hostfrom="${a.id}" style="margin-top:14px">📣 Host this event</button>`:""}
@@ -1904,15 +1909,16 @@ function bizView(){
    <div><span class="n">4</span><div><b>They show the app, you see it work</b><small>Redemptions show up in your monthly report.</small></div></div></div>`;
   h+=`<div class="section" id="apply"><div class="sec-h"><b>Apply</b></div></div>`;
   if(bizSent){
-    h+=`<div class="form" style="text-align:center"><div style="font-size:40px">🎉</div><b style="font-size:18px">Thanks, ${esc(bizSent.contact)}!</b><small style="color:var(--muted)">In the full app, this lands in the Next Stop inbox and we reach out within 2 business days about the <b>${esc(bizSent.tier)}</b> plan for ${esc(bizSent.biz)}.</small></div>`;
+    h+=`<div class="form" style="text-align:center"><div style="font-size:40px">🎉</div><b style="font-size:18px">Thanks, ${esc(bizSent.contact)}!</b><small style="color:var(--muted)">${bizSent.real?"Your application is in. We'll email you within 2 business days":"In the full app, this lands in the Next Stop inbox and we reach out within 2 business days"} about the <b>${esc(bizSent.tier)}</b> plan for ${esc(bizSent.biz)}.</small></div>`;
   }else{
     h+=`<form class="form" id="bizForm">
-     <input name="biz" placeholder="Business name" required>
-     <input name="contact" placeholder="Your name" required>
-     <input name="email" type="email" placeholder="Email" required>
+     <input name="biz" placeholder="Business name" required maxlength="80">
+     <input name="contact" placeholder="Your name" required maxlength="60">
+     <input name="email" type="email" placeholder="Email" required maxlength="120">
      <select name="type"><option>Activity / experience</option><option>Restaurant / food</option><option>Class / studio</option><option>Outdoor / rentals</option><option>Bar / nightlife</option><option>Other</option></select>
-     <select name="tier" id="tierSel"><option>Listed — $19/mo</option><option selected>Featured — $49/mo</option><option>Challenge sponsor — $149/mo</option></select>
-     <textarea name="offer" rows="3" placeholder="What should a first-timer try? Any deal for app users?"></textarea>
+     <input name="phone" type="tel" placeholder="Phone (optional)" autocomplete="tel" maxlength="30">
+     <select name="tier" id="tierSel"><option>Free</option><option selected>Featured — $49/mo</option><option>Challenge sponsor — $149/mo</option></select>
+     <textarea name="offer" rows="3" maxlength="600" placeholder="What should a first-timer try? Any deal for app users?"></textarea>
      <button class="sub" type="submit">Send application</button></form>`;
   }
   h+=`<div class="demo">Partner businesses shown in this prototype are fictional samples.</div>`;
@@ -2479,7 +2485,7 @@ function recap(){
    top?`<span class="rk2">Your vibe</span><h1 style="font-size:46px">${(AXES.find(x=>x[0]===top[0])||[0,top[0]])[1]}</h1><p>was your most-tried area</p>`:`<span class="rk2">Your vibe</span><h1 style="font-size:40px">Still loading…</h1><p>Try a few things and your vibe shows up here.</p>`,
    fear?`<span class="rk2">Biggest fear conquered</span><h1 style="font-size:34px;line-height:1.05">${esc(A(fear.id).t)}</h1><p>Scary went from ${fear.fearB} to ${fear.fearA}</p>`:`<span class="rk2">Bravery</span><h1 style="font-size:40px">Level ${level()}</h1><p>${LEVELS[level()]}</p>`,
    `<span class="rk2">Your comfort zone</span><div style="background:var(--raise);border-radius:8px;padding:10px;margin:14px 0">${radarSVG(240).svg}</div><p>Next month, push into <b>${radarSVG().low}</b>.</p>`,
-   photos.length?`<span class="rk2">Memories</span><div class="rphotos">${photos.map(p=>`<img src="${p.photo}">`).join("")}</div>`:`<span class="rk2">${(S.profile.name||"YOU").toUpperCase()}</span><h1 style="font-size:44px">Next stop</h1><p>wherever you said yes.</p>`,
+   photos.length?`<span class="rk2">Memories</span><div class="rphotos">${photos.map(p=>`<img src="${p.photo}">`).join("")}</div>`:`<span class="rk2">${esc((S.profile.name||"YOU").toUpperCase())}</span><h1 style="font-size:44px">Next stop</h1><p>wherever you said yes.</p>`,
    `<span class="rk2">Next month</span><h1 style="font-size:40px">Beat ${ds.length}.</h1><p>Do one more than this month.</p>`];
   let i=0;const el=document.createElement("div");el.className="recap";
   const draw=()=>{el.innerHTML=`<div class="rbars">${slides.map((_,k)=>`<i class="${k<i?'d':k===i?'a':''}"></i>`).join("")}</div><button class="rx">✕</button><div class="rs">${slides[i]}</div><div class="rtap">Tap to continue</div>`;el.querySelector(".rx").onclick=e=>{e.stopPropagation();el.remove()}};
@@ -3253,7 +3259,7 @@ function bindStandout(){const q=(s,f)=>document.querySelectorAll(s).forEach(b=>b
   q("[data-ladder]",b=>ladderSheet(b.dataset.ladder));
   q("[data-regret]",()=>{const v=($("#rgIn")||{}).value||"";const m=ymd(new Date()).slice(0,7);SO().regrets[m]={text:v.trim(),ts:Date.now()};save();render();toast(v.trim()?"Saved. It's now on your Challenges tab as a redo 🔁":"Nothing to regret? Love that.")});
   q("[data-regretdone]",b=>{SO().regrets[b.dataset.regretdone].done=1;S.xp+=1;save();render();toast("Redo complete 🔁 <b>+1 stop</b>")});
-  q("[data-buddy]",()=>{const k=Object.entries(FR).sort((a,b)=>Math.abs(a[1].lv-level())-Math.abs(b[1].lv-level()))[0][0];SO().buddy={k,since:Date.now(),streak:1};save();render();toast(`Matched with <b>${FR[k].n}</b> (level ${FR[k].lv}) 🤝`)});
+  q("[data-buddy]",()=>{const k=Object.entries(FR).sort((a,b)=>Math.abs(a[1].lv-level())-Math.abs(b[1].lv-level()))[0][0];SO().buddy={k,since:Date.now(),streak:1};save();render();toast(`Matched with <b>${esc(FR[k].n)}</b> (level ${esc(FR[k].lv)}) 🤝`)});
   q("[data-buddyend]",()=>{SO().buddy=null;save();render()});q("[data-buddynudge]",()=>toast("👊 Nudge sent"));
   q("[data-invjoin]",b=>{const i=b.dataset.invjoin;SO().invitesJoined[i]=!SO().invitesJoined[i];save();const y=window.scrollY;render();window.scrollTo(0,y);if(SO().invitesJoined[i])toast("You're in 🙋 Chat opens the day before")});
   q("[data-veto]",vetoSheet);q("[data-groupspin]",groupSpin);
@@ -3726,7 +3732,7 @@ function evVisible(e){
 function visLabel(e){
   const g=e.group&&G(e.group);
   const v=e.vis==="private"?"Private · invite only":e.vis==="group"?"Group members only":e.open==="friends"?"Friends only":"Open to anyone";
-  return g?`${v} · ${g.n}`:v;
+  return g?`${v} · ${esc(g.n)}`:v;
 }
 function statusPill(e){
   if(e.host!=="me"||!e.group)return "";
@@ -4285,10 +4291,13 @@ api.oauth=(provider)=>{
   if(!/^https?:/.test(back)){throw new Error("Sign in with "+(provider==="apple"?"Apple":"Google")+" isn't hooked up in the phone app yet. Use your phone number or email for now.")}
   location.href=URL_+"/auth/v1/authorize?provider="+provider+"&redirect_to="+encodeURIComponent(back);
 };
-api.signOut=async()=>{try{await req("/auth/v1/logout",{method:"POST",body:{}})}catch(e){}keep(null);api.status="local";syncMeta={};keepMeta();render()};
+api.signOut=async()=>{try{await req("/auth/v1/logout",{method:"POST",body:{}})}catch(e){}keep(null);api.status="local";syncMeta={};keepMeta();
+  /* clear this account's data from the device so the next person who signs in starts clean */
+  try{["onepct_v2","ns_inv","ns_inv_ok"].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  window.save=function(){};location.reload()};
 function normPhone(p){let d=String(p).replace(/[^\d+]/g,"");if(!d.startsWith("+")){d=d.replace(/^1/,"");d="+1"+d}return d}
 // returning from an email sign-in link, or from Google/Apple, on the web
-(function(){const er=location.hash.match(/error_description=([^&]+)/);if(er){history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>{try{toast(decodeURIComponent(er[1].replace(/\+/g," "))+". Try signing in again.")}catch(e){}},2500);return}
+(function(){const er=location.hash.match(/error_description=([^&]+)/);if(er){history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>{try{toast(esc(decodeURIComponent(er[1].replace(/\+/g," ")).slice(0,200))+". Try signing in again.")}catch(e){}},2500);return}
   const m=location.hash.match(/access_token=([^&]+)/);if(!m)return;const p=new URLSearchParams(location.hash.slice(1));
   keep({access_token:p.get("access_token"),refresh_token:p.get("refresh_token"),expires_at:Date.now()/1e3+ +(p.get("expires_in")||3600),user:null});
   history.replaceState(null,"",location.pathname+location.search);
@@ -4306,12 +4315,16 @@ const stripState=()=>{const c=JSON.parse(JSON.stringify(S));(c.myPosts||[]).forE
 
 api.pull=async()=>{
   if(!uid())return;api.status="syncing";
+  if(S.owner&&S.owner!==uid()){   /* what's on this device belongs to another account: start clean */
+    const keepLocal={tourSeen:S.tourSeen,look:S.look};Object.keys(S).forEach(k=>delete S[k]);
+    Object.assign(S,{profile:null,done:[],saved:[],skips:{},xp:0,myPosts:[],propped:{},events:[],rsvp:{},wallet:{}},keepLocal);syncMeta={};keepMeta()}
+  S.owner=uid();
   try{
     const [prof]=await rest("profiles","id=eq."+uid()+"&select=*");
     const st=await rest("user_state","user_id=eq."+uid()+"&select=data,updated_at");
     const remote=st&&st[0]&&st[0].data||{};
     if(remote.profile&&(!syncMeta.pushedAt||Date.parse(st[0].updated_at)>syncMeta.pushedAt)){
-      const keepLocal={tourSeen:S.tourSeen,look:S.look};Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,remote,keepLocal);
+      const keepLocal={tourSeen:S.tourSeen,look:S.look};Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,remote,keepLocal);S.owner=uid();
     }else if(S.profile){await pushState(true)}
     if(prof){
       S.plus=prof.plus_until&&Date.parse(prof.plus_until)>Date.now()?{until:Date.parse(prof.plus_until),server:1}:null;
@@ -4333,6 +4346,8 @@ async function hydrate(){
   const P=Object.fromEntries(people.map(p=>[p.id,p]));
   const mine=await rest("rsvps","user_id=eq."+me+"&select=event_id");
   const myR=new Set(mine.map(r=>r.event_id));
+  const prevR=syncMeta.rsvp,prevJ=syncMeta.joined;   // what this device last sent
+  const unsent=(prev,k,local)=>!!prev&&!!local!==!!prev[k];
   for(let i=SEED_EVENTS.length-1;i>=0;i--)if(SEED_EVENTS[i].srv)SEED_EVENTS.splice(i,1);
   S.events=(S.events||[]).filter(e=>!api.srvEvents.has(e.id));
   api.srvEvents=new Set();
@@ -4340,13 +4355,13 @@ async function hydrate(){
   Object.keys(S.grp.queue||{}).forEach(k=>S.grp.queue[k]=(S.grp.queue[k]||[]).filter(e=>!e.srv));
   const gmap={};
   evs.forEach(e=>{
-    const ev={id:e.id,srv:1,host:person(e.host,P[e.host]),t:e.title,d:e.descr||"",when:loc(e.starts_at),place:e.place||"",c:e.cost||0,cat:e.cat||"social",
+    const ev={id:e.id,srv:1,host:person(e.host,P[e.host]),t:e.title,d:e.descr||"",when:loc(e.starts_at),place:e.place||"",c:Math.min(3,Math.max(0,e.cost|0)),cat:e.cat||"social",
       open:e.visibility==="friends"?"friends":"anyone",vis:(e.visibility==="anyone"||e.visibility==="friends")?"public":e.visibility,group:e.group_id||undefined,
       status:e.status,going:(e.rsvps&&e.rsvps[0]&&e.rsvps[0].count)||0,price:e.price_text||"",photo:e.photo_path?publicUrl(e.photo_path):undefined};
     api.srvEvents.add(e.id);
     if(e.status==="pending"&&e.group_id&&e.host!==me){(S.grp.queue[e.group_id]=S.grp.queue[e.group_id]||[]).push(ev)}
     else SEED_EVENTS.push(ev);
-    S.rsvp[e.id]=myR.has(e.id);gmap[e.id]=e.status;
+    S.rsvp[e.id]=unsent(prevR,e.id,S.rsvp[e.id])?!!S.rsvp[e.id]:myR.has(e.id);gmap[e.id]=e.status;
   });
   syncMeta.rsvp=Object.fromEntries([...myR].map(k=>[k,1]));syncMeta.evStatus=gmap;
   // groups I can see + my memberships
@@ -4362,7 +4377,8 @@ async function hydrate(){
     const gg={id:g.id,srv:1,n:g.name,d:g.descr||"",cat:g.cat,vis:g.visibility,leader:lead?"me":person(g.leader,P[g.leader]),members:(g.group_members&&g.group_members[0]&&g.group_members[0].count)||1};
     if(lead&&g.visibility==="private"){try{gg.code=await rpc("group_join_code",{p_group:g.id})}catch(e){}}
     api.srvGroups.add(g.id);GROUPS_SEED.push(gg);
-    if(joined.has(g.id))S.grp.joined[g.id]=1;else delete S.grp.joined[g.id];
+    const keepJ=unsent(prevJ,g.id,S.grp.joined[g.id]);
+    if(keepJ?S.grp.joined[g.id]:joined.has(g.id))S.grp.joined[g.id]=1;else delete S.grp.joined[g.id];
   }
   syncMeta.joined=Object.fromEntries([...joined].map(k=>[k,1]));keepMeta();
   try{await pullPosts()}catch(e){console.warn("posts",e)}
@@ -4454,10 +4470,10 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target;if(!t)r
     else if(k.startsWith("m")){post=(S.myPosts||[]).find(p=>"m"+p.ts===k&&p.srvId);id=post&&post.srvId}
     if(id){e.preventDefault();e.stopImmediatePropagation();api.commentsSheet(id,post)}}
 },true);
-const publicUrl=p=>URL_+"/storage/v1/object/public/photos/"+p;
+const publicUrl=p=>/^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,80}$/.test(String(p))?URL_+"/storage/v1/object/public/photos/"+p:"";
 
 /* ---------- push: app -> server (runs after every save) ---------- */
-let tmr=null,busy=false;
+let tmr=null,busy=false,again=false;
 async function pushState(now){
   if(!uid()||!S.profile)return;
   const p=S.profile;
@@ -4472,7 +4488,7 @@ async function upload(dataUrl){
   return path;
 }
 async function pushChanges(){
-  if(busy||!uid())return;busy=true;let changed=false;
+  if(!uid())return;if(busy){again=true;return}busy=true;again=false;let changed=false;
   try{
     // 1) events I just hosted
     for(const e of [...(S.events||[])]){
@@ -4517,7 +4533,7 @@ async function pushChanges(){
     }
     // 6) check-in posts
     for(const p of (S.myPosts||[]).slice(0,20)){
-      if(!p.a||p.srv||syncMeta["p_"+p.ts])continue;
+      if(!p.a||p.srv||p.srvId||syncMeta["p_"+p.ts])continue;
       try{const photo=p.photo&&String(p.photo).startsWith("data:")?await upload(p.photo):null;
         const made=await rest("posts","",{method:"POST",headers:{Prefer:"return=representation"},body:{activity_id:typeof p.a==="number"?p.a:null,note:p.note||null,rating:p.rate||null,photo_path:photo,visibility:p.vis==="friends"?"friends":"public"}});
         if(made&&made[0]){p.srvId=made[0].id;changed=true}
@@ -4535,6 +4551,7 @@ async function pushChanges(){
     await pushState();api.status="synced";api.err=null;
   }catch(e){api.status="error";api.err=e.message;console.warn("NSAPI push",e)}
   busy=false;
+  if(again){again=false;setTimeout(pushChanges,50)}
 }
 api.push=pushChanges;
 const _save=save;
@@ -4592,6 +4609,10 @@ document.addEventListener("click",e=>{
     const inp=bg.querySelector("#nsDelIn"),go=bg.querySelector("#nsDelGo");
     inp.addEventListener("input",()=>{const ok=inp.value.trim().toUpperCase()==="DELETE";go.disabled=!ok;go.style.opacity=ok?1:.5});
     go.addEventListener("click",async()=>{go.disabled=true;go.textContent="Deleting…";
+      try{const me=uid();const files=await req("/storage/v1/object/list/photos",{method:"POST",body:{prefix:me,limit:1000}});   /* photos go too */
+        const paths=(files||[]).filter(f=>f&&f.name).map(f=>me+"/"+f.name);
+        if(paths.length)await req("/storage/v1/object/photos",{method:"DELETE",body:{prefixes:paths}});
+      }catch(err){console.warn("photo cleanup",err)}
       try{await rpc("delete_account");}catch(err){go.disabled=false;go.textContent="Delete forever";toast("Couldn't delete: "+esc(err.message));return}
       try{localStorage.clear()}catch(e){}
       toast("Your account was deleted.");setTimeout(()=>location.reload(),1200)});
@@ -4639,7 +4660,7 @@ function invBanner(){
   if(w&&!w.querySelector(".wl-inv")){const d=document.createElement("div");d.className="wl-inv";d.innerHTML=invLine(invPrev);w.appendChild(d);return}
   if(!w&&S.profile&&!uid()&&!document.querySelector(".invsheet")){
     const bg=sheet(`<div class="invcard">${invLine(invPrev)}</div><button class="post-it" data-invsign>Sign in to accept</button><button class="post-it ghost" data-invno>Not now</button>`);bg.classList.add("invsheet");
-    bg.querySelector("[data-invsign]").onclick=()=>{bg.remove();api.codeSheet("email",()=>{})};
+    bg.querySelector("[data-invsign]").onclick=()=>{bg.remove();invConsent();api.codeSheet("email",()=>{})};
     bg.querySelector("[data-invno]").onclick=()=>{bg.remove();invPrev=null;try{localStorage.removeItem(INVK)}catch(e){}};
   }
 }
@@ -4649,11 +4670,26 @@ function openInv(o){if(!o)return;
   else if(o.kind==="group"){if(G(o.id))groupSheet(o.id)}
   else if(o.kind==="friend"&&o.id)api.profileSheet(o.id);
 }
+/* nothing is accepted until the person says yes */
+const INVOK="ns_inv_ok";
+function invConsent(){try{const t=localStorage.getItem(INVK);if(t)localStorage.setItem(INVOK,t)}catch(e){}}
+function invConsented(t){try{return localStorage.getItem(INVOK)===t}catch(e){return false}}
+function invDrop(){try{localStorage.removeItem(INVK);localStorage.removeItem(INVOK)}catch(e){}invPrev=null}
+function invAsk(){
+  if(!invPrev||document.querySelector(".invsheet"))return;
+  const p=invPrev;
+  const line=p.kind==="friend"?`<b>${esc(p.from)}</b> wants to be friends on Next Stop<small>You'll follow each other and see each other's friends-only check-ins.</small>`:invLine(p);
+  const bg=sheet(`<div class="invcard">${line}</div><button class="post-it" data-invyes>${p.kind==="friend"?"Accept":p.kind==="group"?"Join the group":"See the event"}</button><button class="post-it ghost" data-invno>No thanks</button>`);bg.classList.add("invsheet");
+  bg.querySelector("[data-invyes]").onclick=()=>{bg.remove();invConsent();acceptPending()};
+  bg.querySelector("[data-invno]").onclick=()=>{bg.remove();invDrop()};
+}
 async function acceptPending(){
   let t=null;try{t=localStorage.getItem(INVK)}catch(e){}
   if(!t||!uid())return;
-  try{localStorage.removeItem(INVK)}catch(e){}
-  if(!invPrev){try{invPrev=await rpc("invite_preview",{p_token:t})}catch(e){}}
+  if(!invPrev){try{invPrev=await rpc("invite_preview",{p_token:t})}catch(e){return}   /* offline: try again on the next sync */
+    if(!invPrev){invDrop();toast("This invite link is no longer active.");return}}
+  if(!invConsented(t)){invAsk();return}
+  try{localStorage.removeItem(INVK);localStorage.removeItem(INVOK)}catch(e){}
   let r;try{r=await rpc("accept_invite",{p_token:t})}catch(err){toast(esc(err.message));invPrev=null;return}
   const who=(invPrev&&invPrev.from)||"your friend";invPrev=null;
   document.querySelectorAll(".wl-inv,.invsheet").forEach(x=>x.remove());
@@ -4884,8 +4920,131 @@ async function pullStatus(){if(!uid())return;try{const s=await rpc("my_status");
   return h}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-modq]");if(!t)return;e.preventDefault();e.stopImmediatePropagation();modSheet("open")},true);
 
+/* ---------- business applications ---------- */
+document.addEventListener("submit",async e=>{const f=e.target;if(!f||f.id!=="bizForm"||!URL_)return;e.preventDefault();e.stopImmediatePropagation();
+  if(!uid()){toast("Sign in first so we can get back to you.");api.codeSheet("email",()=>render());return}
+  const d=new FormData(f),tierTxt=String(d.get("tier")||""),tier=/sponsor/i.test(tierTxt)?"sponsor":/featured/i.test(tierTxt)?"featured":"free";
+  const v=k=>String(d.get(k)||"").trim();
+  const btn=f.querySelector("button[type=submit],.sub");if(btn){btn.disabled=true;btn.textContent="Sending\u2026"}
+  try{await rest("biz_applications","",{method:"POST",headers:{Prefer:"return=minimal"},body:{biz_name:v("biz"),contact:v("contact"),email:v("email"),phone:v("phone")||null,kind:v("type")||null,tier,offer:v("offer")||null}});
+    bizSent={biz:v("biz"),contact:v("contact"),tier:tierTxt.split(" \u2014 ")[0],real:1};const y=window.scrollY;render();window.scrollTo(0,y)}
+  catch(err){toast(/check constraint/.test(err.message)?"Check the business name and email, then try again.":esc(err.message));if(btn){btn.disabled=false;btn.textContent="Send application"}}
+},true);
+const TIERN={free:"Free",featured:"Featured",sponsor:"Challenge sponsor"};
+async function bizAppsSheet(status){
+  if(!api.isAdmin){toast("Only admins can open this.");return}
+  status=status||"new";document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  const bg=sheet(`<h3>Business applications</h3><div class="msegs"><button data-bs="new" class="${status==="new"?"on":""}">New</button><button data-bs="done" class="${status!=="new"?"on":""}">Decided</button></div><div id="bq"><div class="empty" style="padding:8px">Loading\u2026</div></div>`);
+  bg.querySelectorAll("[data-bs]").forEach(b=>b.onclick=()=>bizAppsSheet(b.dataset.bs));
+  const box=bg.querySelector("#bq");let L=[];
+  try{L=await rpc("biz_app_queue",{p_status:status})}catch(err){box.innerHTML=`<div class="empty" style="padding:8px">${esc(err.message)}</div>`;return}
+  if(!L.length){box.innerHTML=`<div class="empty" style="padding:14px 4px">${status==="new"?"No new applications.":"Nothing decided yet."}</div>`;return}
+  box.innerHTML=L.map((a,i)=>`<div class="mcard" data-i="${i}"><div class="mhead"><span class="mtype">${esc(TIERN[a.tier]||a.tier)}</span><b>${esc(a.biz_name)}</b>${a.status!=="new"?`<span class="mtag${a.status==="declined"?" red":""}">${a.status==="approved"?"Approved":"Declined"}</span>`:""}</div>
+      ${a.offer?`<p>${esc(a.offer)}</p>`:""}
+      <small style="display:block">${esc(a.contact)}${a.kind?" \u00b7 "+esc(a.kind):""} \u00b7 ${agoTxt(a.created_at)} ago</small>
+      <small style="display:block"><a href="mailto:${encodeURIComponent(a.email).replace(/%40/,"@")}">${esc(a.email)}</a>${a.phone?` \u00b7 <a href="tel:${esc(String(a.phone).replace(/[^\d+]/g,""))}">${esc(a.phone)}</a>`:""} \u00b7 account: <a href="#" data-ba>${esc(a.applicant_name||"Someone")}</a></small>
+      ${a.note?`<small style="display:block">Note: ${esc(a.note)}</small>`:""}
+      ${a.status==="new"?`<div class="mbtns2"><button data-bd="yes">Approve</button><button data-bd="no" class="danger">Decline</button></div>`:""}</div>`).join("");
+  box.querySelectorAll(".mcard").forEach(c=>{const a=L[+c.dataset.i];
+    const ba=c.querySelector("[data-ba]");if(ba)ba.onclick=e=>{e.preventDefault();api.profileSheet(a.applicant)};
+    c.querySelectorAll("[data-bd]").forEach(b=>b.onclick=async()=>{const yes=b.dataset.bd==="yes";
+      c.querySelectorAll("[data-bd]").forEach(x=>x.disabled=true);
+      try{await rpc("biz_app_decide",{p_id:a.id,p_approve:yes,p_note:null});toast(yes?`Approved <b>${esc(a.biz_name)}</b>. Email them about next steps.`:"Declined.");api.bizNew=Math.max(0,(api.bizNew||1)-1);bizAppsSheet(status)}
+      catch(err){toast(esc(err.message));c.querySelectorAll("[data-bd]").forEach(x=>x.disabled=false)}})});
+}
+api.bizAppsSheet=bizAppsSheet;
+{const _ot2=openTarget;openTarget=async function(o){if(o==="biz:apps"){if(!uid()||!S.profile){pendingOpen=o;return}if(!api.isAdmin){try{const s=await rpc("my_status");api.isAdmin=!!s.admin}catch(e){}}return bizAppsSheet("new")}return _ot2.apply(this,arguments)}}
+{const _pull4=api.pull;api.pull=async function(){await _pull4.apply(this,arguments);if(!api.isAdmin)return;const was=api.bizNew;
+  try{api.bizNew=(await rpc("biz_app_queue",{p_status:"new"})).length}catch(e){}
+  if(was!==api.bizNew&&S.profile&&tab==="you"&&!document.querySelector(".sheet-bg,.ob,.welcome"))render()}}
+{const _y4=youView;youView=function(){let h=_y4();if(!api.isAdmin)return h;
+  return h.replace('<div class="settings">',`<button class="bizbanner" data-bizq style="margin:0 0 14px"><div><b>Business applications</b><small>${api.bizNew?api.bizNew+" new application"+(api.bizNew===1?"":"s")+" to review.":"No new applications."}</small></div><span class="go2">${api.bizNew?api.bizNew:"Open"}</span></button><div class="settings">`)}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-bizq]");if(!t)return;e.preventDefault();e.stopImmediatePropagation();bizAppsSheet("new")},true);
+
+/* ---------- real deals from approved businesses ---------- */
+async function pullDeals(){
+  if(!URL_)return;
+  let rows;try{rows=await rest("deals","select=id,business_id,biz_name,value,title,descr,days,until_text,starts_at,ends_at,place,cat&business_id=not.is.null&order=created_at.desc&limit=100")}catch(e){console.warn("deals",e);return}
+  const before=COUPONS.filter(c=>c.srv).map(c=>c.id+c.value+c.title).join("|");
+  for(let i=COUPONS.length-1;i>=0;i--)if(COUPONS[i].srv)COUPONS.splice(i,1);
+  (rows||[]).forEach(d=>{const ak="bz_"+d.business_id;
+    BIZ_ACTS[ak]={id:ak,t:d.biz_name,d:d.descr||"",c:1,w:"sdfk",i:[],l:1,m:0,cat:d.cat||"social",p:(d.place||d.biz_name)+" Springfield MO",q:d.place||d.biz_name,sgf:1,bizAct:1};
+    COUPONS.push({id:d.id,srv:1,act:ak,biz:d.biz_name,value:d.value,title:d.title,descr:d.descr||"",days:d.days&&d.days.length?d.days:[0,1,2,3,4,5,6],
+      until:d.until_text&&d.until_text!=="close"?d.until_text:"",from:d.starts_at?ymd(new Date(d.starts_at)):undefined,to:d.ends_at?ymd(new Date(Date.parse(d.ends_at)-1)):undefined,place:d.place||""})});
+  const after=COUPONS.filter(c=>c.srv).map(c=>c.id+c.value+c.title).join("|");
+  if(before!==after&&S.profile&&["deals","explore","home"].includes(tab)&&!document.querySelector(".sheet-bg,.ob,.welcome"))render();
+}
+api.pullDeals=pullDeals;
+{const _pull5=api.pull;api.pull=async function(){await _pull5.apply(this,arguments);await pullDeals();await pullMyBiz()}}
+/* claiming a real deal: the server checks the rules and hands back the code */
+document.addEventListener("click",async e=>{const el=e.target.closest&&e.target.closest("[data-claim]");if(!el)return;
+  const c=COUPONS.find(x=>x.id===el.dataset.claim);if(!c||!c.srv)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const w=S.wallet[c.id];if(w&&w.code){walletSheet(c.id);return}
+  if(!uid()){toast("Sign in to claim deals.");api.codeSheet("email",()=>render());return}
+  el.disabled=true;
+  try{const code=await rpc("claim_deal",{p_deal:c.id});S.wallet[c.id]={at:(w&&w.at)||Date.now(),code,srvCode:code};syncMeta["d_"+c.id]=1;keepMeta();save();
+    if(!w)toast("Added to your <b>wallet</b>");walletSheet(c.id);const y=window.scrollY;render();window.scrollTo(0,y)}
+  catch(err){toast(esc(err.message));el.disabled=false}
+},true);
+/* business owners: post and manage deals */
+api.myBiz=[];
+async function pullMyBiz(){if(!uid())return;const was=JSON.stringify(api.myBiz.map(b=>[b.id,b.name]));
+  try{api.myBiz=await rpc("my_businesses")||[]}catch(e){return}
+  if(was!==JSON.stringify(api.myBiz.map(b=>[b.id,b.name]))&&S.profile&&tab==="you"&&!document.querySelector(".sheet-bg,.ob,.welcome"))render()}
+const DCATS=[["food","Food & drink"],["active","Active"],["outdoors","Outdoors"],["arts","Arts"],["learn","Classes"],["night","Nightlife"],["social","Social"],["chill","Chill"]];
+const dealWhenTxt=d=>{const dd=(d.days||[]).length===7?"Every day":(d.days||[]).slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(x=>DOW[x]).join(", ");return dd+(d.until&&d.until!=="close"?" until "+d.until:"")+(d.to?" · ends "+new Date(d.to+"T12:00").toLocaleDateString([],{month:"short",day:"numeric"}):"")};
+async function bizSheet(bid){
+  await pullMyBiz();const b=api.myBiz.find(x=>x.id===bid)||api.myBiz[0];if(!b){toast("No business on this account yet.");return}
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  const cap=b.tier==="free"?1:5,live=b.deals.filter(d=>d.active&&(!d.to||d.to>=ymd(new Date()))).length;
+  const bg=sheet(`<h3>${esc(b.name)}</h3><small>${esc({free:"Free",featured:"Featured",sponsor:"Challenge sponsor"}[b.tier]||b.tier)} plan · ${live} of ${cap} live deal${cap===1?"":"s"}</small>
+    <div id="bdl" style="margin-top:12px">${b.deals.length?b.deals.map((d,i)=>`<div class="mcard" data-i="${i}"><div class="mhead"><span class="mtype">${esc(d.value)}</span><b>${esc(d.title)}</b>${d.active?"":`<span class="mtag">Paused</span>`}</div>
+      <small style="display:block">${esc(dealWhenTxt(d))}</small><small style="display:block">Code ${esc(d.code||"")} · ${d.claims} claimed${d.qty?" of "+d.qty:""}</small>
+      <div class="mbtns2"><button data-de="edit">Edit</button><button data-de="toggle">${d.active?"Pause":"Turn on"}</button></div></div>`).join(""):`<div class="empty" style="padding:8px 4px">No deals yet. Post one so people trying something new find you.</div>`}</div>
+    <button class="post-it" data-de="new">New deal</button>`);
+  const save1=async(d,patch)=>{const x={...d,...patch};
+    await rpc("biz_deal_save",{p_business:b.id,p_deal:x.id||null,p_title:x.title,p_value:x.value,p_descr:x.descr||null,p_days:x.days,p_until:x.until||"close",
+      p_from:x.from||null,p_to:x.to||null,p_qty:x.qty||null,p_code:x.code,p_place:x.place||null,p_cat:x.cat||"social",p_active:x.active!==false})};
+  bg.querySelectorAll(".mcard").forEach(c=>{const d=b.deals[+c.dataset.i];
+    c.querySelector('[data-de="edit"]').onclick=()=>dealForm(b,d);
+    c.querySelector('[data-de="toggle"]').onclick=async ev=>{ev.target.disabled=true;try{await save1(d,{active:!d.active});toast(d.active?"Paused.":"Your deal is live.");pullDeals();bizSheet(b.id)}catch(err){toast(esc(err.message));ev.target.disabled=false}}});
+  bg.querySelector('[data-de="new"]').onclick=()=>dealForm(b,null);
+}
+function dealForm(b,d){
+  d=d||{days:[0,1,2,3,4,5,6],cat:"food",active:true};
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  const bg=sheet(`<h3>${d.id?"Edit deal":"New deal"}</h3><form class="form" id="dealF" style="padding:0">
+    <input name="title" maxlength="80" required placeholder="What it is, like &quot;Free cookie with any coffee&quot;" value="${esc(d.title||"")}">
+    <input name="value" maxlength="20" required placeholder="What it's worth, like &quot;$5 off&quot;" value="${esc(d.value||"")}">
+    <textarea name="descr" maxlength="300" rows="2" placeholder="Details or fine print (optional)">${esc(d.descr||"")}</textarea>
+    <label style="font-weight:700;font-size:13px">Days</label><div class="segc" id="dDays" style="flex-wrap:wrap">${DOW.map((n,i)=>`<button type="button" data-v="${i}" class="${(d.days||[]).includes(i)?"on":""}">${n}</button>`).join("")}</div>
+    <input name="until" maxlength="20" placeholder="Good until (like 9 PM)" value="${esc(d.until&&d.until!=="close"?d.until:"")}">
+    <label style="font-weight:700;font-size:13px">Runs from / to (optional)</label><div style="display:flex;gap:8px"><input name="from" type="date" value="${esc(d.from||"")}"><input name="to" type="date" value="${esc(d.to||"")}"></div>
+    <input name="qty" type="number" min="1" max="10000" placeholder="How many can be claimed (optional)" value="${d.qty||""}">
+    <input name="code" maxlength="20" required placeholder="Code your staff will look for, like COOKIE1" value="${esc(d.code||"")}" style="text-transform:uppercase">
+    <input name="place" maxlength="120" placeholder="Street address" value="${esc(d.place||"")}">
+    <select name="cat">${DCATS.map(([k,n])=>`<option value="${k}" ${d.cat===k?"selected":""}>${n}</option>`).join("")}</select>
+    <button class="sub" type="submit">${d.id?"Save":"Post deal"}</button></form><button class="post-it ghost" data-dback>Back</button>`);
+  bg.querySelectorAll("#dDays button").forEach(x=>x.onclick=()=>x.classList.toggle("on"));
+  bg.querySelector("[data-dback]").onclick=()=>bizSheet(b.id);
+  const f=bg.querySelector("#dealF");
+  f.onsubmit=async ev=>{ev.preventDefault();const v=k=>String(f.elements[k].value||"").trim();
+    const days=[...bg.querySelectorAll("#dDays button.on")].map(x=>+x.dataset.v);
+    const sub=f.querySelector(".sub");sub.disabled=true;
+    try{await rpc("biz_deal_save",{p_business:b.id,p_deal:d.id||null,p_title:v("title"),p_value:v("value"),p_descr:v("descr")||null,p_days:days,p_until:v("until")||"close",
+        p_from:v("from")||null,p_to:v("to")||null,p_qty:v("qty")?+v("qty"):null,p_code:v("code").toUpperCase(),p_place:v("place")||null,p_cat:v("cat"),p_active:d.id?d.active!==false:true});
+      toast(d.id?"Saved.":"Your deal is live.");pullDeals();bizSheet(b.id)}
+    catch(err){toast(esc(err.message));sub.disabled=false}};
+}
+api.bizSheet=bizSheet;
+{const _y5=youView;youView=function(){let h=_y5();if(!api.myBiz||!api.myBiz.length)return h;
+  const cards=api.myBiz.map(b=>{const n=b.deals.filter(d=>d.active).length;return `<button class="bizbanner" data-mybiz="${esc(b.id)}" style="margin:0 0 14px"><div><b>${esc(b.name)}</b><small>${n?n+" live deal"+(n===1?"":"s")+". Tap to manage.":"Post a deal so people find you."}</small></div><span class="go2">Deals</span></button>`}).join("");
+  return h.replace('<div class="settings">',cards+'<div class="settings">')}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-mybiz]");if(!t)return;e.preventDefault();e.stopImmediatePropagation();bizSheet(t.dataset.mybiz)},true);
+
 /* boot */
-if(uid())api.pull();
+if(uid())api.pull();else pullDeals();
 })();
 
 </script>
