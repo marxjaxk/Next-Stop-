@@ -15,7 +15,7 @@ begin
   perform set_config('request.jwt.claim.sub', '', false);
   perform set_config('request.jwt.claim.role', '', false);
   perform set_config('request.jwt.claims', json_build_object('role','authenticated','sub', case u when 'A' then '00000000-0000-0000-0000-00000000000a'
-     when 'B' then '00000000-0000-0000-0000-00000000000b' when 'C' then '00000000-0000-0000-0000-00000000000c' when 'D' then '00000000-0000-0000-0000-00000000000d' when 'E' then '00000000-0000-0000-0000-00000000000e' end)::text, false);
+     when 'B' then '00000000-0000-0000-0000-00000000000b' when 'C' then '00000000-0000-0000-0000-00000000000c' when 'D' then '00000000-0000-0000-0000-00000000000d' when 'E' then '00000000-0000-0000-0000-00000000000e' when 'F' then '00000000-0000-0000-0000-00000000000f' end)::text, false);
 end $$;
 grant execute on function public.t_as(text) to authenticated;
 create or replace function public.t_ok(cond boolean, msg text) returns void language plpgsql as $$
@@ -468,6 +468,13 @@ select public.t_fails(format('select public.claim_deal(%L)', :'did'), 'and canno
 select public.t_as('D');
 select public.mod_action('user','00000000-0000-0000-0000-00000000000c','unban');
 reset role; select set_config('request.jwt.claims','',false);
+-- a business owner can still delete their account
+insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000f','f@x.com','{"name":"Fran"}');
+update public.businesses set owner='00000000-0000-0000-0000-00000000000f' where id='00000000-0000-0000-0000-0000000000b3';
+set role authenticated; select public.t_as('F');
+select public.delete_account();
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok((select owner is null from public.businesses where id='00000000-0000-0000-0000-0000000000b3'), 'a business owner can delete their account');
 delete from public.deals where business_id in ('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3');
 delete from public.businesses where id in ('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3');
 
