@@ -10,10 +10,34 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["backend/supabase/**"]
+    paths: ["backend/supabase/**", "backend/tests/**"]
 
 jobs:
+  # 1) Test the migrations on a throwaway database first. If anything fails, the live database is not touched.
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run database tests
+        run: |
+          sh backend/tests/run.sh | tee test-output.txt
+          grep -q "ALL TESTS PASSED" test-output.txt
+
+  # 2) Only then apply to the live database.
   database:
+    needs: tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

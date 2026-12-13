@@ -1,0 +1,43 @@
+# Runs on every change: the database tests, the website checks and the push-encryption check.
+# A red X on a commit means something broke. The "Set up database" workflow won't touch the live database unless the database tests pass.
+name: Checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  database-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run database tests
+        run: |
+          sh backend/tests/run.sh | tee test-output.txt
+          echo "Passed checks: $(grep -c 'pass:' test-output.txt || true)"
+          grep -q "ALL TESTS PASSED" test-output.txt
+
+  app-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Website checks
+        run: node backend/tests/app_checks.mjs
+      - name: Push encryption check
+        run: node --experimental-strip-types --no-warnings backend/supabase/functions/push/test.mts
