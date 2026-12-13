@@ -5,14 +5,17 @@ insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000000b','b@x.com','{"name":"Blake"}'),
  ('00000000-0000-0000-0000-00000000000c','c@x.com','{"name":"Casey"}');
 update public.profiles set plus_until = now() + interval '30 days' where id='00000000-0000-0000-0000-00000000000a';
+insert into public.ns_config(key,value) values ('plus_required','on') on conflict (key) do update set value='on';   -- billing live
 insert into public.activities(id,title,cat) values (101,'Throw axes','active');
 create table public.t_ids(k text primary key, v uuid);  grant all on public.t_ids to authenticated;
 
 create or replace function public.t_as(u text) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claim.sub', case u when 'A' then '00000000-0000-0000-0000-00000000000a'
-     when 'B' then '00000000-0000-0000-0000-00000000000b' when 'C' then '00000000-0000-0000-0000-00000000000c' when 'D' then '00000000-0000-0000-0000-00000000000d' else '' end, false);
-  perform set_config('request.jwt.claim.role', 'authenticated', false);
+  -- like PostgREST 10+: only request.jwt.claims is set
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
+  perform set_config('request.jwt.claims', json_build_object('role','authenticated','sub', case u when 'A' then '00000000-0000-0000-0000-00000000000a'
+     when 'B' then '00000000-0000-0000-0000-00000000000b' when 'C' then '00000000-0000-0000-0000-00000000000c' when 'D' then '00000000-0000-0000-0000-00000000000d' when 'E' then '00000000-0000-0000-0000-00000000000e' end)::text, false);
 end $$;
 grant execute on function public.t_as(text) to authenticated;
 create or replace function public.t_ok(cond boolean, msg text) returns void language plpgsql as $$
@@ -125,7 +128,7 @@ select public.t_ok((select count(*) from public.posts)=0, 'blocking hides their 
 select public.t_ok((select count(*) from public.events where id=(select v from public.t_ids where k='e2'))=0, 'blocking hides their events too');
 
 -- 8. anon (logged out) can browse the catalog and public events only
-reset role; set role anon; select set_config('request.jwt.claim.sub','',false); select set_config('request.jwt.claim.role','anon',false);
+reset role; set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
 select public.t_ok((select count(*) from public.activities)=1, 'anon reads catalog');
 select public.t_ok((select count(*) from public.events)=0, 'anon sees no group/private/friends events');
 reset role;
@@ -140,7 +143,7 @@ select public.t_fails($$select * from public.invite_links$$, 'invite tokens are 
 select public.t_fails($$select public.create_invite('event',(select v from public.t_ids where k='e3'))$$, 'only the host can share a friends-only event');
 select public.t_fails($$select public.create_invite('group',(select v from public.t_ids where k='g2'))$$, 'only the leader can share a private group');
 select set_config('my.gi', public.create_invite('group',(select v from public.t_ids where k='g1')), false);
-reset role; set role anon; select set_config('request.jwt.claim.sub','',false); select set_config('request.jwt.claim.role','anon',false);
+reset role; set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
 select public.t_ok((public.invite_preview(current_setting('my.fi'))->>'from')='Blake B', 'logged-out preview shows who sent it');
 select public.t_ok(public.invite_preview('nope') is null, 'unknown link previews as nothing');
 select public.t_fails($$select public.accept_invite(current_setting('my.fi'))$$, 'logged-out user cannot accept');
@@ -201,11 +204,12 @@ select public.ns_notify('00000000-0000-0000-0000-00000000000c','social','Social 
 select public.t_ok((select push from public.notifications where title='Social ping')=false, 'turning off social pushes keeps it in the inbox only');
 set role authenticated;
 select public.t_as('C');
-select public.save_push_sub('https://push.example/abc','key','auth','test');
+select public.save_push_sub('https://fcm.googleapis.com/fcm/send/abc','key','auth','test');
 select public.t_ok((select count(*) from public.push_subs)=1, 'C saved a device');
 select public.t_fails($$select public.save_push_sub('http://evil','k','a')$$, 'push address must be https');
+select public.t_fails($$select public.save_push_sub('https://evil.example/x','k','a')$$, 'push address must be a real push service');
 select public.t_as('B');
-select public.save_push_sub('https://push.example/abc','key2','auth2','test');
+select public.save_push_sub('https://fcm.googleapis.com/fcm/send/abc','key2','auth2','test');
 select public.t_as('C');
 select public.t_ok((select count(*) from public.push_subs)=0, 'a shared device moves to whoever signed in last');
 reset role;
@@ -256,6 +260,7 @@ select public.t_ok((select count(*) from public.posts where id=(select v from pu
 select public.t_as('B');
 with x as (insert into public.posts(activity_id,note,visibility) values (101,'Back again','public') returning id) insert into public.t_ids select 'pb2', id from x;
 select public.t_ok(true, 'B can post again after unsuspend');
+reset role; select set_config('request.jwt.claims','',false); update public.profiles set created_at = now() - interval '7 days'; set role authenticated;
 select public.t_as('A');
 insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb2'),'Inappropriate');
 select public.t_as('C');
@@ -278,6 +283,194 @@ select public.t_as('C');
 select public.t_ok((select count(*) from public.notifications where title='Canceled: Pickleball meetup')=1, 'guests are told it was canceled');
 reset role;
 
+-- 8f. fixes from the security review
+reset role; select set_config('request.jwt.claims','',false);
+insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000e','e@x.com','{"name":"Eli"}');
+insert into public.follows(follower,followee) values ('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d'),('00000000-0000-0000-0000-00000000000d','00000000-0000-0000-0000-00000000000b') on conflict do nothing;
+insert into public.blocks(blocker,blocked) values ('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000e') on conflict do nothing;
+select public.t_ok(ns_private.are_friends('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d'), 'setup: B and D are friends');
+set role authenticated;
+-- permission checks with the modern claims setting
+select public.t_as('C');
+update public.profiles set plus_until='2099-01-01', is_business=true where id=auth.uid();
+select public.t_ok((select plus_until is null and not is_business from public.profiles where id=auth.uid()), 'free user cannot give themselves Plus');
+select public.t_fails($$insert into public.groups(name,visibility) values ('Free group','public')$$, 'free user cannot create a group');
+with x as (insert into public.events(title,starts_at,host,status) values ('Mine', now()+interval '2 days','00000000-0000-0000-0000-00000000000b','pending') returning id) insert into public.t_ids select 'ec', id from x;
+select public.t_ok((select host='00000000-0000-0000-0000-00000000000c' from public.events where id=(select v from public.t_ids where k='ec')), 'events are always hosted by whoever posts them');
+update public.profiles set created_at = now() - interval '1 year' where id = auth.uid();
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok((select created_at > now() - interval '30 days' from public.profiles where id='00000000-0000-0000-0000-00000000000c'), 'people cannot backdate their own account');
+update public.ns_config set value='off' where key='plus_required';
+set role authenticated; select public.t_as('C');
+with x as (insert into public.groups(name,visibility) values ('Free group ok','public') returning id) insert into public.t_ids select 'gfree', id from x;
+select public.t_ok(true, 'before billing is live, anyone can start a group');
+reset role; update public.ns_config set value='on' where key='plus_required'; set role authenticated; select public.t_as('C');
+-- lookups only answer about yourself
+select public.t_ok(not public.are_friends('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d'), 'cannot look up other people''s friendships');
+select public.t_ok(not public.is_blocked('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000e'), 'cannot look up who blocked whom');
+select public.t_ok(not public.is_admin('00000000-0000-0000-0000-00000000000d'), 'cannot look up who is an admin');
+select public.t_ok((select count(*) from public.events e where public.can_see_event(e,'00000000-0000-0000-0000-00000000000b') and e.host='00000000-0000-0000-0000-00000000000b' and e.status='pending')=0 and (select count(*) from public.events e where e.host='00000000-0000-0000-0000-00000000000b' and e.status='pending' and not e.hidden_at is not null)>=0, 'cannot ask what someone else can see');
+select public.t_as('B');
+select public.t_ok(public.are_friends('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000d'), 'can still check your own friendships');
+select public.t_ok(public.is_blocked('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000e'), 'can still check your own blocks');
+-- data checks
+select public.t_fails($$insert into public.posts(activity_id,rating,visibility) values (101,'<img src=x onerror=alert(1)>','public')$$, 'rating cannot carry code');
+select public.t_fails($$insert into public.posts(activity_id,photo_path,visibility) values (101,'x" onerror="alert(1)','public')$$, 'photo path must be a real upload path');
+select public.t_fails($$insert into public.events(title,starts_at,cost) values ('Pricey', now()+interval '1 day', 9)$$, 'event cost must be 0 to 3');
+-- reports
+select public.t_as('C');
+insert into public.reports(target_type,target_id,reason,status) values ('user','00000000-0000-0000-0000-00000000000e','Fake','actioned');
+reset role;
+select public.t_ok((select status from public.reports where reporter='00000000-0000-0000-0000-00000000000c' and target_id='00000000-0000-0000-0000-00000000000e')='open', 'reporters cannot mark their own report handled');
+set role authenticated; select public.t_as('C');
+select public.t_fails($$insert into public.reports(target_type,target_id,reason) values ('user','junk1','x')$$, 'reports must point at something real');
+reset role;
+set session_replication_role = replica;
+insert into public.reports(reporter,target_type,target_id,reason) select '00000000-0000-0000-0000-00000000000c','post','seed'||g,'x' from generate_series(1,10) g;
+set session_replication_role = default;
+set role authenticated; select public.t_as('C');
+select public.t_fails($$insert into public.reports(target_type,target_id,reason) values ('user','00000000-0000-0000-0000-00000000000b','x')$$, 'reports are rate-limited');
+reset role; delete from public.reports where target_id like 'seed%'; set role authenticated;
+-- auto-hide: brand-new accounts don't count, admins' posts are never auto-hidden
+select public.t_as('B');
+with x as (insert into public.posts(activity_id,note,visibility) values (101,'Third post','public') returning id) insert into public.t_ids select 'pb3', id from x;
+select public.t_as('D');
+with x as (insert into public.posts(activity_id,note,visibility) values (101,'Admin post','public') returning id) insert into public.t_ids select 'pd', id from x;
+select public.t_as('A'); insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb3'),'x'),('post',(select v::text from public.t_ids where k='pd'),'x');
+select public.t_as('C'); insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb3'),'x'),('post',(select v::text from public.t_ids where k='pd'),'x');
+select public.t_as('E'); insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb3'),'x'),('post',(select v::text from public.t_ids where k='pd'),'x');
+select public.t_as('B'); insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pd'),'x');
+reset role;
+select public.t_ok((select hidden_at is null from public.posts where id=(select v from public.t_ids where k='pb3')), 'a brand-new account''s report does not count toward auto-hide');
+select public.t_ok((select hidden_at is null from public.posts where id=(select v from public.t_ids where k='pd')), 'an admin''s post is never auto-hidden');
+set role authenticated; select public.t_as('D');
+insert into public.reports(target_type,target_id,reason) values ('post',(select v::text from public.t_ids where k='pb3'),'x');
+reset role;
+select public.t_ok((select hidden_why='auto' from public.posts where id=(select v from public.t_ids where k='pb3')), 'three established accounts still auto-hide');
+set role authenticated; select public.t_as('D');
+select public.mod_action('post',(select v::text from public.t_ids where k='pb3'),'dismiss');
+reset role;
+select public.t_ok((select hidden_at is null from public.posts where id=(select v from public.t_ids where k='pb3')), 'dismissing the reports un-hides it');
+-- suspensions
+set session_replication_role = replica;
+insert into public.events(id,title,starts_at,host,status) values ('00000000-0000-0000-0000-0000000000f1','Old meetup', now()-interval '5 days','00000000-0000-0000-0000-00000000000b','approved');
+set session_replication_role = default;
+set role authenticated; select public.t_as('B');
+select public.create_invite('friend') as bantok \gset
+select public.t_as('D');
+select public.mod_action('user','00000000-0000-0000-0000-00000000000b','ban',7,'test');
+reset role;
+select public.t_ok((select hidden_at is not null from public.events where id='00000000-0000-0000-0000-0000000000f1'), 'a ban hides past events too');
+set role authenticated; select public.t_as('B');
+select public.t_fails($$update public.events set title='SPAM', starts_at=now()+interval '1 day' where id='00000000-0000-0000-0000-0000000000f1'$$, 'suspended user cannot edit an old event');
+select public.t_fails($$update public.posts set note='SPAM' where id=(select v from public.t_ids where k='pb3')$$, 'suspended user cannot edit a post');
+select public.t_fails($$update public.profiles set name='Offensive' where id=auth.uid()$$, 'suspended user cannot change their name');
+select public.t_fails($$insert into public.reports(target_type,target_id,reason) values ('user','00000000-0000-0000-0000-00000000000c','x')$$, 'suspended user cannot file reports');
+select public.t_ok(public.invite_preview(:'bantok') is null, 'a suspended person''s invite links stop working');
+select public.t_as('D');
+select public.mod_action('user','00000000-0000-0000-0000-00000000000b','unban');
+-- invite links
+select public.t_as('B');
+select public.create_invite('friend') as tok \gset
+reset role; update public.invite_links set created_at = now() - interval '31 days' where token = :'tok'; set role authenticated; select public.t_as('C');
+select public.t_ok(public.invite_preview(:'tok') is null, 'expired invite links show nothing');
+select public.t_fails(format('select public.accept_invite(%L)', :'tok'), 'expired invite links cannot be used');
+select public.t_as('B');
+select public.t_ok(public.create_invite('friend') <> :'tok', 'an expired link is replaced with a new one');
+select public.create_invite('friend') as tok2 \gset
+select public.t_ok(public.reset_invite('friend') <> :'tok2', 'reset gives a new link');
+select public.t_ok(public.invite_preview(:'tok2') is null, 'the old link stops working after a reset');
+-- time zones and reminders
+select public.t_as('C');
+insert into public.push_prefs(user_id,tz) values (auth.uid(),'Not/AZone') on conflict (user_id) do update set tz=excluded.tz;
+select public.t_ok((select tz from public.push_prefs where user_id=auth.uid())='America/Chicago', 'a bad time zone is replaced');
+reset role;
+select public.t_ok(public.queue_reminders() >= 0, 'reminders still run');
+-- businesses
+insert into public.businesses(id,owner,name) values ('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-00000000000c','Cafe');
+set role authenticated; select public.t_as('C');
+update public.businesses set name='Cafe Two', verified=true, tier='sponsor' where id='00000000-0000-0000-0000-0000000000b1';
+reset role;
+select public.t_ok((select name='Cafe' and not verified and tier='free' from public.businesses where id='00000000-0000-0000-0000-0000000000b1'), 'businesses cannot verify or upgrade themselves');
+-- anonymous visitors
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok(not public.is_blocked('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000e'), 'logged-out visitors cannot look up blocks');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.businesses where id='00000000-0000-0000-0000-0000000000b1';
+-- a suspended group leader can still delete their account
+insert into public.groups(id,name,leader,visibility) values ('00000000-0000-0000-0000-0000000000e1','Eli''s group','00000000-0000-0000-0000-00000000000e','public');
+insert into public.group_members(group_id,user_id) values ('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-00000000000b');
+select set_config('ns.mod','1',false); update public.profiles set banned_until = now() + interval '7 days' where id='00000000-0000-0000-0000-00000000000e'; select set_config('ns.mod','',false);
+set role authenticated; select public.t_as('E');
+select public.delete_account();
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok((select leader='00000000-0000-0000-0000-00000000000b' from public.groups where id='00000000-0000-0000-0000-0000000000e1'), 'a suspended leader can delete their account; the group passes on');
+delete from public.groups where id='00000000-0000-0000-0000-0000000000e1';
+
+-- 8g. business applications
+set role authenticated; select public.t_as('C');
+insert into public.biz_applications(biz_name,contact,email,tier,offer,status) values ('Cozy Cafe','Casey','Casey@Example.com','featured','Free cookie for first-timers','approved');
+select public.t_ok((select status='new' and email='casey@example.com' from public.biz_applications where applicant=auth.uid()), 'applicants cannot approve themselves');
+select public.t_ok((select count(*) from public.biz_applications)=1, 'applicants see their own application');
+select public.t_fails($$insert into public.biz_applications(biz_name,contact,email) values ('Xyz Co','Y','not-an-email')$$, 'email must look real');
+insert into public.biz_applications(biz_name,contact,email) values ('Two','Casey','c@x.com'),('Three','Casey','c@x.com');
+select public.t_fails($$insert into public.biz_applications(biz_name,contact,email) values ('Four','Casey','c@x.com')$$, 'three applications a day at most');
+select public.t_fails($$select public.biz_app_queue()$$, 'only admins see applications');
+select public.t_as('B');
+select public.t_ok((select count(*) from public.biz_applications)=0, 'others cannot see your application');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_fails($$insert into public.biz_applications(biz_name,contact,email) values ('Anon','A','a@x.com')$$, 'logged-out visitors must sign in to apply');
+reset role; set role authenticated; select public.t_as('D');
+select public.t_ok(json_array_length(public.biz_app_queue())=3, 'admin sees new applications');
+select public.biz_app_decide((select (x->>'id')::uuid from json_array_elements(public.biz_app_queue('all')) x where x->>'biz_name'='Cozy Cafe' union all select (x->>'id')::uuid from json_array_elements(public.biz_app_queue('new')) x where x->>'biz_name'='Cozy Cafe' limit 1), true, 'welcome');
+select public.biz_app_decide((select (x->>'id')::uuid from json_array_elements(public.biz_app_queue('all')) x where x->>'biz_name'='Two' union all select (x->>'id')::uuid from json_array_elements(public.biz_app_queue('new')) x where x->>'biz_name'='Two' limit 1), false, 'duplicate');
+select public.t_fails($$select public.biz_app_decide((select (x->>'id')::uuid from json_array_elements(public.biz_app_queue('all')) x where x->>'biz_name'='Two' union all select (x->>'id')::uuid from json_array_elements(public.biz_app_queue('new')) x where x->>'biz_name'='Two' limit 1), true)$$, 'a decision is final');
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok((select verified and owner='00000000-0000-0000-0000-00000000000c' from public.businesses where name='Cozy Cafe'), 'approving creates a verified business owned by the applicant');
+select public.t_ok((select is_business from public.profiles where id='00000000-0000-0000-0000-00000000000c'), 'the applicant is marked as a business');
+select public.t_ok((select count(*) from public.notifications where kind='mod' and title like 'New business application%')=3, 'admin is told about each application');
+select public.t_ok((select count(*) from public.notifications where user_id='00000000-0000-0000-0000-00000000000c' and title like 'You''re approved%')=1, 'applicant is told they''re approved');
+delete from public.businesses where name='Cozy Cafe'; delete from public.biz_applications;
+
+-- 8h. business deals
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.businesses(id,owner,name,tier,verified) values
+ ('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-00000000000c','Casey''s Cafe','free',true),
+ ('00000000-0000-0000-0000-0000000000b3','00000000-0000-0000-0000-00000000000b','Unapproved Co','free',false);
+set role authenticated; select public.t_as('C');
+select public.biz_deal_save('00000000-0000-0000-0000-0000000000b2', null, 'Free cookie with any coffee', 'Free cookie', 'First visit only', '{1,2,3}', '2 PM', null, null, 50, 'cookie1', '123 Main St', 'food', true) as did \gset
+select public.t_ok((select title='Free cookie with any coffee' and biz_name='Casey''s Cafe' from public.deals where id=:'did'), 'a verified owner can post a deal');
+select public.t_ok((select json_array_length(public.my_businesses()->0->'deals'))=1 and (public.my_businesses()->0->'deals'->0->>'code')='COOKIE1', 'owners see their deals and codes');
+select public.t_fails($$select public.biz_deal_save('00000000-0000-0000-0000-0000000000b2', null, 'Second deal', '$1 off', null, '{1}', null, null, null, null, 'TWO22', null, 'food', true)$$, 'the Free plan has one live deal');
+select public.biz_deal_save('00000000-0000-0000-0000-0000000000b2', null, 'Second deal', '$1 off', null, '{1}', null, null, null, null, 'TWO22', null, 'food', false);
+select public.t_ok(true, 'a paused second deal is fine');
+select public.t_fails($$select public.biz_deal_save('00000000-0000-0000-0000-0000000000b2', null, 'Bad code', '$1 off', null, '{1}', null, null, null, null, '<b>', null, 'food', false)$$, 'codes are letters and numbers only');
+select public.t_fails($$select public.biz_deal_save('00000000-0000-0000-0000-0000000000b2', null, 'Old', '$1 off', null, '{1}', null, '2020-01-01', '2020-01-02', null, 'OLD123', null, 'food', false)$$, 'deals cannot end in the past');
+select public.t_as('B');
+select public.t_fails($$select public.biz_deal_save('00000000-0000-0000-0000-0000000000b2', null, 'Hijack', '$9 off', null, '{1}', null, null, null, null, 'HIJACK', null, 'food', false)$$, 'only the owner can post deals for a business');
+select public.t_fails($$select public.biz_deal_save('00000000-0000-0000-0000-0000000000b3', null, 'Early', '$9 off', null, '{1}', null, null, null, null, 'EARLY1', null, 'food', false)$$, 'unapproved businesses cannot post deals');
+update public.deals set value='FREE' where id=:'did';
+select public.t_ok((select value from public.deals where id=:'did')='Free cookie', 'nobody edits deals directly');
+select public.t_fails('select count(*) from public.deal_codes', 'codes stay hidden from customers');
+select public.t_ok((select count(*) from public.deals where id=:'did')=1, 'customers see live deals');
+select public.t_ok((select count(*) from public.deals where title='Second deal')=0, 'paused deals are hidden');
+select public.t_ok(public.claim_deal(:'did')='COOKIE1', 'customers claim a business deal and get its code');
+select public.t_as('C');
+select public.t_fails(format($q$select public.biz_deal_save('00000000-0000-0000-0000-0000000000b2', %L, 'Free cookie with any coffee', 'Free cookie', null, '{1,2,3}', '2 PM', null, null, 50, 'NEWCODE', null, 'food', true)$q$, :'did'), 'a claimed deal keeps its code');
+update public.businesses set name='Next Stop Official' where id='00000000-0000-0000-0000-0000000000b2';
+select public.t_ok((select name from public.businesses where id='00000000-0000-0000-0000-0000000000b2')='Casey''s Cafe', 'owners cannot rename an approved business');
+select public.t_as('B');
+select public.t_as('D');
+select public.mod_action('user','00000000-0000-0000-0000-00000000000c','ban',7,'test');
+select public.t_as('B');
+select public.t_ok((select count(*) from public.deals where id=:'did')=0, 'a suspended owner''s deals disappear');
+select public.t_fails(format('select public.claim_deal(%L)', :'did'), 'and cannot be claimed');
+select public.t_as('D');
+select public.mod_action('user','00000000-0000-0000-0000-00000000000c','unban');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.deals where business_id in ('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3');
+delete from public.businesses where id in ('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
@@ -289,7 +482,7 @@ select public.t_ok((select count(*) from public.profiles where id='00000000-0000
 select public.t_ok((select count(*) from public.posts where user_id='00000000-0000-0000-0000-00000000000a')=0, 'delete_account removes their posts');
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')=0, 'no group is left with a deleted leader');
 select public.t_ok((select count(*) from auth.users)=3, 'other accounts untouched');
-set role anon; select set_config('request.jwt.claim.sub','',false);
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
 select public.t_fails('select public.delete_account()', 'logged-out user cannot call delete_account');
 reset role;
 select 'ALL TESTS PASSED' as result;
