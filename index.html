@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Next Stop</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#0E0F12"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Next Stop"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Next Stop"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%230E0F12%27/%3E%3Cg stroke=%27%23fff%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27%3E%3Cpath d=%27M27 64 L27 46 Q27 30 43 30 L56 30 Q72 30 72 46 L72 50%27 stroke-width=%2711%27/%3E%3Ccircle cx=%2727%27 cy=%2774%27 r=%278%27 stroke-width=%277%27/%3E%3C/g%3E%3Ccircle cx=%2772%27 cy=%2768%27 r=%2710%27 fill=%27%23C8FF3D%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet"><style>
 :root{
@@ -116,6 +116,8 @@ svg{display:block}
 .segc::-webkit-scrollbar{display:none}
 .segc button{padding:7px 10px;border-radius:3px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .segc button.on{background:var(--raise);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pwrap{position:relative}.pwrap input{width:100%;padding-right:64px!important}.pshow{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-weight:700;font-size:13px;color:var(--muted);padding:8px}
+.nsalt{display:block;margin-top:12px;text-align:center;line-height:1.7}.nsalt a{color:var(--brand-text);font-weight:700}
 #dDays button{flex:1}
 #dDays button.on{background:var(--brand);color:#fff}
 .spinbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px;width:calc(100% - 32px);background:var(--night);color:#fff;border-radius:6px;padding:18px;font-size:18px;font-weight:800;letter-spacing:-.02em;transition:transform .1s}
@@ -1468,7 +1470,8 @@ const THEMES={
 };
 const SWATCH=["#5B3DF5","#7C3AED","#9333EA","#DB2777","#FF2E74","#EF4444","#FF5A1F","#F59E0B","#EAB308","#84CC16","#14935F","#10B981","#0EA5A4","#06B6D4","#1F5BFF","#334155"];
 const VOLTS=["#C8FF3D","#FFE14D","#3DFFB4","#3DE1FF","#FF7AE6","#FFFFFF"];
-function look(){S.look=S.look||{preset:"nextstop",mode:"dark",...THEMES.nextstop};if(!S.look._ns){S.look._ns=1;if(S.look.preset==="original"){Object.assign(S.look,{preset:"nextstop",mode:"dark"},THEMES.nextstop);delete S.look.n}}if(!S.look._ns2){S.look._ns2=1;if(S.look.preset==="nextstop")Object.assign(S.look,THEMES.nextstop)}if(S.theme&&!S.look._mig){S.look._mig=1}return S.look}
+function look(){S.look=S.look||{preset:"nextstop",mode:"light",...THEMES.nextstop};if(!S.look._ns){S.look._ns=1;if(S.look.preset==="original"){Object.assign(S.look,{preset:"nextstop",mode:"dark"},THEMES.nextstop);delete S.look.n}}if(!S.look._ns2){S.look._ns2=1;if(S.look.preset==="nextstop")Object.assign(S.look,THEMES.nextstop)}if(S.theme&&!S.look._mig){S.look._mig=1}if(!S.look._lt){S.look._lt=1;S.look.mode="light"}   /* everyone starts in light mode; Dark stays available in Make it yours */
+ return S.look}
 const hx=h=>{h=h.replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");return [0,2,4].map(i=>parseInt(h.substr(i,2),16))};
 const toHex=a=>"#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("").toUpperCase();
 const mixC=(a,b,t)=>{const A=hx(a),B=hx(b);return toHex(A.map((v,i)=>v+(B[i]-v)*t))};
@@ -1533,7 +1536,7 @@ function renderOb(){
     const ids=[7624930, 9961849, 8111352, 7429776, 1267351, 8530192, 7706517, 10938245, 5384609, 8263323, 6180387, 3009791];const pick=ids.sort(()=>Math.random()-.5).slice(0,4);
     h=`<div class="welcome"><div class="wl-bg">${pick.map((id,i)=>`<img class="${i?"":"on"}" alt="" src="${HIRES(id)}" decoding="async" onerror="this.remove()">`).join("")}</div><div class="wl-shade"></div>
      <div class="wl-mid">${NSCRIPT(230,"#fff")}<p class="wl-tag">Do something new.<br>Meet someone new.</p></div>
-     <div class="wl-bot"><button class="wl-btn light" data-auth="apple">Continue with Apple</button><button class="wl-btn light" data-auth="google">Continue with Google</button><button class="wl-btn ghost" data-auth="phone">Continue with phone number</button>
+     <div class="wl-bot"><button class="wl-btn light" data-auth="signup">Create an account</button>
      <button class="wl-link" data-auth="signin">Already have an account? <b>Sign in</b></button>
      <p class="wl-fine">By continuing, you confirm you're 18+ and agree to our <a href="${legalUrl("terms")}" target="_blank" rel="noopener">Terms of Service</a> and <a href="${legalUrl("privacy")}" target="_blank" rel="noopener">Privacy Policy</a>.</p></div></div>`;
     $("#app").innerHTML=h;
@@ -4286,6 +4289,18 @@ api.verifyCode=async(target,token)=>{
   const j=await req("/auth/v1/verify",{method:"POST",body:email?{type:"email",email:target.trim(),token:token.trim()}:{type:"sms",phone:normPhone(target),token:token.trim()}});
   keep({...j,expires_at:Date.now()/1e3+(j.expires_in||3600)});await api.pull();return j.user;
 };
+api.signUp=async(email,password)=>{
+  const j=await req("/auth/v1/signup",{method:"POST",body:{email:email.trim(),password}});
+  if(!j||!j.access_token){const e=new Error("Check your email to confirm your account, then sign in.");e.confirm=1;throw e}
+  keep({...j,expires_at:Date.now()/1e3+(j.expires_in||3600)});await api.pull();return j.user;
+};
+api.signIn=async(email,password)=>{
+  const j=await req("/auth/v1/token?grant_type=password",{method:"POST",body:{email:email.trim(),password}});
+  keep({...j,expires_at:Date.now()/1e3+(j.expires_in||3600)});await api.pull();return j.user;
+};
+api.setPassword=async(password)=>{await req("/auth/v1/user",{method:"PUT",body:{password}});
+  try{await req("/auth/v1/logout?scope=others",{method:"POST",body:{}})}catch(e){}   /* other phones signed in to this account are signed out */
+  return true};
 api.oauth=(provider)=>{
   const back=location.href.split("#")[0];
   if(!/^https?:/.test(back)){throw new Error("Sign in with "+(provider==="apple"?"Apple":"Google")+" isn't hooked up in the phone app yet. Use your phone number or email for now.")}
@@ -4565,12 +4580,12 @@ api.block=(userId)=>rest("blocks","",{method:"POST",body:{blocked:userId},header
 api.codeSheet=(mode,done)=>{
   if(mode==="phone"&&!CFG.phoneSignIn)mode="email"; /* phone codes need Twilio: set phoneSignIn:true once it is connected */
   const isEmail=mode==="email";
-  const bg=sheet(`<h3>${isEmail?"Sign in with email":"Continue with your phone"}</h3><small>${isEmail?"We'll email you a 6-digit code. No passwords.":"We'll send a 6-digit code. No passwords."}</small>
+  const bg=sheet(`<h3>${isEmail?"Sign in with email":"Continue with your phone"}</h3><small>${isEmail?"We'll email you a sign-in code.":"We'll text you a sign-in code."}</small>
     <form class="form" id="nsA" style="margin:12px 0 0;padding:0">
       <input name="t" ${isEmail?'type="email" placeholder="you@email.com" autocomplete="email"':'type="tel" placeholder="(417) 555-0123" autocomplete="tel"'} required>
       <button class="sub" type="submit">Send code</button></form>
-    <form class="form" id="nsB" style="margin:12px 0 0;padding:0;display:none">${isEmail?`<p style="margin:0 0 10px;line-height:1.5;color:var(--ink)"><b>Check your email</b> for a 6-digit code from Next Stop and enter it here. Not there? Check spam.</p>`:""}
-      <input name="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" maxlength="8" required>
+    <form class="form" id="nsB" style="margin:12px 0 0;padding:0;display:none">${isEmail?`<p style="margin:0 0 10px;line-height:1.5;color:var(--ink)"><b>Check your email</b> for the code from Next Stop and enter it here. Only the newest code works. Not there? Check spam.</p>`:""}
+      <input name="c" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email" maxlength="10" required>
       <button class="sub" type="submit">Verify</button><small id="nsBack" style="text-decoration:underline;cursor:pointer">Use a different ${isEmail?"email":"number"}</small></form>`);bg.classList.add("nsauth");
   const A=bg.querySelector("#nsA"),B=bg.querySelector("#nsB");let target="";
   A.onsubmit=async ev=>{ev.preventDefault();target=A.elements.t.value;const b=A.querySelector("button");b.disabled=true;b.textContent="Sending…";
@@ -4580,6 +4595,54 @@ api.codeSheet=(mode,done)=>{
     try{await api.verifyCode(target,B.elements.c.value);bg.remove();toast("You're signed in");done&&done()}catch(e){toast(esc(e.message))}b.disabled=false;b.textContent="Verify"};
 };
 
+/* ---------- sign in with email + password (the emailed code stays as "Forgot password?") ---------- */
+api.emailCodeSheet=api.codeSheet;
+const pwMsg=m=>/invalid login credentials/i.test(m)?"That email and password don't match. If you used to sign in with an emailed code, tap Forgot password to get in and set one."
+  :/already registered|already been registered|already exists/i.test(m)?"You already have an account with that email. Sign in instead."
+  :/at least|too short|weak/i.test(m)?"Use a longer password: at least 8 characters."
+  :/rate limit|too many/i.test(m)?"Too many tries. Wait a minute and try again."
+  :m;
+api.passSheet=(mode,done)=>{
+  const up=mode==="signup";
+  document.querySelectorAll(".nsauth").forEach(x=>x.remove());
+  const bg=sheet(`<h3>${up?"Create your account":"Sign in"}</h3><small>${up?"You're in right away. No codes to wait for.":"Welcome back."}</small>
+    <form class="form" id="nsP" style="margin:12px 0 0;padding:0">
+      <input name="e" type="email" placeholder="you@email.com" autocomplete="email" required maxlength="120">
+      <div class="pwrap"><input name="p" type="password" placeholder="${up?"Make a password (8+ characters)":"Password"}" autocomplete="${up?"new-password":"current-password"}" ${up?'minlength="8"':""} required maxlength="72"><button type="button" class="pshow" data-pshow>Show</button></div>
+      <button class="sub" type="submit">${up?"Create account":"Sign in"}</button></form>
+    <small class="nsalt">${up?`Already have an account? <a href="#" data-pmode="signin">Sign in</a>`:`New here? <a href="#" data-pmode="signup">Create an account</a><br><a href="#" data-pforgot>Forgot password?</a>`}</small>`);
+  bg.classList.add("nsauth");
+  const f=bg.querySelector("#nsP");
+  bg.querySelector("[data-pshow]").onclick=ev=>{const i=f.elements.p;i.type=i.type==="password"?"text":"password";ev.target.textContent=i.type==="password"?"Show":"Hide"};
+  bg.querySelectorAll("[data-pmode]").forEach(a=>a.onclick=ev=>{ev.preventDefault();const em=f.elements.e.value;api.passSheet(a.dataset.pmode,done);const n=document.querySelector("#nsP");if(n)n.elements.e.value=em});
+  const fg=bg.querySelector("[data-pforgot]");
+  if(fg)fg.onclick=ev=>{ev.preventDefault();bg.remove();api.emailCodeSheet("email",()=>{api.setPasswordSheet(done,true)})};
+  f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector(".sub");b.disabled=true;b.textContent=up?"Creating\u2026":"Signing in\u2026";
+    const em=f.elements.e.value,pw=f.elements.p.value;
+    try{if(up)await api.signUp(em,pw);else await api.signIn(em,pw);bg.remove();toast(up?"Welcome to Next Stop":"You're signed in");done&&done()}
+    catch(err){const m=pwMsg(err.message||"");toast(esc(m));b.disabled=false;b.textContent=up?"Create account":"Sign in";
+      if(up&&/already have an account/.test(m)){api.passSheet("signin",done);const n=document.querySelector("#nsP");if(n)n.elements.e.value=em}}};
+  setTimeout(()=>{try{f.elements.e.focus()}catch(e){}},50);
+};
+api.setPasswordSheet=(done,afterCode)=>{
+  document.querySelectorAll(".nsauth").forEach(x=>x.remove());
+  const bg=sheet(`<h3>${afterCode?"You're in. Set a new password":"Set a password"}</h3><small>Next time, sign in with your email and this password.</small>
+    <form class="form" id="nsSP" style="margin:12px 0 0;padding:0">${afterCode?"":`<div class="pwrap"><input name="cur" type="password" placeholder="Current password" autocomplete="current-password" required maxlength="72"></div>`}<div class="pwrap"><input name="p" type="password" placeholder="New password (8+ characters)" autocomplete="new-password" minlength="8" maxlength="72" required><button type="button" class="pshow" data-pshow>Show</button></div>
+    <button class="sub" type="submit">Save password</button></form>${afterCode?`<small class="nsalt"><a href="#" data-pskip>Not now</a></small>`:`<small class="nsalt">Never set one, or forgot it? <a href="#" data-pcode>Get a sign-in code instead</a></small>`}`);
+  bg.classList.add("nsauth");
+  const f=bg.querySelector("#nsSP");
+  bg.querySelector("[data-pshow]").onclick=ev=>{const i=f.elements.p;i.type=i.type==="password"?"text":"password";ev.target.textContent=i.type==="password"?"Show":"Hide"};
+  const sk=bg.querySelector("[data-pskip]");if(sk)sk.onclick=ev=>{ev.preventDefault();bg.remove();done&&done()};
+  const pc=bg.querySelector("[data-pcode]");if(pc)pc.onclick=ev=>{ev.preventDefault();bg.remove();api.emailCodeSheet("email",()=>api.setPasswordSheet(done,true))};
+  f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector(".sub");b.disabled=true;
+    try{if(f.elements.cur){const em=api.user&&api.user.email;if(!em)throw new Error("Sign in with your email first.");
+        try{await api.signIn(em,f.elements.cur.value)}catch(e2){throw new Error("Your current password isn't right.")}}
+      await api.setPassword(f.elements.p.value);bg.remove();toast("Password saved");done&&done()}
+    catch(err){toast(esc(pwMsg(err.message||"")));b.disabled=false}};
+};
+/* every "sign in to do this" now opens the password sheet */
+api.codeSheet=(mode,done)=>api.passSheet(mode==="signup"?"signup":"signin",done);
+
 /* welcome screen buttons use real sign-in when the backend is on */
 document.addEventListener("click",e=>{
   const b=e.target.closest&&e.target.closest("[data-auth]");if(!b||window.__wlPreview)return;
@@ -4587,8 +4650,8 @@ document.addEventListener("click",e=>{
   const via=b.dataset.auth;S.authVia=via;
   const cont=()=>{if(S.profile){clearInterval(window.__wlT);render()}else{step++;renderOb()}};
   if(api.user){cont();return} /* already signed in (e.g. came back from the email link) */
-  if(via==="phone")api.codeSheet("phone",cont);
-  else if(via==="signin")api.codeSheet("email",cont);
+  if(via==="signup")api.passSheet("signup",cont);
+  else if(via==="signin"||via==="phone")api.passSheet("signin",cont);
   else if(!CFG.oauth)api.codeSheet("email",cont); /* Google/Apple: set oauth:true once the providers are set up in Supabase */
   else{try{api.oauth(via)}catch(err){toast(esc(err.message))}}
 },true);
@@ -4598,12 +4661,13 @@ const _you=youView;
 youView=function(){
   const h=_you.apply(this,arguments);const u=api.user;
   const who=u?(u.email||u.phone||"your account"):"";
-  const card=u?`<div class="nsacct"><div><b>Signed in</b><small>${esc(who)} · ${api.status==="error"?"Sync problem: "+esc(api.err||""):api.status==="syncing"?"Syncing…":"Saved to your account"}</small></div><button data-nsout>Sign out</button></div><button class="nsdel" data-nsdel>Delete my account</button>`
+  const card=u?`<div class="nsacct"><div><b>Signed in</b><small>${esc(who)} · ${api.status==="error"?"Sync problem: "+esc(api.err||""):api.status==="syncing"?"Syncing…":"Saved to your account"}</small></div><button data-nsout>Sign out</button></div>${u.email?`<button class="nsdel" data-nspw style="color:var(--ink2)">Change password</button>`:""}<button class="nsdel" data-nsdel>Delete my account</button>`
     :`<div class="nsacct"><div><b>Save your progress</b><small>Sign in so your stamps, plans and groups follow you to any phone.</small></div><button data-nsin>Sign in</button></div>`;
   return h.replace(/(<div class="prof">[\s\S]*?<\/div><\/div>)/,"$1"+card);
 };
 document.addEventListener("click",e=>{
-  if(e.target.closest&&e.target.closest("[data-nsin]")){e.preventDefault();api.codeSheet("phone",()=>render())}
+  if(e.target.closest&&e.target.closest("[data-nsin]")){e.preventDefault();api.passSheet("signin",()=>render())}
+  if(e.target.closest&&e.target.closest("[data-nspw]")){e.preventDefault();api.setPasswordSheet(()=>render())}
   if(e.target.closest&&e.target.closest("[data-nsdel]")){e.preventDefault();
     const bg=sheet(`<h3>Delete your account?</h3><p style="color:var(--ink2);line-height:1.5">This permanently deletes your account, profile, posts, plans and RSVPs. Groups you lead pass to the longest-standing member. This can't be undone.</p><label style="display:block;margin:14px 0 6px;font-weight:700">Type DELETE to confirm</label><input id="nsDelIn" autocomplete="off" autocapitalize="characters" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px"><button id="nsDelGo" disabled style="width:100%;margin-top:14px;padding:14px;border-radius:999px;background:#C0392B;color:#fff;font-weight:800;opacity:.5">Delete forever</button>`);
     const inp=bg.querySelector("#nsDelIn"),go=bg.querySelector("#nsDelGo");
