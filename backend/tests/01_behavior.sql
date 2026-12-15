@@ -478,6 +478,61 @@ select public.t_ok((select owner is null from public.businesses where id='000000
 delete from public.deals where business_id in ('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3');
 delete from public.businesses where id in ('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000b3');
 
+-- 8i. weekly "Your next stop" pick
+reset role; select set_config('request.jwt.claims','',false);
+insert into auth.users(id,email,raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000071','w1@x.com','{"name":"Wes"}'),
+  ('00000000-0000-0000-0000-000000000072','w2@x.com','{"name":"Kay"}');
+update public.profiles set city='Springfield, MO', interests='{food}', level=1, budgets='{0,1}' where id='00000000-0000-0000-0000-000000000071';
+update public.profiles set city='Tulsa, OK' where id='00000000-0000-0000-0000-000000000072';
+insert into public.push_subs(endpoint,user_id,p256dh,auth) values
+  ('https://fcm.googleapis.com/fcm/send/w1','00000000-0000-0000-0000-000000000071','k','a'),
+  ('https://fcm.googleapis.com/fcm/send/w2','00000000-0000-0000-0000-000000000072','k','a');
+select public.queue_weekly('2026-12-16 18:05 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.notifications where kind='weekly' and user_id in ('00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000072'))=0, 'no weekly pick on a Wednesday');
+select public.queue_weekly('2026-12-17 17:55 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.notifications where kind='weekly' and user_id in ('00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000072'))=0, 'no weekly pick before 6 PM Thursday');
+select public.queue_weekly('2026-12-17 18:05 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.notifications where kind='weekly' and user_id in ('00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000072'))=2, 'Thursday 6 PM: everyone with notifications on gets a pick');
+select public.t_ok((select url like '?open=act:%' and title like 'Your next stop: %' and push from public.notifications where kind='weekly' and user_id='00000000-0000-0000-0000-000000000071'), 'Springfield gets a real idea');
+select public.t_ok((select 'food' = any(i.interests) and i.cost in (0,1) and i.level <= 2 from public.notifications n join public.ns_ideas i on n.url='?open=act:'||i.id where n.kind='weekly' and n.user_id='00000000-0000-0000-0000-000000000071'), 'the idea matches their interests, budget and level');
+select public.t_ok((select count(*) from public.notifications n join public.ns_ideas i on n.url='?open=act:'||i.id where n.kind='weekly' and i.season_from is not null)=0, 'nothing out of season in December');
+select public.t_ok((select url = '?open=pick:week' from public.notifications where kind='weekly' and user_id='00000000-0000-0000-0000-000000000072'), 'other cities get a pick inside the app');
+select public.queue_weekly('2026-12-17 18:45 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.notifications where kind='weekly' and user_id in ('00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000072'))=2, 'only once a week');
+delete from public.notifications where kind='weekly' and user_id='00000000-0000-0000-0000-000000000071';
+select public.queue_weekly('2026-12-17 18:50 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.notifications where kind='weekly' and user_id='00000000-0000-0000-0000-000000000071')=0, 'clearing the inbox does not bring a second pick');
+select public.queue_weekly('2026-12-24 18:05 America/Chicago'::timestamptz);
+select public.t_ok((select count(distinct idea_id) from public.ns_weekly_log where user_id='00000000-0000-0000-0000-000000000071')=2, 'next week is a different idea');
+update public.push_prefs set tz='America/New_York' where user_id='00000000-0000-0000-0000-000000000072';
+insert into public.push_prefs(user_id,tz) values ('00000000-0000-0000-0000-000000000072','America/New_York') on conflict (user_id) do update set tz=excluded.tz;
+select public.queue_weekly('2026-12-31 17:05 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.notifications where kind='weekly' and user_id='00000000-0000-0000-0000-000000000072')=3, 'it follows each person''s own time zone');
+select public.t_ok((select count(*) from public.ns_weekly_log where user_id='00000000-0000-0000-0000-000000000071')=2, 'and not anyone else''s');
+insert into public.push_prefs(user_id,weekly) values ('00000000-0000-0000-0000-000000000071',false) on conflict (user_id) do update set weekly=false;
+select public.queue_weekly('2026-12-31 18:05 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.ns_weekly_log where user_id='00000000-0000-0000-0000-000000000071')=2, 'turning Weekly pick off stops it');
+delete from public.push_subs where endpoint='https://fcm.googleapis.com/fcm/send/w2';
+select public.queue_weekly('2027-01-07 18:05 America/Chicago'::timestamptz);
+select public.t_ok((select count(*) from public.notifications where kind='weekly' and user_id='00000000-0000-0000-0000-000000000072')=3, 'no device, no weekly pick');
+-- "never suggest" answers and finished ideas are respected; nearby towns count as Springfield
+insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-000000000073','w3@x.com','{"name":"Nix"}');
+update public.profiles set city='Nixa, MO', interests='{nightlife}', level=5, budgets='{}' where id='00000000-0000-0000-0000-000000000073';
+insert into public.user_state(user_id,data) values ('00000000-0000-0000-0000-000000000073',
+  jsonb_build_object('profile',jsonb_build_object('nos',jsonb_build_array('alcohol','heights','crowds','cold')),'done',(select jsonb_agg(jsonb_build_object('id',id)) from public.ns_ideas where id between 1 and 20)))
+  on conflict (user_id) do update set data=excluded.data;
+insert into public.push_subs(endpoint,user_id,p256dh,auth) values ('https://fcm.googleapis.com/fcm/send/w3','00000000-0000-0000-0000-000000000073','k','a');
+select public.queue_weekly(('2027-01-07 18:05 America/Chicago'::timestamptz) + (g * interval '7 days')) from generate_series(0,9) g;
+select public.t_ok((select count(*) from public.ns_weekly_log where user_id='00000000-0000-0000-0000-000000000073' and idea_id is not null)=10, 'Nixa gets real Springfield ideas');
+select public.t_ok((select count(*) from public.ns_weekly_log l join public.ns_ideas i on i.id=l.idea_id where l.user_id='00000000-0000-0000-0000-000000000073' and (i.excl && '{alcohol,heights,crowds,cold}' or i.id<=20))=0, 'never something they ruled out or already did');
+delete from auth.users where id='00000000-0000-0000-0000-000000000073';
+set role authenticated; select public.t_as('A');
+select public.t_fails('select public.queue_weekly()', 'people cannot run the weekly job themselves');
+select public.t_fails('select count(*) from public.ns_ideas', 'the idea list is server only');
+reset role; select set_config('request.jwt.claims','',false);
+delete from auth.users where id in ('00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000072');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
