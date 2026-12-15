@@ -1661,13 +1661,16 @@ function eventPost(e){const h=evHost(e),c=CAT[e.cat]||CAT.social,w=wxDay(new Dat
   <div class="stats"><div><small>When</small><b>${evWhen(e).replace(" · ","<br>")}</b></div><div><small>Tickets</small><b>${esc((e.price||BUDGET[e.c][1]).split(/[·—]/)[0].trim())}</b></div><div><small>Going</small><b>${evCount(e)}</b></div>${w?`<div><small>Forecast</small><b>${wxIcon(w)} ${w.hi}°</b></div>`:""}</div>
   <div class="tile" style="height:150px">${cine(e)}<div class="loc">${I.pin}${esc((e.place||"").replace(/ Springfield MO$/,""))}</div></div>
   <div class="pa"><button class="${S.rsvp[e.id]?'on':''}" data-rsvp="${e.id}">${S.rsvp[e.id]?"✓ Going":"＋ I'm going"}</button><button data-ev="${e.id}">${I.chat}Details</button><button data-act="share">${I.share}Invite</button></div></div>`}
+/* a profile photo if there is one, initials if not */
+function avInner(url,n){return url?`<img class="avimg" src="${esc(url)}" alt="" loading="lazy" data-i="${esc(initials(n))}" onerror="this.replaceWith(this.dataset.i||'')">`:esc(initials(n))}
+function myAvUrl(){const a=S.profile&&S.profile.avatar;return a&&window.nsAvUrl?window.nsAvUrl(a):""}
 function postCard(p,i){
   if(p.ev){const e=EV(p.ev);return e?eventPost(e):""}
   const f=p.me?{n:myName(),c:"#0E0F12",lv:level()}:FR[p.f];
   const key=p.srv?"p_"+p.id:p.me?"m"+p.ts:"s"+p.f+(p.a||p.lvup);
   const on=p.srv?!!p.propped:!!S.propped[key];
   const props=p.srv?(p.props||0):(p.props||0)+(on?1:0);
-  let h=`<div class="post"><div class="ph"><div class="av" style="background:${f.c}" ${p.srv?`data-person="${esc(p.uid)}"`:""}>${initials(f.n)}</div><div class="who" ${p.srv?`data-person="${esc(p.uid)}"`:""}><b>${esc(f.n)}</b><small>${p.ago||"Just now"} · ${esc(townName())} · Lvl ${f.lv}</small></div>${p.srv&&!p.fol?`<button class="followbtn" data-follow="${esc(p.uid)}">Follow</button>`:""}${p.srv?`<button class="pmore" data-pmore="${esc(p.id)}" aria-label="More options">&#8943;</button>`:""}</div>`;
+  let h=`<div class="post"><div class="ph"><div class="av" style="background:${f.c}" ${p.srv?`data-person="${esc(p.uid)}"`:""}>${avInner(p.me?myAvUrl():p.av,f.n)}</div><div class="who" ${p.srv?`data-person="${esc(p.uid)}"`:""}><b>${esc(f.n)}</b><small>${p.ago||"Just now"} · ${esc(townName())} · Lvl ${f.lv}</small></div>${p.srv&&!p.fol?`<button class="followbtn" data-follow="${esc(p.uid)}">Follow</button>`:""}${p.srv?`<button class="pmore" data-pmore="${esc(p.id)}" aria-label="More options">&#8943;</button>`:""}</div>`;
   if(p.lvup){
     h+=`<div class="lvlup"><div class="badge">${p.lvup}</div><div><b>Leveled up to ${LEVELS[p.lvup]}</b><small>3 new things in a row. Comfort zone officially bigger.</small></div></div>`;
   }else{
@@ -4344,6 +4347,8 @@ api.pull=async()=>{
     if(prof){
       S.plus=prof.plus_until&&Date.parse(prof.plus_until)>Date.now()?{until:Date.parse(prof.plus_until),server:1}:null;
       if(S.profile&&prof.name&&!S.profile.name)S.profile.name=prof.name;
+      if(S.profile&&!("avatar" in S.profile)&&prof.avatar_url)S.profile.avatar=prof.avatar_url;
+      if(S.profile&&!("bio" in S.profile)&&prof.bio)S.profile.bio=prof.bio;
     }
     await hydrate();api.status="synced";api.err=null;
   }catch(e){api.status="error";api.err=e.message;console.warn("NSAPI pull",e)}
@@ -4357,7 +4362,7 @@ async function hydrate(){
   const since=new Date(Date.now()-3*36e5).toISOString();
   const evs=await rest("events","select=*,rsvps(count)&starts_at=gte."+since+"&order=starts_at.asc&limit=300");
   const ids=[...new Set(evs.map(e=>e.host))];
-  const people=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,level"):[];
+  const people=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,level,avatar_url"):[];
   const P=Object.fromEntries(people.map(p=>[p.id,p]));
   const mine=await rest("rsvps","user_id=eq."+me+"&select=event_id");
   const myR=new Set(mine.map(r=>r.event_id));
@@ -4406,11 +4411,11 @@ async function pullPosts(){
   const fol=new Set((await rest("follows","follower=eq."+me+"&select=followee")).map(f=>f.followee));
   api.following=fol;
   const ids=[...new Set(ps.map(p=>p.user_id))];
-  const people=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,level"):[];
+  const people=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,level,avatar_url"):[];
   const P=Object.fromEntries(people.map(p=>[p.id,p]));
   for(let i=SEED.length-1;i>=0;i--)if(SEED[i].srv)SEED.splice(i,1);
   ps.forEach(p=>{if(!p.activity_id||!A(p.activity_id))return;
-    SEED.push({srv:1,id:p.id,uid:p.user_id,f:person(p.user_id,P[p.user_id]),a:p.activity_id,note:p.note||"",rate:p.rating||"",photo:p.photo_path?publicUrl(p.photo_path):null,ts:Date.parse(p.created_at),ago:agoTxt(p.created_at),fol:fol.has(p.user_id),props:cnt(p.post_props),com:cnt(p.comments),ppl:[]})});
+    SEED.push({srv:1,id:p.id,uid:p.user_id,f:person(p.user_id,P[p.user_id]),a:p.activity_id,note:p.note||"",rate:p.rating||"",photo:p.photo_path?publicUrl(p.photo_path):null,av:P[p.user_id]&&P[p.user_id].avatar_url?publicUrl(P[p.user_id].avatar_url):"",ts:Date.parse(p.created_at),ago:agoTxt(p.created_at),fol:fol.has(p.user_id),props:cnt(p.post_props),com:cnt(p.comments),ppl:[]})});
 }
 function agoTxt(iso){const m=Math.max(1,Math.round((Date.now()-Date.parse(iso))/6e4));return m<60?m+"m":m<1440?Math.round(m/60)+"h":m<2880?"Yesterday":Math.round(m/1440)+"d"}
 api.follow=async(userId)=>{await rest("follows","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{followee:userId}});(api.following=api.following||new Set()).add(userId);SEED.forEach(p=>{if(p.uid===userId)p.fol=true})};
@@ -4492,7 +4497,7 @@ let tmr=null,busy=false,again=false;
 async function pushState(now){
   if(!uid()||!S.profile)return;
   const p=S.profile;
-  await rest("profiles","id=eq."+uid(),{method:"PATCH",body:{name:(p.name||"").slice(0,60),city:p.city||null,level:Math.min(5,Math.max(1,p.level||1)),interests:p.interests||[],budgets:p.budgets||[0,1,2],max_drive_min:p.dist||45,mode:p.mode||"solo"},headers:{Prefer:"return=minimal"}});
+  await rest("profiles","id=eq."+uid(),{method:"PATCH",body:{name:(p.name||"").slice(0,60),city:p.city||null,level:Math.min(5,Math.max(1,p.level||1)),interests:p.interests||[],budgets:p.budgets||[0,1,2],max_drive_min:p.dist||45,mode:p.mode||"solo",...("bio" in p?{bio:String(p.bio||"").slice(0,160)||null}:{}),...("avatar" in p?{avatar_url:myAvPath()}:{})},headers:{Prefer:"return=minimal"}});
   await rest("user_state","on_conflict=user_id",{method:"POST",body:{user_id:uid(),data:stripState()},headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
   syncMeta.pushedAt=Date.now();keepMeta();
 }
@@ -5112,9 +5117,211 @@ api.bizSheet=bizSheet;
   return h.replace('<div class="settings">',cards+'<div class="settings">')}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-mybiz]");if(!t)return;e.preventDefault();e.stopImmediatePropagation();bizSheet(t.dataset.mybiz)},true);
 
+/* ---------- social profile: the You tab is a profile, everything else moves to Settings ----------
+   Photo: a square JPEG in the person's own folder of the public "photos" bucket (profiles.avatar_url).
+   Counts and follower lists come from profile_stats() / follow_list() (20261214000012_profiles_social.sql). */
+const AVRE=/^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,80}$/;
+function myAvPath(){const a=S.profile&&S.profile.avatar;return a&&AVRE.test(a)&&uid()&&a.startsWith(uid()+"/")?a:null}
+window.nsAvUrl=p=>AVRE.test(String(p||""))?publicUrl(p):"";
+let youPage="profile";
+api.myStats=null;api.myGrid=null;api.myGridAt=0;
+const GEAR=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+const avBox=(name,url,cls)=>`<div class="${cls}">${url?`<img src="${esc(url)}" alt="" data-i="${esc(initials(name||"?"))}" onerror="this.replaceWith(this.dataset.i||'')">`:esc(initials(name||"?"))}</div>`;
+async function pullMyProfile(force){
+  if(!uid())return;if(!force&&Date.now()-api.myGridAt<60000)return;api.myGridAt=Date.now();
+  const before=JSON.stringify([api.myStats,api.myGrid&&api.myGrid.length]);
+  try{api.myStats=await rpc("profile_stats",{p_uid:uid()})}catch(e){}
+  try{api.myGrid=await rest("posts","user_id=eq."+uid()+"&select=id,activity_id,note,photo_path,created_at&order=created_at.desc&limit=60")}catch(e){}
+  if(before!==JSON.stringify([api.myStats,api.myGrid&&api.myGrid.length])&&tab==="you"&&youPage==="profile"&&!document.querySelector(".sheet-bg,.ob,.welcome"))render();
+}
+{const _pp=api.pull;api.pull=async function(){await _pp.apply(this,arguments);pullMyProfile(true)}}
+/* my check-ins: this device first, then any that only the server has (posted from another phone) */
+function myGridItems(){
+  const out=[],seen=new Set();
+  (S.myPosts||[]).forEach(p=>{if(!p.a||p.lvup||p.ev)return;const a=A(p.a);if(!a)return;if(p.srvId)seen.add(p.srvId);
+    const srv=p.srvId&&(api.myGrid||[]).find(x=>x.id===p.srvId);
+    out.push({a,note:p.note||"",ts:p.ts,photo:p.photo||(srv&&srv.photo_path?publicUrl(srv.photo_path):""),srvId:p.srvId||null,post:p})});
+  (api.myGrid||[]).forEach(x=>{if(seen.has(x.id))return;const a=A(x.activity_id);if(!a)return;
+    out.push({a,note:x.note||"",ts:Date.parse(x.created_at),photo:x.photo_path?publicUrl(x.photo_path):"",srvId:x.id,post:null})});
+  return out.sort((a,b)=>(b.ts||0)-(a.ts||0));
+}
+const tileHTML=(it,i)=>{const c=catOf(it.a);return `<button class="yp-tile" data-ytile="${i}" style="background:${c.g}" aria-label="${esc(it.a.t)}">${it.photo?`<img src="${esc(it.photo)}" alt="" loading="lazy" onerror="this.remove()">`:`<span class="e">${c.e}</span>`}<span class="t">${esc(it.a.t)}</span></button>`};
+function profileHeader(o){
+  return `<div class="yp"><div class="yp-top">
+    ${o.me?`<button class="yp-av" data-yphoto aria-label="Change profile photo">${avBox(o.name,o.av,"avx")}<span class="yp-plus">+</span></button>`:`<div class="yp-av">${avBox(o.name,o.av,"avx")}</div>`}
+    <div class="yp-stats"><div><b>${o.posts}</b><span>Posts</span></div>${o.me?`<button data-yfl="followers"><b>${o.followers}</b><span>Followers</span></button><button data-yfl="following"><b>${o.following}</b><span>Following</span></button>`:`<div><b>${o.followers}</b><span>Followers</span></div><div><b>${o.following}</b><span>Following</span></div>`}</div></div>
+    <div class="yp-name">${esc(o.name)}${o.plus?' <span class="plusb">PLUS</span>':""}</div>
+    <div class="yp-meta">${o.city?esc(o.city)+" · ":""}${esc(o.levelName)}${o.followsYou?" · Follows you":""}</div>
+    ${o.bio?`<div class="yp-bio">${esc(o.bio)}</div>`:o.me?`<button class="yp-addbio" data-yedit>+ Add a bio</button>`:""}
+    ${o.chips&&o.chips.length?`<div class="yp-chips">${o.chips.map(c=>`<span>${esc(c)}</span>`).join("")}</div>`:""}
+    <div class="yp-btns">${o.buttons}</div></div>`;
+}
+function myProfileView(){
+  const st=streakInfo(),n=S.done.length,items=myGridItems(),ms=api.myStats;
+  let h=topbar(`<h1>${esc(myName())}</h1>`).replace('<div style="display:flex;gap:8px">',`<div style="display:flex;gap:8px"><button class="iconbtn" data-yset aria-label="Settings" title="Settings">${GEAR}</button>`);
+  h+=profileHeader({me:1,id:uid(),name:myName(),av:myAvUrl(),plus:isPlus(),city:city(),levelName:LEVELS[level()],bio:(S.profile.bio||"").trim(),
+    posts:ms?Math.max(ms.posts,items.length):items.length,followers:ms?ms.followers:"–",following:ms?ms.following:"–",
+    chips:[`${st.weeks}-week streak`,`${n} new thing${n===1?"":"s"}`],
+    buttons:`<button data-yedit>Edit profile</button><button data-invfriend>Share profile</button>`});
+  h+=`<div class="yp-tabs"><b>Posts</b></div>`;
+  h+=items.length?`<div class="yp-grid">${items.map(tileHTML).join("")}</div>`
+    :`<div class="yp-empty"><b>Your check-ins show up here</b><p>Try something new, then post it. Your friends will see it on your profile.</p><button class="post-it" data-goto="spin" style="max-width:260px;margin:12px auto 0">Find my next stop</button></div>`;
+  if(!uid())h+=`<div class="yp-empty" style="padding-top:8px"><p>Sign in to get a profile photo, followers and a profile friends can see.</p><button class="post-it ghost" data-nsin style="max-width:260px;margin:8px auto 0">Sign in</button></div>`;
+  return h;
+}
+/* Settings page = the old You page, minus its header */
+function settingsView(old){
+  const t=document.createElement("template");t.innerHTML=old;
+  const top=t.content.querySelector(".top");if(top)top.remove();
+  const pr=t.content.querySelector(".prof");if(pr){pr.querySelectorAll(":scope>.av,:scope>h2,:scope>small,:scope>.counts").forEach(x=>x.remove());pr.className="ysacct"}
+  const back=`<button class="iconbtn" data-yback aria-label="Back to profile" style="margin-right:6px">‹</button>`;
+  return topbar(`<div style="display:flex;align-items:center">${back}<h1>Settings</h1></div>`)+t.innerHTML;
+}
+{const _yp=youView;youView=function(){const old=_yp.apply(this,arguments);
+  if(youPage==="settings")return settingsView(old);
+  pullMyProfile(false);return myProfileView()}}
+{const _r=render;render=function(){if(tab!=="you")youPage="profile";return _r.apply(this,arguments)}}
+
+/* a single check-in, big */
+function tileSheet(it,mine){
+  const c=catOf(it.a),when=it.ts?new Date(it.ts).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"";
+  const bg=sheet(`<div class="ytile-big" style="background:${c.g}">${it.photo?`<img src="${esc(it.photo)}" alt="">`:`<span>${c.e}</span>`}</div>
+    <h3 style="margin-top:12px">${esc(it.a.t)}</h3><small>${esc(when)}</small>${it.note?`<p style="margin:10px 0 0;line-height:1.5">${esc(it.note)}</p>`:""}
+    ${it.srvId?`<button class="post-it ghost" data-ytcom>Comments</button>`:""}<button class="post-it ghost" data-ytopen>See this idea</button>`);
+  const cm=bg.querySelector("[data-ytcom]");if(cm)cm.onclick=()=>{bg.remove();api.commentsSheet(it.srvId,it.post||null)};
+  bg.querySelector("[data-ytopen]").onclick=()=>{bg.remove();current={a:it.a,match:1};tab="spin";render()};
+}
+/* photo: crop to a square, shrink, upload, then tell the server */
+async function squareJpeg(file,size){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+  const s=Math.min(img.naturalWidth,img.naturalHeight),cv=document.createElement("canvas");cv.width=cv.height=size;
+  cv.getContext("2d").drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,size,size);return cv.toDataURL("image/jpeg",.86)}finally{URL.revokeObjectURL(url)}}
+async function setAvatar(path){
+  const old=myAvPath();S.profile.avatar=path;save();
+  try{await pushState(true)}catch(e){S.profile.avatar=old;save();throw e}
+  if(old&&old!==path)req("/storage/v1/object/photos",{method:"DELETE",body:{prefixes:[old]}}).catch(()=>{});
+  render();
+}
+function pickAvatar(){
+  if(!uid()){api.passSheet("signin",()=>render());toast("Sign in first so your photo is saved to your profile.");return}
+  const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.style.display="none";document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
+    if(f.size>25e6){toast("That photo is too big. Try another one.");return}
+    toast("Uploading your photo…");
+    let path=null;
+    try{const d=await squareJpeg(f,512);path=await upload(d);await setAvatar(path);document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());toast("Profile photo updated.")}
+    catch(e){if(path&&path!==myAvPath())req("/storage/v1/object/photos",{method:"DELETE",body:{prefixes:[path]}}).catch(()=>{});   /* don't leave the new file behind */
+      toast("Couldn't update your photo: "+esc(e.message||String(e)))}};
+  inp.click();
+}
+function editProfileSheet(){
+  const p=S.profile;
+  const bg=sheet(`<h3>Edit profile</h3>
+    <div class="ype-av">${avBox(myName(),myAvUrl(),"avx")}<div><button class="post-it ghost" data-ypephoto style="margin:0">${myAvPath()?"Change photo":"Add a photo"}</button>${myAvPath()?`<button class="nsdel" data-ype-rm style="display:block;margin:6px 0 0">Remove photo</button>`:""}</div></div>
+    <label class="ype-l" for="ypeName">Name</label><input id="ypeName" class="pin" maxlength="60" value="${esc(p.name||"")}" autocomplete="name">
+    <label class="ype-l" for="ypeBio">Bio</label><textarea id="ypeBio" class="pin" maxlength="160" rows="3" placeholder="What are you trying next?">${esc(p.bio||"")}</textarea>
+    <small id="ypeCnt" style="display:block;text-align:right;color:var(--muted)"></small>
+    <button class="post-it" id="ypeSave">Save</button>`);
+  const bio=bg.querySelector("#ypeBio"),cnt=bg.querySelector("#ypeCnt");const upd=()=>{cnt.textContent=bio.value.length+"/160"};upd();bio.oninput=upd;
+  bg.querySelector("[data-ypephoto]").onclick=()=>pickAvatar();
+  const rm=bg.querySelector("[data-ype-rm]");if(rm)rm.onclick=async()=>{rm.disabled=true;try{await setAvatar(null);bg.remove();toast("Photo removed.")}catch(e){rm.disabled=false;toast(esc(e.message))}};
+  bg.querySelector("#ypeSave").onclick=()=>{const nm=bg.querySelector("#ypeName").value.trim().slice(0,60);if(!nm){toast("Add your name.");return}
+    p.name=nm;p.bio=bio.value.trim().slice(0,160);save();bg.remove();render();toast("Profile saved.")};
+}
+async function followListSheet(who,kind){
+  if(!uid()){api.passSheet("signin",()=>render());return}
+  const bg=sheet(`<h3>${kind==="followers"?"Followers":"Following"}</h3><div class="yfl" id="yfl"><div class="empty" style="padding:8px">Loading…</div></div>`);bg.classList.add("nsauth");
+  const box=bg.querySelector("#yfl");
+  try{const L=await rpc("follow_list",{p_uid:who,p_kind:kind});
+    box.innerHTML=L.length?L.map(u=>`<button class="yfl-row" data-yperson="${esc(u.id)}">${avBox(u.name,u.avatar_url?publicUrl(u.avatar_url):"","avx")}<div><b>${esc(u.name||"Member")}</b><small>${esc(u.city||"")}</small></div></button>`).join("")
+      :`<div class="empty" style="padding:8px">${kind==="followers"?"No followers yet.":"Not following anyone yet."}</div>`;
+    box.querySelectorAll("[data-yperson]").forEach(b=>b.onclick=()=>{bg.remove();if(b.dataset.yperson===uid()){tab="you";youPage="profile";render()}else api.profileSheet(b.dataset.yperson)});
+  }catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message)}</div>`}
+}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target;if(!t)return;
+  if(t.closest("[data-yset]")){e.preventDefault();youPage="settings";render();scrollTo(0,0);return}
+  if(t.closest("[data-yback]")){e.preventDefault();youPage="profile";render();scrollTo(0,0);return}
+  if(t.closest("[data-yphoto]")){e.preventDefault();if(myAvPath())editProfileSheet();else pickAvatar();return}
+  if(t.closest("[data-yedit]")){e.preventDefault();editProfileSheet();return}
+  const fl=t.closest("[data-yfl]");if(fl){e.preventDefault();followListSheet(uid(),fl.dataset.yfl);return}
+  const tl=t.closest("[data-ytile]");if(tl&&!tl.closest(".sheet")){e.preventDefault();const it=myGridItems()[+tl.dataset.ytile];if(it)tileSheet(it,1);return}
+});
+const ypst=document.createElement("style");ypst.textContent=`
+.yp{background:var(--surface);padding:16px 16px 14px}
+.yp-top{display:flex;align-items:center;gap:18px}
+.yp-av{position:relative;flex:none;width:88px;height:88px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer;color:inherit}
+.avx{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:var(--volt);background:var(--night);overflow:hidden;flex:none}
+.avx img,.av .avimg{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.av{overflow:hidden}
+.yp .avx{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--brand)}
+.yp-plus{position:absolute;right:-1px;bottom:-1px;width:27px;height:27px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;font-size:19px;line-height:23px;border:2px solid var(--surface);text-align:center}
+.yp-stats{flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.yp-stats>*{background:none;border:0;padding:4px 0;color:var(--ink);font:inherit;cursor:pointer}
+.yp-stats>div{cursor:default}
+.yp-stats b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.yp-stats span{font-size:12.5px;color:var(--muted)}
+.yp-name{font-size:17px;font-weight:800;margin-top:12px;color:var(--ink)}
+.yp-meta{font-size:13px;color:var(--muted);margin-top:2px}
+.yp-bio{font-size:14.5px;line-height:1.45;margin-top:8px;white-space:pre-wrap;color:var(--ink);overflow-wrap:anywhere}
+.yp-addbio{background:none;border:0;padding:0;margin-top:8px;color:var(--brand-text);font-weight:700;font-size:14px}
+.yp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.yp-chips span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--bg);color:var(--ink2)}
+.yp-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.yp-btns button{border:0;border-radius:10px;padding:10px;font-weight:700;font-size:14px;background:var(--bg);color:var(--ink);cursor:pointer}
+.yp-btns button.on{background:var(--brand);color:#fff}
+.yp-tabs{display:flex;border-top:1px solid var(--line);background:var(--surface)}
+.yp-tabs b{flex:1;text-align:center;padding:11px 0;font-size:13px;border-bottom:2px solid var(--ink);color:var(--ink)}
+.yp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--surface)}
+.yp-tile{position:relative;aspect-ratio:1/1;border:0;padding:0;overflow:hidden;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.yp-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.yp-tile .e{font-size:28px}
+.yp-tile .t{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 6px;font-size:11px;font-weight:700;text-align:left;line-height:1.2;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.yp-empty{padding:34px 24px;text-align:center;color:var(--muted);background:var(--surface)}
+.yp-empty b{color:var(--ink);font-size:16px}
+.yp-empty p{margin:6px 0 0;line-height:1.5}
+.ysacct{padding:4px 0 8px;text-align:left}
+.ytile-big{border-radius:12px;overflow:hidden;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:64px}
+.ytile-big img{width:100%;height:100%;object-fit:cover}
+.ype-av{display:flex;align-items:center;gap:14px;margin:12px 0 6px}
+.ype-av .avx{width:72px;height:72px;font-size:24px}
+.ype-l{display:block;font-weight:700;font-size:13px;margin:12px 0 6px;color:var(--ink)}
+textarea.pin{resize:vertical;font:inherit;line-height:1.45}
+.yfl{display:grid;gap:4px;margin-top:10px}
+.yfl-row{display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 2px;text-align:left;color:var(--ink);cursor:pointer;border-radius:10px}
+.yfl-row .avx{width:44px;height:44px;font-size:16px}
+.yfl-row small{display:block;color:var(--muted);font-size:12.5px}
+`;document.head.appendChild(ypst);
+
+/* other people's profiles: same layout, with Follow */
+api.profileSheet=async(userId)=>{
+  if(userId===uid()){document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());tab="you";youPage="profile";render();return}
+  const bg=sheet(`<div id="nsP"><div class="empty" style="padding:20px">Loading\u2026</div></div>`);bg.classList.add("nsauth");const box=bg.querySelector("#nsP");
+  try{const [pr]=await rest("public_profiles","id=eq."+userId+"&select=id,name,city,level,avatar_url,bio");
+    let stc=null;try{stc=await rpc("profile_stats",{p_uid:userId})}catch(e){}
+    const posts=await rest("posts","user_id=eq."+userId+"&select=id,activity_id,note,photo_path,created_at&order=created_at.desc&limit=60");
+    const nm=(pr&&pr.name)||"Member",lv=(pr&&pr.level)||1;
+    let fol=stc?!!stc.you_follow:!!(api.following&&api.following.has(userId));
+    const items=posts.map(x=>({a:A(x.activity_id),note:x.note||"",ts:Date.parse(x.created_at),photo:x.photo_path?publicUrl(x.photo_path):"",srvId:x.id,post:null})).filter(x=>x.a);
+    const draw=()=>{
+      box.innerHTML=profileHeader({id:userId,name:nm,av:pr&&pr.avatar_url?publicUrl(pr.avatar_url):"",city:pr&&pr.city,levelName:LEVELS[lv]||("Level "+lv),bio:pr&&pr.bio,
+        posts:stc?stc.posts:items.length,followers:stc?stc.followers:"\u2013",following:stc?stc.following:"\u2013",followsYou:!!(stc&&stc.follows_you),
+        buttons:`<button class="${fol?"":"on"}" data-pfollow style="grid-column:1/-1">${fol?"Following \u2713":stc&&stc.follows_you?"Follow back":"Follow"}</button>`})
+        +`<div class="yp-tabs"><b>Posts</b></div>`
+        +(items.length?`<div class="yp-grid">${items.map(tileHTML).join("")}</div>`:`<div class="yp-empty"><p>No check-ins you can see yet.</p></div>`)
+        +`<div style="display:flex;gap:16px;justify-content:center;margin-top:14px"><a href="#" data-preport style="color:var(--muted);font-size:13px">Report</a><a href="#" data-pblock style="color:var(--muted);font-size:13px">Block</a></div>`;
+      box.querySelectorAll("[data-ytile]").forEach(b=>b.onclick=()=>{const it=items[+b.dataset.ytile];if(it)tileSheet(it,0)});
+      box.querySelector("[data-pfollow]").onclick=async e=>{const b=e.currentTarget;b.disabled=true;
+        try{if(!fol){await api.follow(userId);fol=true;if(stc)stc.followers++}else{await api.unfollow(userId);fol=false;if(stc)stc.followers=Math.max(0,stc.followers-1)}draw();render()}catch(err){b.disabled=false;toast(esc(err.message))}};
+      box.querySelector("[data-preport]").onclick=e=>{e.preventDefault();api.reportSheet("user",userId,nm)};
+      box.querySelector("[data-pblock]").onclick=async e=>{e.preventDefault();try{await rest("blocks","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{blocked:userId}});for(let i=SEED.length-1;i>=0;i--)if(SEED[i].uid===userId)SEED.splice(i,1);bg.remove();render();toast("Blocked. You won't see their posts or events.")}catch(err){toast(esc(err.message))}};
+    };
+    draw();
+  }catch(e){box.innerHTML=`<div class="empty" style="padding:20px">${esc(e.message)}</div>`}
+};
+
 /* boot */
 if(uid())api.pull();else pullDeals();
 })();
+
 
 </script>
 </body>
