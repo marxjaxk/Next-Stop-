@@ -533,6 +533,60 @@ select public.t_fails('select count(*) from public.ns_ideas', 'the idea list is 
 reset role; select set_config('request.jwt.claims','',false);
 delete from auth.users where id in ('00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000072');
 
+-- 8j. social profiles: bio, photo, follower counts and lists
+reset role; select set_config('request.jwt.claims','',false);
+insert into auth.users(id,email,raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000081','p1@x.com','{"name":"Pia"}'),('00000000-0000-0000-0000-000000000082','p2@x.com','{"name":"Quin"}'),('00000000-0000-0000-0000-000000000083','p3@x.com','{"name":"Rae"}');
+insert into public.follows(follower,followee) values ('00000000-0000-0000-0000-000000000082','00000000-0000-0000-0000-000000000081'),('00000000-0000-0000-0000-000000000083','00000000-0000-0000-0000-000000000081'),('00000000-0000-0000-0000-000000000081','00000000-0000-0000-0000-000000000082');
+insert into public.posts(user_id,activity_id,note,visibility) values ('00000000-0000-0000-0000-000000000081',null,'public one','public'),('00000000-0000-0000-0000-000000000081',null,'friends one','friends'),('00000000-0000-0000-0000-000000000081',null,'just me','me');
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000081"}',false);
+update public.profiles set bio='Trying one new thing a week.' where id='00000000-0000-0000-0000-000000000081';
+select public.t_ok((select bio from public.profiles where id='00000000-0000-0000-0000-000000000081')='Trying one new thing a week.', 'I can write my bio');
+select public.t_fails($$update public.profiles set bio=repeat('x',161) where id='00000000-0000-0000-0000-000000000081'$$, 'a bio is 160 characters at most');
+update public.profiles set avatar_url='00000000-0000-0000-0000-000000000081/me.jpg' where id='00000000-0000-0000-0000-000000000081';
+select public.t_ok((select avatar_url from public.profiles where id='00000000-0000-0000-0000-000000000081')='00000000-0000-0000-0000-000000000081/me.jpg', 'I can set my photo from my own folder');
+select public.t_fails($$update public.profiles set avatar_url='00000000-0000-0000-0000-000000000082/them.jpg' where id='00000000-0000-0000-0000-000000000081'$$, 'my photo cannot point at someone else''s file');
+select public.t_fails($$update public.profiles set avatar_url='https://evil.example/x.jpg' where id='00000000-0000-0000-0000-000000000081'$$, 'my photo cannot be an outside link');
+select public.t_ok((select (public.profile_stats('00000000-0000-0000-0000-000000000081')->>'posts')::int)=3, 'I see all my own posts counted');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000083"}',false);
+select public.t_ok((select bio from public.public_profiles where id='00000000-0000-0000-0000-000000000081')='Trying one new thing a week.', 'others see my bio');
+select public.t_ok((select (public.profile_stats('00000000-0000-0000-0000-000000000081')->>'followers')::int)=2, 'follower count');
+select public.t_ok((select (public.profile_stats('00000000-0000-0000-0000-000000000081')->>'following')::int)=1, 'following count');
+select public.t_ok((select (public.profile_stats('00000000-0000-0000-0000-000000000081')->>'you_follow')::boolean), 'it knows I follow them');
+select public.t_ok((select (public.profile_stats('00000000-0000-0000-0000-000000000081')->>'posts')::int)=1, 'others only count posts they can see');
+select public.t_ok((select count(*) from public.follow_list('00000000-0000-0000-0000-000000000081','followers'))=0, 'other people''s lists stay private');
+select public.t_fails($$update public.public_profiles set city='Owned' where id='00000000-0000-0000-0000-000000000082'$$, 'nobody can edit a profile through the public card');
+select public.t_fails($$delete from public.public_profiles where id='00000000-0000-0000-0000-000000000082'$$, 'nobody can delete a profile through the public card');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000081"}',false);
+select public.t_ok((select count(*) from public.follow_list('00000000-0000-0000-0000-000000000081','followers'))=2, 'my follower list');
+select public.t_ok((select count(*) from public.follow_list('00000000-0000-0000-0000-000000000081','following'))=1, 'my following list');
+select public.t_ok((select count(*) from public.follow_list('00000000-0000-0000-0000-000000000081','bogus'))=0, 'only followers or following');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000083"}',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000081"}',false);
+insert into public.blocks(blocked) values ('00000000-0000-0000-0000-000000000083');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000083"}',false);
+select public.t_ok((select (public.profile_stats('00000000-0000-0000-0000-000000000081')->>'followers')::int)=0, 'someone who blocked me shows nothing');
+select public.t_ok((select count(*) from public.follow_list('00000000-0000-0000-0000-000000000081','followers'))=0, 'and no lists');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000081"}',false);
+select public.t_ok((select count(*) from public.follow_list('00000000-0000-0000-0000-000000000081','followers'))=1, 'people I blocked drop out of my list');
+reset role; select set_config('request.jwt.claims','',false);
+select set_config('ns.mod','1',false);
+update public.profiles set banned_until=now()+interval '1 day' where id='00000000-0000-0000-0000-000000000082';
+select set_config('ns.mod','',false);
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000081"}',false);
+select public.t_ok((select (public.profile_stats('00000000-0000-0000-0000-000000000081')->>'followers')::int)=1, 'suspended accounts are not counted');
+reset role; select set_config('request.jwt.claims','',false);
+select set_config('ns.mod','1',false);
+update public.profiles set banned_until=now()+interval '1 day' where id='00000000-0000-0000-0000-000000000081';
+select set_config('ns.mod','',false);
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000081"}',false);
+select public.t_fails($$update public.profiles set bio='BUY FOLLOWERS' where id='00000000-0000-0000-0000-000000000081'$$, 'a suspended account cannot change its bio');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_fails($$select public.profile_stats('00000000-0000-0000-0000-000000000081')$$, 'logged-out visitors cannot read counts');
+select public.t_fails($$update public.public_profiles set name='HACKED' where id='00000000-0000-0000-0000-000000000081'$$, 'logged-out visitors cannot edit the public card');
+reset role; select set_config('request.jwt.claims','',false);
+delete from auth.users where id in ('00000000-0000-0000-0000-000000000081','00000000-0000-0000-0000-000000000082','00000000-0000-0000-0000-000000000083');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
