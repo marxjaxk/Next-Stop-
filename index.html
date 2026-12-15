@@ -3737,7 +3737,7 @@ function evVisible(e){
 }
 function visLabel(e){
   const g=e.group&&G(e.group);
-  const v=e.vis==="private"?"Private · invite only":e.vis==="group"?"Group members only":e.open==="friends"?"Friends only":"Open to anyone";
+  const v=e.vis==="private"?(e.plan?"Plan with friends":"Private · invite only"):e.vis==="group"?"Group members only":e.open==="friends"?"Friends only":"Open to anyone";
   return g?`${v} · ${esc(g.n)}`:v;
 }
 function statusPill(e){
@@ -4377,7 +4377,7 @@ async function hydrate(){
   evs.forEach(e=>{
     const ev={id:e.id,srv:1,host:person(e.host,P[e.host]),t:e.title,d:e.descr||"",when:loc(e.starts_at),place:e.place||"",c:Math.min(3,Math.max(0,e.cost|0)),cat:e.cat||"social",
       open:e.visibility==="friends"?"friends":"anyone",vis:(e.visibility==="anyone"||e.visibility==="friends")?"public":e.visibility,group:e.group_id||undefined,
-      status:e.status,going:(e.rsvps&&e.rsvps[0]&&e.rsvps[0].count)||0,price:e.price_text||"",photo:e.photo_path?publicUrl(e.photo_path):undefined};
+      status:e.status,going:(e.rsvps&&e.rsvps[0]&&e.rsvps[0].count)||0,price:e.price_text||"",photo:e.photo_path?publicUrl(e.photo_path):undefined,plan:!!e.is_plan};
     api.srvEvents.add(e.id);
     if(e.status==="pending"&&e.group_id&&e.host!==me){(S.grp.queue[e.group_id]=S.grp.queue[e.group_id]||[]).push(ev)}
     else SEED_EVENTS.push(ev);
@@ -5317,6 +5317,147 @@ api.profileSheet=async(userId)=>{
     draw();
   }catch(e){box.innerHTML=`<div class="empty" style="padding:20px">${esc(e.message)}</div>`}
 };
+
+/* ---------- "Who's in?" plans with friends + chat for events ----------
+   make_plan() / plan_invite() / event_messages: see 20261215000013_plans_chat.sql */
+async function myFriends(){   /* friends = people who follow each other */
+  const [a,b]=await Promise.all([rpc("follow_list",{p_uid:uid(),p_kind:"following"}),rpc("follow_list",{p_uid:uid(),p_kind:"followers"})]);
+  const back=new Set((b||[]).map(x=>x.id));return (a||[]).filter(x=>back.has(x.id));
+}
+function nextSat2pm(){const d=new Date();let add=(6-d.getDay()+7)%7;if(add===0&&d.getHours()>=12)add=7;d.setDate(d.getDate()+add);d.setHours(14,0,0,0);return d}
+function friendPicker(box,list,picked,onChange){
+  box.innerHTML=list.length?list.map(u=>`<button type="button" class="fp-row ${picked.has(u.id)?"on":""}" data-fp="${esc(u.id)}">${avBox(u.name,u.avatar_url?publicUrl(u.avatar_url):"","avx")}<div class="fp-txt"><b>${esc(u.name||"Member")}</b><small>${esc(u.city||"")}</small></div><span class="fp-chk">${picked.has(u.id)?"\u2713":""}</span></button>`).join("")
+    :`<div class="empty" style="padding:8px 2px;text-align:left">No friends here yet. Friends are people who follow each other. You can still send a link to anyone.</div>`;
+  box.querySelectorAll("[data-fp]").forEach(b=>b.onclick=()=>{const id=b.dataset.fp;picked.has(id)?picked.delete(id):picked.add(id);b.classList.toggle("on");b.querySelector(".fp-chk").textContent=picked.has(id)?"\u2713":"";onChange&&onChange()});
+}
+function planSheet(a){
+  if(!uid()){api.passSheet("signin",()=>render());toast("Sign in first so your friends know who's inviting them.");return}
+  const d=nextSat2pm(),hh=String(d.getHours()).padStart(2,"0")+":00";
+  const bg=sheet(`<h3>Who's in?</h3><small>Pick a time and invite friends. They get a notification and tap "I'm in."</small>
+    <form class="form" id="planForm" style="margin:12px 0 0;padding:0">
+      <input name="t" maxlength="90" required value="${esc(a?a.t:"")}" placeholder="What are we doing?">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input name="date" type="date" value="${ymd(d)}" required><input name="time" type="time" value="${hh}" required></div>
+      <input name="place" maxlength="200" value="${esc(a&&a.p?a.p.replace(/ Springfield MO$/,""):"")}" placeholder="Where? (optional)">
+      <input name="note" maxlength="300" placeholder="Add a note (optional)">
+    </form>
+    <b style="display:block;margin:14px 0 6px;font-size:14px">Invite friends</b><div class="fp" id="planFr"><div class="empty" style="padding:8px 2px;text-align:left">Loading your friends\u2026</div></div>
+    <button class="post-it" id="planGo">Send invites</button><button class="post-it ghost" id="planLink">Make the plan and send a link</button>`);
+  const picked=new Set(),go=bg.querySelector("#planGo");
+  const upd=()=>{go.textContent=picked.size?`Invite ${picked.size} friend${picked.size===1?"":"s"}`:"Pick friends to invite";go.disabled=!picked.size;go.style.opacity=picked.size?1:.5};upd();
+  myFriends().then(L=>friendPicker(bg.querySelector("#planFr"),L,picked,upd)).catch(e=>{bg.querySelector("#planFr").innerHTML=`<div class="empty" style="padding:8px 2px">${esc(e.message)}</div>`});
+  const make=async(link)=>{
+    const f=bg.querySelector("#planForm"),t=f.t.value.trim();if(t.length<3){toast("Give the plan a name.");return}
+    const when=new Date(f.date.value+"T"+(f.time.value||"14:00"));if(isNaN(when)){toast("Pick a day and time.");return}
+    const btns=bg.querySelectorAll("#planGo,#planLink");btns.forEach(b=>b.disabled=true);
+    try{
+      const eid=await rpc("make_plan",{p_title:t,p_starts_at:when.toISOString(),p_place:f.place.value.trim()||null,p_note:f.note.value.trim()||null,
+        p_activity:a&&typeof a.id==="number"?a.id:null,p_cat:a&&a.cat&&/^[a-z]{2,20}$/.test(a.cat)?a.cat:"social",p_friends:[...picked]});
+      S.rsvp[eid]=true;save();bg.remove();
+      await api.pull();
+      if(link)await api.invite("event",eid,{t,when:evWhenTxt(when.toISOString()),place:f.place.value.trim()});
+      else{toast(picked.size?`Invites sent. We'll tell you who's in.`:"Plan made.");const e=EV(eid);if(e)evSheet(e)}
+    }catch(err){btns.forEach(b=>b.disabled=false);upd();toast(esc(err.message))}
+  };
+  go.onclick=()=>make(false);bg.querySelector("#planLink").onclick=()=>make(true);
+}
+inviteSheet=function(a){planSheet(a)};   /* the old "Anyone in?" button now makes a real plan */
+{const _rcp=resultCard;resultCard=function(r){const h=_rcp.apply(this,arguments);if(!r||!r.a)return h;
+  return h.replace('<div class="racts">',`<button class="planbtn" data-planact>\u{1F465} Invite friends to do this</button><div class="racts">`)}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-planact]");if(!b)return;e.preventDefault();if(current&&current.a)planSheet(current.a)});
+
+/* who's in, chat, and answers on an event */
+async function namesFor(ids){ids=[...new Set(ids)].filter(Boolean);if(!ids.length)return {};
+  const L=await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,avatar_url");return Object.fromEntries(L.map(p=>[p.id,p]))}
+{const _es3=evSheet;evSheet=function(e){_es3.apply(this,arguments);
+  if(!e||!api.srvEvents.has(e.id)||!uid())return;
+  const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg)return;
+  const mine=e.host==="me",inChat=mine||S.rsvp[e.id]||e.plan;
+  const box=document.createElement("div");box.className="evsoc";
+  box.innerHTML=`<div class="evwho" id="evWho"></div>${inChat?`<button class="post-it ghost" data-evchat>\u{1F4AC} Chat with the group</button>`:""}${mine&&e.plan?`<button class="post-it ghost" data-evmore>Invite more friends</button>`:""}${e.plan&&!mine?`<button class="post-it ghost" data-evout>Can't make it</button>`:""}`;
+  const anchor=bg.querySelector("#evGo,#evDel");anchor?anchor.before(box):bg.querySelector(".sheet").appendChild(box);
+  const go=bg.querySelector("#evGo");if(go&&e.plan&&!S.rsvp[e.id])go.textContent="I'm in";
+  const ch=box.querySelector("[data-evchat]");if(ch)ch.onclick=()=>{bg.remove();chatSheet(e.id,e.t)};
+  const mo=box.querySelector("[data-evmore]");if(mo)mo.onclick=()=>{bg.remove();moreFriendsSheet(e)};
+  const out=box.querySelector("[data-evout]");if(out)out.onclick=async()=>{out.disabled=true;
+    try{if(S.rsvp[e.id])toggleRsvp(e.id);await rest("event_messages","",{method:"POST",headers:{Prefer:"return=minimal"},body:{event_id:e.id,body:"Can't make it this time."}});
+      bg.remove();render();toast("Got it. We let the group know.")}catch(err){out.disabled=false;toast(esc(err.message))}};
+  (async()=>{try{
+    const rs=await rest("rsvps","event_id=eq."+e.id+"&select=user_id&limit=60");
+    const inv=mine&&e.plan?await rest("event_invites","event_id=eq."+e.id+"&select=user_id&limit=60"):[];
+    const going=new Set(rs.map(r=>r.user_id)),waiting=inv.map(i=>i.user_id).filter(u=>!going.has(u));
+    const P=await namesFor([...going,...waiting]),w=bg.querySelector("#evWho");if(!w)return;
+    const nm=id=>id===uid()?"You":((P[id]||{}).name||"Someone").split(" ")[0];
+    const faces=[...going].slice(0,6).map(id=>`<button class="evface" data-yperson2="${esc(id)}" title="${esc(nm(id))}">${avBox(id===uid()?myName():((P[id]||{}).name||"?"),id===uid()?myAvUrl():(P[id]&&P[id].avatar_url?publicUrl(P[id].avatar_url):""),"avx")}</button>`).join("");
+    const names=[...going].map(nm);
+    w.innerHTML=going.size?`<div class="evfaces">${faces}</div><small><b>${esc(names.slice(0,3).join(", "))}${names.length>3?` and ${names.length-3} more`:""}</b> ${going.size===1?"is":"are"} in${waiting.length?` \u00b7 waiting on ${esc(waiting.map(nm).slice(0,3).join(", "))}${waiting.length>3?` +${waiting.length-3}`:""}`:""}</small>`:"";
+    w.querySelectorAll("[data-yperson2]").forEach(b=>b.onclick=()=>{const id=b.dataset.yperson2;if(id===uid())return;bg.remove();api.profileSheet(id)});
+  }catch(err){}})();
+}}
+async function moreFriendsSheet(e){
+  const bg=sheet(`<h3>Invite more friends</h3><small>${esc(e.t)}</small><div class="fp" id="mfFr" style="margin-top:12px"><div class="empty" style="padding:8px 2px">Loading\u2026</div></div><button class="post-it" id="mfGo">Invite</button>`);
+  const picked=new Set(),go=bg.querySelector("#mfGo");const upd=()=>{go.disabled=!picked.size;go.style.opacity=picked.size?1:.5};upd();
+  try{const [L,inv]=await Promise.all([myFriends(),rest("event_invites","event_id=eq."+e.id+"&select=user_id")]);const had=new Set(inv.map(i=>i.user_id));
+    friendPicker(bg.querySelector("#mfFr"),L.filter(u=>!had.has(u.id)),picked,upd)}catch(err){bg.querySelector("#mfFr").innerHTML=`<div class="empty">${esc(err.message)}</div>`}
+  go.onclick=async()=>{go.disabled=true;try{const n=await rpc("plan_invite",{p_event:e.id,p_friends:[...picked]});bg.remove();toast(n?`Invited ${n} more.`:"They were already invited.")}catch(err){go.disabled=false;toast(esc(err.message))}};
+}
+async function chatSheet(eventId,title){
+  if(!uid()){api.passSheet("signin",()=>render());return}
+  const ev=EV(eventId);title=title||(ev&&ev.t)||"Chat";
+  const bg=sheet(`<h3>${esc(title)}</h3><small>Only people in this ${ev&&ev.plan?"plan":"event"} can see this chat.</small>
+    <div class="chatbox" id="chatBox"><div class="empty" style="padding:12px">Loading\u2026</div></div>
+    <div class="chatin"><textarea id="chatIn" maxlength="500" rows="1" placeholder="Message"></textarea><button id="chatSend" aria-label="Send">Send</button></div>`);
+  bg.classList.add("nsauth","chatsheet");
+  const box=bg.querySelector("#chatBox"),inp=bg.querySelector("#chatIn"),send=bg.querySelector("#chatSend");
+  let last=-1,names={},hostId=null;
+  const fmt=iso=>{const d=new Date(iso),t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{month:"short",day:"numeric"})+", "+t};
+  const load=async(force)=>{
+    if(!document.body.contains(bg))return false;
+    let L;try{L=await rest("event_messages","event_id=eq."+eventId+"&select=id,user_id,body,created_at&order=id.desc&limit=200")}catch(err){box.innerHTML=`<div class="empty" style="padding:12px">${esc(err.message)}</div>`;return true}
+    L.reverse();const sig=L.length+":"+(L.length?L[L.length-1].id:0)+":"+(L.length?L[0].id:0);if(!force&&sig===last)return true;last=sig;
+    if(hostId===null){try{const [x]=await rest("events","id=eq."+eventId+"&select=host");hostId=x?x.host:""}catch(err){hostId=""}}
+    const need=L.map(m=>m.user_id).filter(u=>!names[u]);if(need.length)try{Object.assign(names,await namesFor(need))}catch(err){}
+    const me=uid(),canDel=m=>m.user_id===me||hostId===me;
+    box.innerHTML=L.length?L.map(m=>{const mine=m.user_id===me,p=names[m.user_id]||{},n=p.name||"Someone";
+      return `<div class="cm ${mine?"me":""}">${mine?"":`<button class="cm-av" data-cmp="${esc(m.user_id)}">${avBox(n,p.avatar_url?publicUrl(p.avatar_url):"","avx")}</button>`}<div class="cm-b">${mine?"":`<b>${esc(n.split(" ")[0])}</b>`}<p>${esc(m.body)}</p><small>${esc(fmt(m.created_at))}${canDel(m)?` \u00b7 <a href="#" data-cmdel="${m.id}">Delete</a>`:""}</small></div></div>`}).join("")
+      :`<div class="empty" style="padding:16px">No messages yet. Say hi and figure out the details.</div>`;
+    box.scrollTop=box.scrollHeight;
+    box.querySelectorAll("[data-cmp]").forEach(b=>b.onclick=()=>{bg.remove();api.profileSheet(b.dataset.cmp)});
+    box.querySelectorAll("[data-cmdel]").forEach(a=>a.onclick=async ev=>{ev.preventDefault();try{await rest("event_messages","id=eq."+a.dataset.cmdel,{method:"DELETE"});load(true)}catch(err){toast(esc(err.message))}});
+    return true;
+  };
+  const tick=async()=>{if(await load(false))setTimeout(tick,4000)};load(true).then(()=>setTimeout(tick,4000));
+  const doSend=async()=>{const t=inp.value.trim();if(!t)return;send.disabled=true;
+    try{await rest("event_messages","",{method:"POST",headers:{Prefer:"return=minimal"},body:{event_id:eventId,body:t.slice(0,500)}});inp.value="";inp.style.height="";await load(true)}
+    catch(err){toast(esc(err.message))}send.disabled=false;inp.focus()};
+  send.onclick=doSend;inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();doSend()}});
+  inp.addEventListener("input",()=>{inp.style.height="auto";inp.style.height=Math.min(120,inp.scrollHeight)+"px"});
+}
+{const _otc=openTarget;openTarget=async function(o){const i=o.indexOf(":"),k=o.slice(0,i),id=o.slice(i+1);
+  if(k==="chat"&&/^[0-9a-f-]{36}$/.test(id)){if(!uid()||!S.profile||document.querySelector(".ob,.welcome")){pendingOpen=o;return}
+    document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());chatSheet(id);return}
+  return _otc.apply(this,arguments)}}
+const plst=document.createElement("style");plst.textContent=`
+.fp{display:grid;gap:2px;max-height:260px;overflow-y:auto}
+.fp-row{display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 4px;text-align:left;color:var(--ink);border-radius:10px;cursor:pointer}
+.fp-row .avx,.evface .avx,.cm-av .avx{width:40px;height:40px;font-size:15px}
+.fp-row .fp-txt{flex:1;min-width:0}.fp-row .avx{flex:none}.fp-row small{display:block;color:var(--muted);font-size:12.5px}
+.fp-chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex:none}
+.fp-row.on{background:var(--brand-soft)}.fp-row.on .fp-chk{background:var(--brand);border-color:var(--brand)}
+.planbtn{display:block;width:100%;margin:14px 0 0;border:0;border-radius:10px;padding:13px;font-weight:800;font-size:15px;background:var(--brand-soft);color:var(--brand-text);cursor:pointer}
+.evsoc{margin-top:12px}.evwho small{display:block;color:var(--ink2);font-size:13.5px;margin-top:6px}
+.evfaces{display:flex}.evface{border:0;padding:0;background:none;margin-right:-8px;border-radius:50%;box-shadow:0 0 0 2px var(--surface);cursor:pointer}
+.chatsheet .sheet{display:flex;flex-direction:column}
+.chatbox{flex:1;min-height:240px;max-height:52vh;overflow-y:auto;margin:12px 0;padding:4px 0;display:flex;flex-direction:column;gap:10px}
+.cm{display:flex;gap:8px;align-items:flex-end;max-width:86%}.cm.me{align-self:flex-end;flex-direction:row-reverse}
+.cm-av{border:0;padding:0;background:none;cursor:pointer;flex:none}.cm-av .avx{width:30px;height:30px;font-size:12px}
+.cm-b{background:var(--bg);border-radius:16px 16px 16px 4px;padding:8px 12px}.cm.me .cm-b{background:var(--brand);color:#fff;border-radius:16px 16px 4px 16px}
+.cm-b b{display:block;font-size:12px;color:var(--ink2)}.cm-b p{margin:2px 0 0;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm-b small{display:block;font-size:11px;opacity:.7;margin-top:3px}.cm-b small a{color:inherit}
+.chatin{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:10px}
+.chatin textarea{flex:1;resize:none;height:42px;min-height:42px;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font:inherit;font-size:15px;background:var(--surface);color:var(--ink);max-height:120px}
+.chatin button{border:0;background:var(--brand);color:#fff;font-weight:700;border-radius:18px;padding:10px 16px;cursor:pointer}
+.chatin button:disabled{opacity:.5}
+`;document.head.appendChild(plst);
 
 /* boot */
 if(uid())api.pull();else pullDeals();
