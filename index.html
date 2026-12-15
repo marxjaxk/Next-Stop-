@@ -788,6 +788,7 @@ img{image-rendering:auto}
 @media (min-width:430px){.app,.tabbar .in,.sheet,.mapwrap,.app:has(.mapwrap) .top{max-width:480px}}
 @media (min-width:700px){.app,.tabbar .in,.sheet,.mapwrap,.app:has(.mapwrap) .top{max-width:560px}}
 .pltags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pltags span{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--bg);color:var(--ink2)}
+.pdet{margin-top:12px}.pdet .okc{color:var(--good)}.pdet .noc{color:var(--brand-text)}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -3232,6 +3233,8 @@ function parsePlan(raw){let q=" "+String(raw||"").toLowerCase().replace(/[’']/
   else if(has(/\b(kids?|family|son|daughter|children|toddlers?|baby|babies|teens?|teenager|little ones|grandkids?|nephews?|nieces?|stepkids?|\d+ year old)\b/))o.who="k";
   else if(has(/\b(friends?|crew|buddies|buddy|the guys|the girls|group|squad|coworkers?|co workers|team|homies|roommates?|bros|gang|people from work|mom|dad|parents|mother|father|grandma|grandpa|sister|brother|sisters|brothers|cousins?)\b/)||has(/\b(\d+|three|four|five|six|seven|eight|ten) (?:of us|people|friends)\b/))o.who="f";
   else if(has(/\b(alone|solo|myself|just me|by myself|me time|on my own|single)\b/))o.who="s";
+  {const nm={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,ten:10},g=q.match(/\b(\d{1,2}|two|three|four|five|six|seven|eight|ten) (of us|people|friends|kids)\b/);
+   if(g){let n=nm[g[1]]||+g[1];if(/\b(me and|me \+|plus me)\b/.test(q)&&g[2]!=="of us"&&g[2]!=="people")n++;if(n>=1&&n<=30)o.size=n}}
   if(o.who)o.tags.push(o.who==="f"&&/\b(mom|dad|parents|mother|father|grandma|grandpa|sister|brother|sisters|brothers|cousins?)\b/.test(q)?"With family":{s:"Solo",d:"Date",f:"With friends",k:"Kids"}[o.who]);
   /* inside or outside */
   if(has(/\b(inside|indoors?|rain(?:ing|y)?|cold|freezing|snow(?:ing|y)?|too hot|storm(?:ing|y)?|windy|air conditioning)\b/)||neg("outside|outdoors?|outdoor|hike|hiking|nature"))o.o=0;
@@ -3281,6 +3284,59 @@ function parsePlan(raw){let q=" "+String(raw||"").toLowerCase().replace(/[’']/
   /* a time that already passed today, with no day said: tomorrow */
   if(isToday&&!o.now){const t=new Date(o.day);t.setHours(o.hour,o.min,0,0);if(t<now){if(daySaid&&has(/\b(today|tonight|this)\b/))o.hour=Math.min(22,now.getHours()+1),o.min=0;else o.day=new Date(Date.now()+864e5)}}
   return o}
+/* ---------- plan details: cost for your group, open then?, where, weather, tips, tonight's posts, deals ---------- */
+function hoursOpenAt(h,when){try{
+  const D={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6},dow=when.getDay(),mins=when.getHours()*60+when.getMinutes();
+  const tm=(hh,mm,ap)=>{hh=+hh;mm=+(mm||0);ap=String(ap||"").toUpperCase();if(ap==="PM"&&hh<12)hh+=12;if(ap==="AM"&&hh===12)hh=0;return hh*60+mm};
+  const segs=[];
+  for(const seg of String(h).split(/[·;]/)){
+    const x=seg.replace(/\bnoon\b/ig,"12 PM").replace(/\bmidnight\b/ig,"12 AM");
+    const r=x.match(/(?:^|[\s:(])(?:(daily|every day|weekends|weekdays|sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?(?:\s*(?:[–-]|&|and|to)\s*(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?)?:?\s+)?(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*[–-]\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)\b/i);
+    if(!r)continue;
+    const a=(r[1]||"").toLowerCase(),b=(r[2]||"").toLowerCase(),amp=/&|and/i.test(x.slice(0,x.search(/\d/)));let days=null;
+    if(a==="daily"||a==="every day")days=[0,1,2,3,4,5,6];else if(a==="weekends")days=[0,6];else if(a==="weekdays")days=[1,2,3,4,5];
+    else if(a){const p=D[a.slice(0,3)],q2=b?D[b.slice(0,3)]:p;if(amp&&b)days=[p,q2];else{days=[];for(let i=p,n=0;n<7;i=(i+1)%7,n++){days.push(i);if(i===q2)break}}}
+    const o1=tm(r[3],r[4],r[5]||(+r[3]>+r[6]&&String(r[8]).toUpperCase()==="PM"?"AM":r[8]));let o2=tm(r[6],r[7],r[8]);if(o2<=o1)o2+=1440;
+    segs.push({days,o1,o2})}
+  if(!segs.length)return null;
+  const named=segs.some(x=>x.days),use=named?segs.filter(x=>x.days):segs.map(x=>({...x,days:[0,1,2,3,4,5,6]}));
+  for(const x of use){if(x.days.includes(dow)&&mins>=x.o1&&mins<x.o2)return true;if(x.days.includes((dow+6)%7)&&mins+1440>=x.o1&&mins+1440<x.o2)return true}
+  if(named&&segs.some(x=>!x.days))return null;
+  return use.some(x=>x.days.includes(dow))?false:null}catch(e){return null}}
+function tonightLine(t,withName){return [withName?`<b>${esc(t.biz_name)}</b>`:"",t.performer?`🎤 ${esc(t.performer)}`:"",t.special?esc(t.special):"",t.start_time?`🕗 ${esc(t.start_time)}`:"",t.cover?esc(t.cover):""].filter(Boolean).join(" · ")}
+function planDetails(a,when,o){
+  const f=a.info||{},rows=[],row=(ic,html)=>rows.push(`<div class="ki"><span>${ic}</span><div>${html}</div></div>`);
+  const ppl=o.size||({s:1,d:2}[o.who]||0);
+  const tier={"$":"Usually under $15 a person","$$":"Usually $15–30 a person","$$$":"Usually $30–60 a person","$$$$":"Usually $60+ a person"}[String(f.price||"").trim()];
+  let cost=tier?esc(tier):f.price?esc(f.price):esc(BUDGET_L[a.c]||"");
+  const per=tier&&ppl>1?{"$":[10,15],"$$":[15,30],"$$$":[30,60]}[String(f.price).trim()]:null;
+  if(per)cost+=` · about <b>$${per[0]*ppl}–${per[1]*ppl}</b> for ${ppl}`;
+  const pm=(f.price||"").match(/\$\s?(\d+(?:\.\d+)?)/);
+  if(pm&&ppl>1&&!/^\s*free/i.test(f.price))cost+=` · about <b>$${Math.round(+pm[1]*ppl)}</b> for ${ppl}`;
+  row("🎟️",cost);
+  if(f.hours){const st=hoursOpenAt(f.hours,when);row("🕒",(st===true?`<b class="okc">Open then</b> · `:st===false?`<b class="noc">Likely closed then</b> · `:"")+esc(f.hours))}
+  const where=f.addr||a.p||"";
+  if(where)row("📍",esc(where)+(a.m?` · about ${a.m} min away`:""));
+  const w=typeof wxDay==="function"?wxDay(when):null;
+  if(w)row(w.pop>=40?"🌧️":"🌤️",`High ${w.hi}° · low ${w.lo}°${w.pop?` · ${w.pop}% chance of rain`:""}`);
+  if(f.note)row("💡",esc(f.note));
+  const nm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g,"").replace(/\b(the|springfield|mo|missouri)\b/g," ").replace(/\s+/g," ").trim();
+  const day=ymd(when),T=(window.NS_TONIGHT||[]).filter(t=>t.day===day);
+  const sameName=(x,y)=>{x=nm(x);y=nm(y);if(x.length<4||y.length<4)return false;if(x===y)return true;const [sh,lo]=x.length<y.length?[x,y]:[y,x];return (" "+lo+" ").includes(" "+sh+" ")&&sh.length>=lo.length*.7};
+  const street=x=>{const m=nm(x).match(/^(\d{2,6}) ([a-z0-9]+(?: [a-z0-9]+)?)/);return m?m[1]+" "+m[2]:""};
+  const sameAddr=(x,y)=>{const u=street(x),v=street(y);return !!u&&u===v};
+  const at=t=>sameName(t.biz_name,a.p)||(t.place&&f.addr&&sameAddr(t.place,f.addr));
+  const here=T.find(at);
+  if(here)row("⭐",tonightLine(here,true));
+  const dl=(typeof COUPONS!=="undefined"?COUPONS:[]).filter(c=>sameName(c.biz,a.p)||(c.place&&f.addr&&sameAddr(c.place,f.addr)));
+  if(dl.length)row("🏷️",dl.slice(0,2).map(c=>`<b>${esc(c.value)}</b> ${esc(c.title)}`).join("<br>"));
+  const btns=`<div class="kbtns"><a href="${gmap(where||a.t)}" target="_blank" rel="noopener">🧭 Directions</a>${f.phone?`<a href="${telHref(f.phone)}">📞 Call</a>`:""}${f.web&&/^https?:\/\//.test(f.web)?`<a href="${esc(f.web)}" target="_blank" rel="noopener">🌐 Website</a>`:""}</div>`;
+  const also=T.filter(t=>t!==here).slice(0,4);
+  const dayWord=day===ymd(new Date())?(when.getHours()>=17?"tonight":"today"):"on "+fmtD(when);
+  return `<div class="kbyg pdet"><b class="kt">The details</b>${rows.join("")}${btns}${f.price||f.hours?`<div class="kfine">Prices and hours change. Confirm before you go.</div>`:""}</div>`
+    +(also.length?`<div class="kbyg pdet"><b class="kt">Also happening ${esc(dayWord)}</b>${also.map(t=>`<div class="ki"><span>⭐</span><div>${tonightLine(t,true)}</div></div>`).join("")}</div>`:"");
+}
+
 function runPlanner(q,seen){if(!String(q||"").trim()){toast("Type or say what you want");return}const o=parsePlan(q);seen=seen||new Set();
   const when=new Date(o.day);when.setHours(o.hour,o.min||0,0,0);
   const wv=o.o==null?wxVerdict(wxDay(when)):null;   /* nobody said inside/outside: let the forecast decide */
@@ -3311,6 +3367,7 @@ function runPlanner(q,seen){if(!String(q||"").trim()){toast("Type or say what yo
   const spot=isSgf()?((placeCats(main)[0]||{}).list||[])[0]:null;
   const tags=o.tags.concat(o.i.map(k=>k[0].toUpperCase()+k.slice(1))).concat(o.not.map(k=>({active:"Nothing physical",outdoors:"Nothing outdoors",nightlife:"No bars",food:"Not food",music:"No music",art:"No art",learning:"No classes",social:"Not social"})[k]||"No "+k)).concat(wv&&wv.bad&&!main.o?["Forecast says stay in"]:[]);
   const bg=sheet(`<h3>✨ Your plan</h3><small>“${esc(q)}”</small><div class="plancard"><div class="pcart">${cine(main)}</div><span class="rk2" style="color:var(--brand-text)">${fmtD(when)} · ${when.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</span><b>${esc(main.t)}</b><p>${esc(main.d)}</p>${main.p?`<small>📍 ${esc(main.p)}</small>`:spot?`<small>📍 Try: <strong>${esc(spot[0])}</strong>${spot[2]&&spot[2]!==spot[0]?" · "+esc(spot[2]):""}</small>`:""}<small>💵 ${BUDGET_L[main.c]} · LVL ${main.l}${o.who?" · "+({s:"Solo",d:"Date",f:"Friends",k:"Family"})[o.who]:""}</small></div>
+   ${planDetails(main,when,o)}
    <div class="pbk"><small>🔁 Backup if plans change</small><b>${esc(backup.t)}</b></div>
    <div class="pbtns"><button class="pri" id="plLock">Lock it in</button><button id="plRe">Different idea</button><button id="plSay">🔊 Read it</button></div>
    <div class="pltags">${tags.length?tags.map(t=>`<span>${esc(t)}</span>`).join(""):`<span>General pick</span>`}</div>${loosened.length?`<small style="display:block;margin-top:6px;color:var(--muted)">Nothing fit everything, so we relaxed: ${esc(loosened.join(", "))}.</small>`:""}`);
@@ -5151,7 +5208,7 @@ async function pullDeals(){
   if(before!==after&&S.profile&&["deals","explore","home"].includes(tab)&&!document.querySelector(".sheet-bg,.ob,.welcome"))render();
 }
 api.pullDeals=pullDeals;
-{const _pull5=api.pull;api.pull=async function(){await _pull5.apply(this,arguments);await pullDeals();await pullMyBiz()}}
+{const _pull5=api.pull;api.pull=async function(){await _pull5.apply(this,arguments);await pullDeals();await pullMyBiz();if(typeof pullTonight==='function')pullTonight()}}
 /* claiming a real deal: the server checks the rules and hands back the code */
 document.addEventListener("click",async e=>{const el=e.target.closest&&e.target.closest("[data-claim]");if(!el)return;
   const c=COUPONS.find(x=>x.id===el.dataset.claim);if(!c||!c.srv)return;
@@ -5561,8 +5618,53 @@ const plst=document.createElement("style");plst.textContent=`
 .chatin button:disabled{opacity:.5}
 `;document.head.appendChild(plst);
 
+/* ---------- "Tonight" posts from businesses (20261215000014_biz_tonight.sql) ---------- */
+window.NS_TONIGHT=[];let tonightAt=0;
+async function pullTonight(force){if(!URL_)return;if(!force&&Date.now()-tonightAt<5*6e4)return;tonightAt=Date.now();
+  const d=new Date(),e=new Date(Date.now()+14*864e5);
+  try{const L=await rpc("tonight_list",{p_from:ymd(d),p_to:ymd(e)});window.NS_TONIGHT=(L||[]).map(t=>({...t,day:String(t.day).slice(0,10)}))}catch(err){console.warn("tonight",err)}}
+api.pullTonight=pullTonight;
+const tonightDayLabel=day=>{const t=ymd(new Date()),tm=ymd(new Date(Date.now()+864e5));return day===t?"Tonight":day===tm?"Tomorrow":new Date(day+"T12:00").toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})};
+function tonightForm(b,t){
+  t=t||{day:ymd(new Date())};
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  const opts=[...Array(15)].map((_,i)=>{const d=ymd(new Date(Date.now()+i*864e5));return `<option value="${d}" ${d===t.day?"selected":""}>${esc(tonightDayLabel(d))}</option>`}).join("");
+  const bg=sheet(`<h3>${t.id?"Edit":"Post"} what's happening</h3><small>Shows up in people's plans for ${esc(b.name)} that night, and under "Also happening".</small>
+    <form class="form" id="tnF" style="padding:0;margin-top:10px">
+      <select name="day">${opts}</select>
+      <input name="performer" maxlength="100" placeholder="Who's playing or performing (optional)" value="${esc(t.performer||"")}">
+      <input name="special" maxlength="200" placeholder="Tonight's special, like &quot;$4 drafts and cashew chicken sliders&quot;" value="${esc(t.special||"")}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input name="time" maxlength="30" placeholder="Starts at, like 8 PM" value="${esc(t.start_time||"")}"><input name="cover" maxlength="60" placeholder="Cover, like $5 or Free" value="${esc(t.cover||"")}"></div>
+      <input name="place" maxlength="120" placeholder="Street address (optional)" value="${esc(t.place||"")}">
+      <button class="sub" type="submit">${t.id?"Save":"Post it"}</button></form>
+    ${t.id?`<button class="post-it ghost" data-tdel>Delete this post</button>`:""}<button class="post-it ghost" data-tback>Back</button>`);
+  bg.querySelector("[data-tback]").onclick=()=>bizSheet(b.id);
+  const del=bg.querySelector("[data-tdel]");if(del)del.onclick=async()=>{del.disabled=true;try{await rpc("biz_tonight_delete",{p_id:t.id});await pullTonight(true);toast("Deleted.");bizSheet(b.id)}catch(err){del.disabled=false;toast(esc(err.message))}};
+  const f=bg.querySelector("#tnF");
+  f.onsubmit=async ev=>{ev.preventDefault();const v=k=>String(f.elements[k].value||"").trim();const sub=f.querySelector(".sub");
+    if(!v("performer")&&!v("special")){toast("Add a special or who's playing.");return}
+    sub.disabled=true;
+    try{await rpc("biz_tonight_save",{p_business:b.id,p_day:v("day"),p_special:v("special")||null,p_performer:v("performer")||null,p_cover:v("cover")||null,p_time:v("time")||null,p_place:v("place")||null});
+      await pullTonight(true);toast("Posted. It's in people's plans now.");bizSheet(b.id)}
+    catch(err){sub.disabled=false;toast(esc(err.message))}};
+}
+let bizSeq=0;
+{const _bs=bizSheet;bizSheet=async function(bid){const my=++bizSeq;await pullTonight(true);if(my!==bizSeq)return;await _bs.apply(this,arguments);if(my!==bizSeq)return;
+  const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg||bg.querySelector(".tnbox"))return;const b=api.myBiz.find(x=>x.id===bid)||api.myBiz[0];if(!b)return;
+  const mine=window.NS_TONIGHT.filter(t=>t.business_id===b.id);
+  const box=document.createElement("div");box.className="tnbox";
+  box.innerHTML=`<b class="tnh">What's happening</b><small style="display:block;color:var(--muted)">Tonight's special, who's playing, cover. People see it in their plans.</small>
+    ${mine.map((t,i)=>`<div class="mcard" data-ti="${i}"><div class="mhead"><span class="mtype">${esc(tonightDayLabel(t.day))}</span><b>${esc(t.performer||t.special||"")}</b></div><small style="display:block">${tonightLine(t)}</small><div class="mbtns2"><button data-tedit>Edit</button></div></div>`).join("")}
+    <button class="post-it" data-tnew style="margin-top:8px">Post what's happening</button>`;
+  bg.querySelector(".sheet").appendChild(box);
+  box.querySelector("[data-tnew]").onclick=()=>tonightForm(b,null);
+  box.querySelectorAll("[data-ti]").forEach(c=>c.querySelector("[data-tedit]").onclick=()=>tonightForm(b,mine[+c.dataset.ti]));
+};api.bizSheet=bizSheet}
+const tnst=document.createElement("style");tnst.textContent=`.tnbox{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.tnh{display:block;font-size:16px;margin-bottom:2px}`;document.head.appendChild(tnst);
+
 /* boot */
 if(uid())api.pull();else pullDeals();
+pullTonight(true);
 })();
 
 
