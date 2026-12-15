@@ -663,6 +663,43 @@ delete from public.events where title='Sneaky';
 delete from auth.users where id in ('00000000-0000-0000-0000-000000000092','00000000-0000-0000-0000-000000000093','00000000-0000-0000-0000-000000000094');
 delete from auth.users where id='00000000-0000-0000-0000-000000000091';
 
+-- 8l. "Tonight" posts from businesses
+reset role; select set_config('request.jwt.claims','',false);
+insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000e1','t1@x.com','{"name":"Owner"}'),('00000000-0000-0000-0000-0000000000e2','t2@x.com','{"name":"Other"}');
+insert into public.businesses(id,owner,name,tier,verified) values ('00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-0000000000e1','Lindbergs Tavern','free',true),('00000000-0000-0000-0000-0000000000f2','00000000-0000-0000-0000-0000000000e2','Not Yet Bar','free',false);
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000e1"}',false);
+select public.t_ok(public.biz_tonight_save('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date), '$5 cashew chicken sliders', 'The Pickers', '$5 cover', '8 PM') > 0, 'an approved owner can post tonight''s details');
+select public.biz_tonight_save('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date), '$4 drafts', 'The Pickers', 'No cover', '8 PM');
+select public.t_ok((select count(*) from public.biz_tonight where business_id='00000000-0000-0000-0000-0000000000f1')=1, 'one post per night: saving again updates it');
+select public.t_ok((select special from public.biz_tonight where business_id='00000000-0000-0000-0000-0000000000f1')='$4 drafts', 'and keeps the newest details');
+select public.t_fails($$select public.biz_tonight_save('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date) - 1, 'old')$$, 'no posts for days that already passed');
+select public.t_fails($$select public.biz_tonight_save('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date) + 20, 'far')$$, 'at most two weeks ahead');
+select public.t_fails($$select public.biz_tonight_save('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date), '  ', null)$$, 'a post needs a special or a performer');
+select public.t_fails($$insert into public.biz_tonight(business_id,day,special) values ('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date)+1, 'sneaky')$$, 'no writing around the rules');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000e2"}',false);
+select public.t_fails($$select public.biz_tonight_save('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date), 'not mine')$$, 'only the owner can post for a business');
+select public.t_fails($$select public.biz_tonight_save('00000000-0000-0000-0000-0000000000f2', ((now() at time zone 'America/Chicago')::date), 'not approved')$$, 'unapproved businesses cannot post');
+select public.t_fails($$select public.biz_tonight_delete((select id from public.biz_tonight limit 1))$$, 'only the owner can delete a post');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select count(*) from public.tonight_list(((now() at time zone 'America/Chicago')::date), ((now() at time zone 'America/Chicago')::date)+14) where biz_name='Lindbergs Tavern' and performer='The Pickers')=1, 'anyone can see tonight''s posts with the business name');
+select public.t_fails($$select public.biz_tonight_save('00000000-0000-0000-0000-0000000000f1', ((now() at time zone 'America/Chicago')::date), 'anon')$$, 'logged-out visitors cannot post');
+reset role; select set_config('request.jwt.claims','',false);
+select set_config('ns.mod','1',false);
+update public.profiles set banned_until=now()+interval '1 day' where id='00000000-0000-0000-0000-0000000000e1';
+select set_config('ns.mod','',false);
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select count(*) from public.tonight_list(((now() at time zone 'America/Chicago')::date), ((now() at time zone 'America/Chicago')::date)+14) where biz_name='Lindbergs Tavern')=0, 'a suspended owner''s posts disappear');
+reset role; select set_config('request.jwt.claims','',false);
+select set_config('ns.mod','1',false);
+update public.profiles set banned_until=null where id='00000000-0000-0000-0000-0000000000e1';
+select set_config('ns.mod','',false);
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000e1"}',false);
+select public.biz_tonight_delete((select id from public.biz_tonight where business_id='00000000-0000-0000-0000-0000000000f1'));
+select public.t_ok((select count(*) from public.biz_tonight where business_id='00000000-0000-0000-0000-0000000000f1')=0, 'the owner can delete a post');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.businesses where id in ('00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-0000000000f2');
+delete from auth.users where id in ('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-0000000000e2');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
