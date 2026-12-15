@@ -4836,12 +4836,12 @@ api.disablePush=async()=>{
 async function notifSheet(){
   if(!uid()){api.codeSheet("email",()=>{});toast("Sign in to set up notifications.");return}
   const st=await pushStatus();
-  let pr={reminders:true,social:true,groups:true};try{const [p]=await rest("push_prefs","user_id=eq."+uid()+"&select=reminders,social,groups");if(p)pr=p}catch(e){}
+  let pr={reminders:true,social:true,groups:true,weekly:true};try{const [p]=await rest("push_prefs","user_id=eq."+uid()+"&select=reminders,social,groups,weekly");if(p)pr=p}catch(e){}
   const label={on:"On for this device.",off:"Off for this device.",blocked:"Blocked in your browser settings.",unsupported:"This browser can't show notifications.","ios-install":"Add Next Stop to your home screen to get them on iPhone."}[st];
   const row=(k,t,d)=>`<label class="nsw"><div><b>${t}</b><small>${d}</small></div><input type="checkbox" data-npref="${k}" ${pr[k]?"checked":""}></label>`;
   const bg=sheet(`<h3>Notifications</h3><small>${label}</small>
     ${st==="on"?`<button class="post-it ghost" data-pushoff>Turn off on this device</button>`:st==="ios-install"?`<button class="post-it" data-iosh>Show me how</button>`:st==="off"?`<button class="post-it" data-pushon>Turn on notifications</button>`:""}
-    <div class="nsws">${row("reminders","Event reminders","The day before and 2 hours before anything you're going to.")}${row("social","Friends & comments","Props, comments, new followers, RSVPs to your events.")}${row("groups","Groups","Events to approve, new members, and decisions on your proposals.")}</div>
+    <div class="nsws">${row("weekly","Weekly pick","One idea for your weekend, Thursdays at 6 PM.")}${row("reminders","Event reminders","The day before and 2 hours before anything you're going to.")}${row("social","Friends & comments","Props, comments, new followers, RSVPs to your events.")}${row("groups","Groups","Events to approve, new members, and decisions on your proposals.")}</div>
     <small style="display:block;margin-top:10px">Everything also shows up under the bell, even with these off.</small>`);
   const on=bg.querySelector("[data-pushon]");if(on)on.onclick=async()=>{on.disabled=true;if(await api.enablePush()){bg.remove();notifSheet()}else on.disabled=false};
   const off=bg.querySelector("[data-pushoff]");if(off)off.onclick=async()=>{await api.disablePush();bg.remove();notifSheet()};
@@ -4871,6 +4871,11 @@ async function openTarget(o){
   else if(k==="g"){if(!G(id)){try{await hydrate()}catch(err){}}if(G(id))groupSheet(id);else toast("That group isn't available anymore.")}
   else if(k==="u")api.profileSheet(id);
   else if(k==="post"){const p=SEED.find(x=>x.srv&&x.id===id)||(S.myPosts||[]).find(x=>x.srvId===id);api.commentsSheet(id,p||null)}
+  else if(k==="act"||k==="pick"){   /* weekly "Your next stop" pick */
+    const a=k==="act"&&/^[0-9]+$/.test(id)?A(+id):null;
+    current=a&&available(a)?{a,match:1}:pick();tab="spin";render();
+    setTimeout(()=>{const r=$("#result");if(r)r.scrollIntoView({behavior:"smooth",block:"start"})},80);
+  }
 }
 (function(){const m=location.search.match(/[?&]open=([a-z]+:[A-Za-z0-9-]+)/);if(!m)return;pendingOpen=m[1];
   const q=location.search.replace(/([?&])open=[^&]*&?/,"$1").replace(/[?&]$/,"");history.replaceState(null,"",location.pathname+q+location.hash)})();
