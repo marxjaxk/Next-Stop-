@@ -774,6 +774,74 @@ reset role; select set_config('request.jwt.claims','',false);
 delete from public.admins where user_id='00000000-0000-0000-0000-0000000000a1';
 delete from auth.users where id in ('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a2','00000000-0000-0000-0000-0000000000a3');
 
+-- 8o. "Around town" local events
+reset role; select set_config('request.jwt.claims','',false);
+insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000c1','l1@x.com','{"name":"Admin Lee"}'),('00000000-0000-0000-0000-0000000000c2','l2@x.com','{"name":"Plain Pat"}');
+insert into public.admins(user_id) values ('00000000-0000-0000-0000-0000000000c1');
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000c1"}',false);
+insert into public.local_events(title,starts_at,place,cat,url) values ('Test concert night', now()+interval '2 days','Test Hall','music','https://example.com/x');
+select public.t_ok((select count(*) from public.local_events where title='Test concert night')=1, 'admins can add a local event');
+select public.t_fails($$insert into public.local_events(title,starts_at,url) values ('Bad link', now()+interval '1 day','javascript:alert(1)')$$, 'links must be https');
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000c2"}',false);
+select public.t_fails($$insert into public.local_events(title,starts_at) values ('Spam event', now()+interval '1 day')$$, 'regular users cannot add local events');
+delete from public.local_events where title='Test concert night';
+select public.t_ok((select count(*) from public.local_events where title='Test concert night')=1, 'regular users cannot delete local events');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select count(*) from public.local_events where title='Test concert night')=1, 'anyone can see upcoming local events');
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.local_events(title,starts_at,cat) values ('Old event long gone', now()-interval '3 days','social');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select count(*) from public.local_events where title='Old event long gone')=0, 'past local events drop off');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.local_events where title in ('Test concert night','Old event long gone');
+delete from public.admins where user_id='00000000-0000-0000-0000-0000000000c1';
+delete from auth.users where id in ('00000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-0000000000c2');
+
+-- 8p. event feeds keep Around town filled
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.ns_feeds(kind,url,source) values ('civic_rss','https://example.org/RSSFeed.aspx?test=1','Test City'),('ics','https://example.org/cal.ics','Test Venue');
+do $t$ declare d text := to_char(now() + interval '3 days','FMMonth FMDD, YYYY'); d2 text := to_char(now() + interval '4 days','FMMonth FMDD, YYYY');
+  f1 bigint := (select id from public.ns_feeds where url='https://example.org/RSSFeed.aspx?test=1');
+  f2 bigint := (select id from public.ns_feeds where url='https://example.org/cal.ics');
+  f3 bigint := (select id from public.ns_feeds where kind='ticketmaster');
+  ds text := to_char(now() + interval '5 days','YYYYMMDD');
+begin
+  perform public.ns_feed_ingest(f1, '<?xml version="1.0"?><rss version="2.0" xmlns:calendarEvent="https://example.org/Calendar.aspx"><channel><item><title>Holiday Lights &amp; Music Walk</title><link>https://example.org/Calendar.aspx?EID=1</link><calendarEvent:EventDates>'||d||' - '||d2||'</calendarEvent:EventDates><calendarEvent:EventTimes>05:00 PM - 08:00 PM</calendarEvent:EventTimes><calendarEvent:Location>Park Central Square &lt;br&gt;100 Park Central Sq</calendarEvent:Location></item><item><title>Bad date thing</title><link>https://example.org/x</link><calendarEvent:EventDates>someday</calendarEvent:EventDates></item></channel></rss>');
+  perform public.ns_feed_ingest(f2, E'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:abc123\r\nSUMMARY:Trivia Night\\, Round 2\r\nDTSTART:'||ds||E'T190000\r\nLOCATION:Test Pub\\, 1 Main St\r\nURL:https://example.org/trivia\r\nEND:VEVENT\r\nEND:VCALENDAR');
+  perform public.ns_feed_ingest(f3, '{"_embedded":{"events":[{"id":"TM1","name":"Big Band Concert","url":"https://www.ticketmaster.com/e/TM1","dates":{"start":{"dateTime":"'||to_char((now()+interval '6 days') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')||'"}},"classifications":[{"segment":{"name":"Music"}}],"priceRanges":[{"min":25.5}],"_embedded":{"venues":[{"name":"Test Hall","address":{"line1":"5 Elm St"},"city":{"name":"Denver"},"state":{"stateCode":"CO"},"location":{"latitude":"39.7392","longitude":"-104.9903"}}]}}]}}');
+end $t$;
+select public.t_ok((select count(*) from public.local_events where title='Holiday Lights & Music Walk' and place='Park Central Square' and source='Test City' and extract(hour from starts_at at time zone 'America/Chicago')=17)=1, 'city RSS events are read with the right local time and place');
+select public.t_ok((select count(*) from public.local_events where title='Bad date thing')=0, 'items with unreadable dates are skipped');
+select public.t_ok((select count(*) from public.local_events where title='Trivia Night, Round 2' and place='Test Pub' and url='https://example.org/trivia')=1, 'iCal events are read');
+select public.t_ok((select count(*) from public.local_events where title='Big Band Concert' and cat='music' and price_text='From $26' and city='Denver, CO')=1, 'Ticketmaster events are read with their city');
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b"}',false);
+select public.t_ok((select count(*) from public.events_near(39.74,-104.99,40) where title='Big Band Concert')=1, 'someone in Denver sees Denver events');
+select public.t_ok((select count(*) from public.events_near(39.74,-104.99,40) where title='Trivia Night, Round 2')=0, 'someone in Denver does not see Springfield events');
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title='Trivia Night, Round 2')=1, 'someone in Springfield sees Springfield events');
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title='Big Band Concert')=0, 'someone in Springfield does not see Denver events');
+select public.t_fails($$select * from public.ns_event_areas$$, 'the list of areas is private');
+select count(*) from generate_series(1,15) g, lateral public.events_near(30+g*0.5,-90,40);
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select count(*) from public.events_near(45,-100,40);
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title='Trivia Night, Round 2')=1, 'logged-out visitors still see events');
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok((select count(*) from public.ns_event_areas where cell in ('39.5,-105','37,-93.5'))=2, 'looking at an area marks it to be kept up to date');
+select public.t_ok((select count(*) from public.ns_event_areas where created_by='00000000-0000-0000-0000-00000000000b')<=10, 'one person can add at most 10 new areas a day');
+select public.t_ok((select count(*) from public.ns_event_areas where cell='45,-100')=0, 'logged-out visitors cannot add areas');
+delete from public.ns_event_areas;
+do $t$ declare f2 bigint := (select id from public.ns_feeds where url='https://example.org/cal.ics'); ds text := to_char(now() + interval '5 days','YYYYMMDD');
+begin perform public.ns_feed_ingest(f2, E'BEGIN:VEVENT\r\nUID:abc123\r\nSUMMARY:Trivia Night\\, Round 2\r\nDTSTART:'||ds||E'T193000\r\nEND:VEVENT'); end $t$;
+select public.t_ok((select count(*) from public.local_events where title='Trivia Night, Round 2')=1 and (select extract(minute from starts_at at time zone 'America/Chicago') from public.local_events where title='Trivia Night, Round 2')=30, 'reading a feed again updates events instead of duplicating them');
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-00000000000b"}',false);
+select public.t_fails($$select public.admin_feeds()$$, 'only admins can see event sources');
+select public.t_fails($$select public.admin_set_tm_key('abcdefghijklmnop1234')$$, 'only admins can set the Ticketmaster key');
+select public.t_fails($$select * from public.ns_feeds$$, 'event sources are not readable directly');
+select public.t_fails($$select public.ns_feed_ingest(1,'x')$$, 'nobody can push fake feed data');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.local_events where feed_id in (select id from public.ns_feeds where url like 'https://example.org/%' or kind='ticketmaster');
+delete from public.ns_feeds where url like 'https://example.org/%';
+update public.ns_feeds set last_ok=null,last_count=null,last_error=null where kind='ticketmaster';
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
