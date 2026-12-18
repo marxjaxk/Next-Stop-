@@ -2197,7 +2197,7 @@ function bind(){
   const sp=$("#spin"); if(sp)sp.onclick=()=>{const r=pick();current=r;
     reelReveal(r&&r.a,()=>{if(!$("#result"))return;
     $("#result").innerHTML=r?resultCard(r):`<div class="rcard"><div class="empty">Nothing left for this combo.<br>Try a bigger budget, a longer drive, or different company.</div></div>`;
-    sp.innerHTML=`<span class="v">${I.spark}</span>Spin again`; bindResult(); bind2(); if(r)setTimeout(()=>$("#result").scrollIntoView({behavior:"smooth",block:"start"}),60)})};
+    sp.innerHTML=`<span class="v">${I.spark}</span>Spin again`; bindResult(); bind2(); if(r)setTimeout(()=>{const x=$("#result");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},60)})};
   bindResult();
   bindFeatures();
   bindNet();
@@ -2585,7 +2585,7 @@ function upNextCard(){
   due.forEach(p=>{const a=A(p.act);if(!a)return;h+=`<div class="safebar"><b>🛡️ Did you make it home OK?</b><small>From “${esc(a.t)}”</small><div class="pbtns"><button data-safeok="${p.id}">👍 I'm home</button>${p.contact?`<button data-safetext="${p.id}">Text ${esc(p.contact.split(/[ ,]/)[0])}</button>`:""}</div></div>`});
   const up=S.plans.filter(p=>p.when+6*36e5>now).sort((x,y)=>x.when-y.when);
   if(up.length){const p=up[0],a=A(p.act);if(a){const past=p.when<now;
-    h+=`<div class="upnext"><div class="un-art">${cine(a)}</div><div class="un-in"><span class="un-k">${past?"HAPPENING NOW":"UP NEXT · "+countdown(p.when).toUpperCase()}</span><b>${esc(a.t)}</b><small>${esc(fmtWhen(p.when))}${p.buddy?` · with ${esc(p.buddy)}`:""}</small>
+    h+=`<div class="upnext"><div class="un-art">${cine(a)}</div><div class="un-in"><span class="un-k">${past?"HAPPENING NOW":"UP NEXT · "+countdown(p.when).toUpperCase()}</span><b>${esc(a.t)}</b><small>${esc(fmtWhen(p.when))}${p.buddy?` · with ${esc(p.buddy)}`:""}</small>${window.hypeBar?hypeBar(p):""}
      <div class="pbtns"><button data-pdone="${p.id}" class="pri">I did it ✓</button><button data-pnerv="${p.act}">😬 Nervous?</button><button data-pcancel="${p.id}">Cancel</button></div></div></div>`;
     if(up.length>1)h+=`<div class="demo" style="padding:6px 16px 0">+${up.length-1} more plan${up.length>2?"s":""} — see them on your profile</div>`}}
   return h;
@@ -3573,7 +3573,7 @@ const inject=(html,marker,add,after)=>{const i=html.indexOf(marker);if(i<0)retur
 {const _r=resultCard;resultCard=function(r){let h=_r(r);return h.replace('<div class="rlinks">',`<div class="rlinks"><button id="rAnyone">🙋 Anyone in?</button><button id="rSpeak">🔊 Read it</button>`)}}
 {const _y=youView;youView=function(){let h=_y();
   h=inject(h,'<div class="lvcard">',courageCard()+becomingCard());
-  h=inject(h,'<div class="section"><div class="sec-h"><b>📖 Firsts journal</b>',ladderHTML()+familyHTML()+`<div class="section"><div class="sec-h"><b>🎁 Keepsakes</b></div></div><div class="kgrid"><button data-yearbook="1"><span>📕</span><b>${new Date().getFullYear()} in print</b><small>Order your year as a book</small></button><button data-passport="1"><span>🛂</span><b>Firsts Passport</b><small>${passportPartners().filter(a=>S.done.find(d=>d.id===a.id&&d.verified)).length} stamps</small></button></div>`);
+  h=inject(h,'<div class="section"><div class="sec-h"><b>📖 Firsts journal</b>',ladderHTML()+familyHTML()+`<div class="section"><div class="sec-h"><b>🎁 Keepsakes</b></div></div><div class="kgrid"><button data-yearbook="1"><span>📕</span><b>${new Date().getFullYear()} in print</b><small>Order your year as a book</small></button><button data-passport="1"><span>🛂</span><b>${esc(townName())} Passport</b><small>${(()=>{const P=cityPassport();return P.got+" of "+P.total+" stamps"})()}</small></button></div>`);
   h=inject(h,'<div class="settings">',mentorHTML());
   h=h.replace('<button class="sbtn" data-act="city">',`<button class="sbtn" data-act="newtown">🏡 New in town mode: ${S.profile.newTown?"On":"Off"} ${I.chev}</button><button class="sbtn" data-act="widget">📱 Lock-screen dare widget ${I.chev}</button><button class="sbtn" data-act="city">`);
   const st=streakInfo();h=h.replace(/<small>❄️[^<]*<\/small>/,`<small>❄️ ${st.freezeLeft?"1 freeze left this month":"Freeze used this month"} · 🛡️ ${st.shields} shield${st.shields===1?"":"s"} (do 5 daily dares in a week to earn one)</small>`);return h}}
@@ -4578,6 +4578,112 @@ function start(){mo.observe(document.body,{childList:true,subtree:true,character
 function boot(){walk(document.body);start();const _t=document.title;document.title=_t.replace(RE,"").trim()}
 if(document.body)boot();else document.addEventListener("DOMContentLoaded",boot);
 })();
+</script><script>/* ===================== HOOKS v1: Mystery Stop, Weekend Drop, countdown, City Passport ===================== */
+(function(){
+const DAY=864e5;
+const catE=a=>(CAT[a.cat]||CAT.social);
+const whereL=a=>a.h?"At home":a.o?"Outdoors":"Indoors";
+const notDone=a=>!S.done.find(d=>d.id===a.id);
+const inBudget=a=>{const b=(S.profile&&S.profile.budgets&&S.profile.budgets.length)?Math.max(...S.profile.budgets):3;return a.c<=b};
+/* ---------- Mystery Stop: one sealed pick a day, revealed when you commit ---------- */
+function mysteryPick(){const day=ymd(new Date());S.mystery=S.mystery||{};
+  if(S.mystery.day===day&&A(S.mystery.id))return A(S.mystery.id);
+  const lv=level();let pool=ACTS.filter(a=>available(a)&&notDone(a)&&inBudget(a)&&!a.h&&a.l<=Math.min(5,lv+1)&&!(S.saved||[]).includes(a.id));
+  const tf=k=>{try{return tasteOf(k)||0}catch(e){return 0}};
+  if(!pool.length)return null;
+  pool=pool.map(a=>[a,(hashStr(day+":"+a.id)%1000)/1000+((a.i||[]).some(i=>tf(i)>0)||tf(a.cat)>0?.35:0)-((a.i||[]).some(i=>(S.skips[i]||0)>2)?.5:0)]).sort((x,y)=>y[1]-x[1]);
+  const a=pool[0][0];S.mystery={day,id:a.id,revealed:0};save();return a}
+window.mysteryCard=function(){const a=mysteryPick();if(!a)return "";const m=S.mystery;
+  if(!notDone(a))return `<div class="hk mys on"><span class="hk-k">Today's Mystery Stop</span><b>Done: ${esc(a.t)}</b><small>Nice. A new one unlocks tomorrow.</small></div>`;
+  if(m.revealed){return `<div class="hk mys on"><span class="hk-k">Today's Mystery Stop</span><b>${esc(a.t)}</b><small>${esc(BUDGET_L[a.c])} · ${whereL(a)}${a.p?" · "+esc(a.p):""}</small><div class="hk-b"><button class="pri" data-mysplan="${a.id}">Pick a time</button><button data-open="${a.id}">Details</button></div></div>`}
+  return `<div class="hk mys"><span class="hk-k">Mystery Stop</span><b>Something new is sealed for today</b><div class="clues"><i>${esc(BUDGET_L[a.c])}</i><i>${whereL(a)}</i><i>Level ${a.l}</i>${a.m?`<i>~${a.m} min away</i>`:""}</div><small>Say yes first. Then see what it is.</small><div class="hk-b"><button class="pri" data-mysreveal="1">I'm in, reveal it</button></div></div>`};
+/* ---------- Weekend Drop: 3 picks, every Friday at 4 PM ---------- */
+function dropWindow(){const n=new Date(),d=n.getDay();const fri=new Date(n);fri.setHours(16,0,0,0);fri.setDate(n.getDate()+((5-d+7)%7));
+  if(d===6||d===0){fri.setDate(fri.getDate()-7)}
+  const end=new Date(fri);end.setDate(fri.getDate()+2);end.setHours(23,59,0,0);
+  return {start:fri.getTime(),end:end.getTime(),live:Date.now()>=fri.getTime()&&Date.now()<=end.getTime(),teaser:(d===4||(d===5&&Date.now()<fri.getTime()))}}
+function dropPicks(w){const out=[];
+  try{const L=(window.NS_LOCAL||[]).filter(x=>{const t=new Date(x.starts_at).getTime();return t>=w.start-4*36e5&&t<=w.end&&!(S.evHide||{})["L"+x.id]});
+    const tq=k=>{try{return tasteOf(k)||0}catch(e){return 0}};
+    L.sort((a,b)=>(tq(b.cat)-tq(a.cat))||(new Date(a.starts_at)-new Date(b.starts_at)));
+    L.slice(0,2).forEach(x=>out.push({k:"L",id:x.id,t:x.title,s:new Date(x.starts_at).toLocaleDateString([], {weekday:"short"})+" "+new Date(x.starts_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+(x.place?" · "+x.place:"")}))}catch(e){}
+  const wk=ymd(new Date(w.start));const pool=ACTS.filter(a=>available(a)&&notDone(a)&&inBudget(a)&&!a.h&&a.l<=Math.min(5,level()+1)&&a.id!==(S.mystery||{}).id).sort((x,y)=>hashStr(wk+"d"+x.id)-hashStr(wk+"d"+y.id));
+  for(const a of pool){if(out.length>=3)break;out.push({k:"A",id:a.id,t:a.t,s:BUDGET_L[a.c]+" · "+whereL(a)})}
+  return out}
+window.dropCard=function(){const w=dropWindow();
+  if(!w.live&&w.teaser)return `<div class="hk drop"><span class="hk-k">Weekend Drop</span><b>3 picks for your weekend</b><small>Drops Friday at 4 PM · ${countdown(w.start)}</small></div>`;
+  if(!w.live)return "";const P=dropPicks(w);if(!P.length)return "";
+  return `<div class="hk drop on"><span class="hk-k">Weekend Drop is here</span><div class="dl">${P.map(p=>`<button ${p.k==="L"?`data-local="${esc(String(p.id))}"`:`data-open="${p.id}"`}><b>${esc(p.t)}</b><small>${esc(p.s)}</small></button>`).join("")}</div></div>`};
+/* ---------- Countdown: progress toward your plan, with a tip for each stage ---------- */
+window.hypeBar=function(p){const now=Date.now();if(p.when<=now)return "";const made=+String(p.id).slice(1)||now-DAY;
+  const pct=Math.max(4,Math.min(100,Math.round((now-made)/Math.max(1,p.when-made)*100)));const left=p.when-now;
+  const tip=left>2*DAY?"Text someone you're going. It makes it real.":left>DAY?"Tomorrow-ish. Check the weather and the hours.":left>2*36e5?"Today's the day. Pick what you're wearing.":"Almost time. Head out a little early.";
+  return `<div class="hype"><i style="width:${pct}%"></i></div><small class="hytip">${tip}</small>`};
+/* ---------- City Passport: 12 stamps, the first 2 are already yours ---------- */
+window.cityPassport=function(){const ck=cityKey(city())||"any";
+  let pool=ACTS.filter(a=>available(a)&&!a.h&&(a.bc==="city"||a.bc==="town")&&a.p);
+  if(pool.length<10)pool=pool.concat(ACTS.filter(a=>available(a)&&!a.h&&a.o&&!pool.includes(a)));
+  const seen={};const pick=[];pool.sort((x,y)=>hashStr(ck+"p"+x.id)-hashStr(ck+"p"+y.id)).forEach(a=>{if(pick.length<10&&(!seen[a.cat]||seen[a.cat]<2||pool.length<20)){seen[a.cat]=(seen[a.cat]||0)+1;pick.push(a)}});
+  const given=[{t:"Joined Next Stop",on:1},{t:"Picked "+townName(),on:!!(S.profile&&S.profile.city)}];
+  const got=given.filter(g=>g.on).length+pick.filter(a=>!notDone(a)).length;
+  return {pick,given,got,total:given.length+pick.length}};
+window.passportSheet=function(){const P=cityPassport();
+  sheet(`<h3>${esc(townName())} Passport</h3><small>${P.got} of ${P.total} stamps. Try each spot once to stamp it.</small>
+   <div class="pbar"><i style="width:${Math.round(P.got/P.total*100)}%"></i></div>
+   <div class="stamps">${P.given.map(g=>`<div class="stamp ${g.on?'on':''}"><span>${g.on?"✅":"⭐"}</span><b>${esc(g.t)}</b><small>${g.on?"Stamped":"Set your city"}</small></div>`).join("")}${P.pick.map(a=>{const on=!notDone(a);return `<button class="stamp ${on?'on':''}" data-open="${a.id}"><span>${on?"✅":catE(a).e}</span><b>${esc(a.p||a.t)}</b><small>${on?"Stamped":esc(BUDGET_L[a.c])}</small></button>`}).join("")}</div>
+   ${P.got>=P.total?`<p style="margin-top:12px;font-weight:800">Passport complete. You know ${esc(townName())} better than most locals.</p>`:`<small style="display:block;margin-top:10px">${P.total-P.got} to go.</small>`}`);
+  document.querySelectorAll(".sheet-bg [data-open]").forEach(b=>b.addEventListener("click",()=>{const s=b.closest(".sheet-bg");if(s)s.remove();const a=A(+b.dataset.open);if(!a)return;current={a,match:1};tab="spin";render();setTimeout(()=>{const x=$("#result");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},60)}))};
+/* ---------- clicks ---------- */
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-mysreveal],[data-mysplan]");if(!t)return;e.preventDefault();e.stopPropagation();
+  if(t.dataset.mysreveal){const c=t.closest(".mys");if(c)c.classList.add("flip");setTimeout(()=>{S.mystery.revealed=1;save();const y=window.scrollY;render();window.scrollTo(0,y)},420)}
+  if(t.dataset.mysplan){const a=A(+t.dataset.mysplan);if(a)planSheet(a)}},true);
+const st=document.createElement("style");st.textContent=`
+.hk{display:grid;gap:4px;text-align:left;border-radius:8px;padding:14px 16px;background:var(--night);color:#fff}
+.hk-k{font-size:12px;font-weight:800;color:var(--volt)}.hk b{font-size:17px;line-height:1.2}.hk small{color:#C9CBD1;font-size:13px}
+.hk .clues{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}.hk .clues i{font-style:normal;font-size:12px;font-weight:700;padding:4px 8px;border-radius:4px;background:rgba(255,255,255,.12)}
+.hk-b{display:flex;gap:8px;margin-top:8px}.hk-b button{flex:1;padding:10px;border-radius:6px;font-weight:800;font-size:14px;background:rgba(255,255,255,.12);color:#fff}.hk-b .pri{background:var(--volt);color:var(--night)}
+.mys{transition:transform .4s ease}.mys.flip{transform:rotateY(90deg)}
+.mys.on{animation:mysIn .45s ease}@keyframes mysIn{from{transform:rotateY(90deg)}to{transform:none}}
+.drop{background:var(--card,#fff);color:var(--ink);border-left:4px solid var(--brand,#FF3B30)}.drop .hk-k{color:var(--brand-text,#FF3B30)}.drop small{color:var(--muted)}
+.drop .dl{display:grid;gap:6px;margin-top:4px}.drop .dl button{text-align:left;padding:8px 10px;border-radius:6px;background:var(--bg)}.drop .dl b{font-size:14.5px;display:block}.drop .dl small{font-size:12px}
+.hype{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin:8px 0 4px;overflow:hidden}.hype i{display:block;height:100%;background:var(--volt);border-radius:3px}
+.hytip{display:block;color:#C9CBD1;font-size:12.5px;margin-bottom:2px}
+.pbar{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}.pbar i{display:block;height:100%;background:#10B981}
+@media (prefers-reduced-motion:reduce){.mys,.mys.on{transition:none;animation:none}}`;
+document.head.appendChild(st);
+
+/* ---------- profile: one slim Passport row ---------- */
+window.passportRow=function(){try{const P=cityPassport();return `<button class="pprow" data-pprow="1"><span class="pp-ic">🛂</span><div><b>${esc(townName())} Passport</b><small>${P.got} of ${P.total} stamps</small></div><span class="pp-bar"><i style="width:${Math.round(P.got/P.total*100)}%"></i></span><span class="pp-go">›</span></button>`}catch(e){return ""}};
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-pprow]");if(!t)return;e.preventDefault();passportSheet()});
+/* ---------- Surprise me: filters fold into one summary line ---------- */
+{const lab=(opts,v)=>{const o=opts.find(x=>x[0]==v);return o?o[1]:""};
+ window.filterSummary=function(){const bits=[];
+  if(T.where!=="any")bits.push(T.where==="out"?"Go out":"Stay in");
+  bits.push(lab(WHO,T.who)||"Solo");bits.push(lab(BUDGET,T.budget)||"Any $");
+  if(T.energy&&T.energy!=="any")bits.push(T.energy==="wiped"?"Wiped":"Charged");
+  if(T.time&&T.time!=="any")bits.push({short:"30 min",mid:"2 hrs",long:"All day"}[T.time]);
+  if((isSgf()||cityKey(city())==="rsv")&&T.dist)bits.push(lab(DIST,T.dist));
+  if(T.weather==="bad")bits.push("Inside only");if(T.host==="yes")bits.push("Hosting");
+  if(T.needs&&T.needs.length)bits.push(T.needs.length+" need"+(T.needs.length>1?"s":""));
+  return bits.filter(Boolean).join(" · ")};
+ const _sv=spinView;spinView=function(){const h=_sv.apply(this,arguments);if(!h.includes('<div class="filters">'))return h;const open=!!S.fOpen;
+  return h.replace('<div class="filters">',`<button class="fsum${open?" open":""}" data-ftoggle="1" aria-expanded="${open}"><div><b>Filters</b><small>${esc(filterSummary())}</small></div><span class="fs-go">${open?"Done":"Edit"}</span></button><div class="filters${open?"":" fclosed"}">`)};
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-ftoggle]");if(!t)return;e.preventDefault();S.fOpen=!S.fOpen;save();
+  const f=t.nextElementSibling;if(f)f.classList.toggle("fclosed",!S.fOpen);t.classList.toggle("open",S.fOpen);t.setAttribute("aria-expanded",S.fOpen);t.querySelector(".fs-go").textContent=S.fOpen?"Done":"Edit";t.querySelector("small").textContent=filterSummary()});
+ document.addEventListener("click",e=>{if(!(e.target.closest&&e.target.closest(".filters button")))return;setTimeout(()=>{const s=document.querySelector(".fsum small");if(s)s.textContent=filterSummary()},0)});
+}
+const st2=document.createElement("style");st2.textContent=`
+.fsum{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 32px);margin:12px 16px 0;padding:12px 14px;border-radius:8px;background:var(--surface);text-align:left;color:var(--ink)}
+.fsum b{display:block;font-size:15px}.fsum small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.3}
+.fs-go{flex:none;font-weight:800;font-size:13.5px;color:var(--brand-text);padding:6px 10px;border-radius:6px;background:var(--bg)}
+.fsum.open{border-radius:8px 8px 0 0}.fsum.open+.filters{margin-top:0;border-radius:0 0 8px 8px}
+.filters.fclosed{display:none}
+.pprow{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:10px 16px 0;padding:10px 12px;border-radius:8px;background:var(--surface);text-align:left;color:var(--ink)}
+.pprow b{display:block;font-size:14.5px}.pprow small{color:var(--muted);font-size:12.5px}.pp-ic{font-size:20px}
+.pp-bar{margin-left:auto;width:70px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.pp-bar i{display:block;height:100%;background:#10B981}.pp-go{color:var(--muted);font-size:20px}`;
+document.head.appendChild(st2);
+})();
+
 </script><script>/* ===================== LAYOUT v3: cleaner Home, Events tab, Explore hub ===================== */
 (function(){
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -4585,9 +4691,11 @@ const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 function todaySlides(){
   const out=[];const push=x=>{if(x&&String(x).trim())out.push(x)};
   push(upNextCard());
+  try{push(dropCard())}catch(e){}
   try{push(starterCard())}catch(e){}
   try{push(nosCard())}catch(e){}
   try{push(typeof liveLocCard==="function"?liveLocCard():"")}catch(e){}
+  try{push(mysteryCard())}catch(e){}
   push(microCard());
   try{push(dareDropCard())}catch(e){}
   try{const today=COUPONS.filter(c=>available(A(c.act))&&couponActiveOn(c,new Date()));
@@ -5852,6 +5960,7 @@ function myProfileView(){
     posts:ms?Math.max(ms.posts,items.length):items.length,followers:ms?ms.followers:"–",following:ms?ms.following:"–",
     chips:[`${st.weeks}-week streak`,`${n} new thing${n===1?"":"s"}`],
     buttons:`<button data-yedit>Edit profile</button><button data-invfriend>Share profile</button>`});
+  if(window.passportRow)h+=passportRow();
   h+=`<div class="yp-tabs"><b>Posts</b></div>`;
   h+=items.length?`<div class="yp-grid">${items.map(tileHTML).join("")}</div>`
     :`<div class="yp-empty"><b>Your check-ins show up here</b><p>Try something new, then post it. Your friends will see it on your profile.</p><button class="post-it" data-goto="spin" style="max-width:260px;margin:12px auto 0">Find my next stop</button></div>`;
