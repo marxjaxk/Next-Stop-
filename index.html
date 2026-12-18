@@ -800,6 +800,11 @@ img{image-rendering:auto}
 @media (prefers-reduced-motion:reduce){#loader .nsl{animation:none;opacity:1;transform:none}}
 .tnrow{padding:12px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08));display:grid;gap:3px}.tnrow small{color:var(--muted)}.tnrow .cg{justify-self:start;margin-top:4px;font-weight:700;color:var(--brand-text,#FF3B30);text-decoration:none}
 .cpn-hl{outline:3px solid #FF3B30;outline-offset:2px;transition:outline-color .6s}
+.cityrow .citychip{min-width:0;max-width:56%;white-space:nowrap}.cc-n{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cityrow{padding:0 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wxchip{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border-radius:4px;padding:7px 10px;font-size:13.5px;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis}.wxchip span{color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.evempty{margin:0 16px 6px;padding:16px;border-radius:8px;background:var(--card,#fff);display:grid;gap:6px}.evempty small{color:var(--muted)}.evempty .evhost{justify-self:start;margin-top:4px;background:#FF3B30;color:#fff;border-radius:6px;padding:10px 14px;font-weight:700;font-size:14px}
+.sheet .wx{margin:8px 0 0}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -1714,9 +1719,10 @@ function topbar(title,extra=""){
 /* =================== FEED =================== */
 function feedView(){
   const seg=`<div class="seg"><button data-seg="friends" class="${feedSeg==='friends'?'on':''}">Following</button><button data-seg="you" class="${feedSeg==='you'?'on':''}">You</button><button data-seg="local" class="${feedSeg==='local'?'on':''}">Near you</button></div>`;
-  let h=topbar(`<div class="wordmark">${NSWORD(34,INK())}</div>`,`<div style="padding:0 16px 6px"><button class="citychip" data-act="city">📍 ${esc(city())} <span>▾</span></button></div>`+seg);
+  let h=topbar(`<div class="wordmark">${NSWORD(34,INK())}</div>`,`<div class="cityrow"><button class="citychip" data-act="city">📍 <em class="cc-n">${esc(city())}</em> <span>▾</span></button>${wxChip()}</div>`+seg);
+  if(feedSeg!=="you")h+=homeEvents();
   if(feedSeg==="friends"||feedSeg==="local"){
-    h+=upNextCard()+wxStrip()+microCard();
+    h+=upNextCard()+microCard();
     h+=`<div class="section"><div class="sec-h"><b>Your challenges</b><a href="#" data-goto="groups">See all</a></div></div>${challengeCards()}`;
     {const today=COUPONS.filter(c=>available(A(c.act))&&couponActiveOn(c,new Date()));if(today.length)h+=`<div class="section"><div class="sec-h"><b>🎟️ Today's deals</b><a href="#" data-goto="deals">See all</a></div></div><div class="minideals">${today.map(c=>couponCard(c)).join("")}</div>`;}
   }
@@ -1729,11 +1735,20 @@ function feedView(){
     h+=feedSeg==="local"&&!isDemo()?E("No check-ins near you yet","Be the first. Tap the dice, go do something new, and post it. People nearby will see it here.")
       :feedSeg==="friends"&&!isDemo()?E("Your feed starts here",`Post what you try, follow people from <a href="#" data-seg="local" style="color:var(--brand-text);font-weight:700">Near you</a>, or <a href="#" data-invfriend style="color:var(--brand-text);font-weight:700">invite a friend</a>.`)
       :E("Nothing yet","Tap the dice, go do something new, and post it here.")}
-  if(feedSeg!=="you"){const up=allEvents().slice(0,3);if(up.length)h+=`<div class="section"><div class="sec-h"><b>Happening soon</b><span style="display:flex;gap:14px">${`<a href="#" data-goto="map">🗺️ Map</a>`}<a href="#" data-host="1">＋ Host</a></span></div></div><div class="evlist">${up.map(evMini).join("")}</div>`}
   posts.forEach((p,i)=>{h+=postCard(p,i);if(feedSeg!=="you"&&i===1)h+=sponsoredPost();if(feedSeg==="friends"&&i===3){const e=SEED_EVENTS[0];if(e&&new Date(e.when)>new Date())h+=eventPost(e)}});
   if(window.NS_DEMO)h+=`<div class="demo">Friend activity shown is sample data for this prototype.</div>`;
   return h;
 }
+/* Home: events come first */
+function homeEvents(){const up=allEvents().slice(0,5);
+  const head=`<div class="section"><div class="sec-h"><b>Happening soon</b><span style="display:flex;gap:14px"><a href="#" data-goto="map">🗺️ Map</a><a href="#" data-host="1">＋ Host</a></span></div></div>`;
+  if(!up.length)return head+`<div class="evempty"><b>No events coming up yet</b><small>Start one and invite people. It shows up here for everyone nearby.</small><button class="evhost" data-host="1">＋ Host an event</button></div>`;
+  return head+`<div class="evlist">${up.map(evMini).join("")}</div>`}
+/* small weather chip at the top; tap for the full forecast */
+function wxChip(){const w=wxDay(new Date());if(!w||!WX.now)return "";
+  return `<button class="wxchip" data-wxchip="1" title="Forecast">${wxIcon(w)} <b>${WX.now.t}°</b> <span>${esc(WX.now.txt||"")}</span></button>`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wxchip]");if(!b)return;e.preventDefault();
+  sheet(`<h3>Weather</h3>${wxStrip()}`)});
 function evMini(e){const c=CAT[e.cat]||CAT.social,d=new Date(e.when);
   return `<button data-ev="${e.id}" class="evmini"><div class="evdate" style="background:${evBg(e,c.g)}"><small>${d.toLocaleDateString([], {month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(e.t)}</b><small>${evWhen(e).split(" · ")[1]} · ${esc((e.place||"").replace(/ Springfield MO$/,""))}</small><small>${esc((e.price||BUDGET_L[e.c]).split(/[·—]/)[0].trim())} · ${esc(evHost(e).n.split(" ")[0])} hosting · ${evCount(e)} going${S.rsvp[e.id]?" · <span style='color:var(--brand-text);font-weight:700'>You're in</span>":""}</small></div></button>`}
 function eventPost(e){const h=evHost(e),c=CAT[e.cat]||CAT.social,w=wxDay(new Date(e.when));
