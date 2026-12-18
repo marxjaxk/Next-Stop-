@@ -837,6 +837,13 @@ html,body{overscroll-behavior-y:contain}
 .vbadge{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#1D9BF0;color:#fff;margin-left:4px;vertical-align:-2px}
 .safetips{display:grid;gap:10px;margin:12px 0 14px}.safetips>div{background:var(--bg);border-radius:8px;padding:10px 12px;display:grid;gap:2px}.safetips small{color:var(--muted)}
 .setgroups{padding:4px 16px 6px;display:grid;gap:14px}.setg-h{font-size:12.5px;font-weight:800;color:var(--muted);margin:0 2px 6px}.setg-c{background:var(--card,#fff);border-radius:10px;overflow:hidden}.setg-c>.sbtn{margin:0!important;border-radius:0!important;border-bottom:1px solid var(--line,rgba(0,0,0,.06))}.setg-c>.sbtn:last-child{border-bottom:0}.setg-c>.bizbanner{margin:0!important;border-radius:0!important}
+.fgo{display:flex!important;align-items:center;gap:6px;color:var(--ink)!important;font-weight:700;margin-top:3px}.fgavs{display:inline-flex}.fgav{position:relative;width:20px;height:20px;border-radius:50%;background:#0E0F12;color:#fff;font-size:8.5px;font-style:normal;display:grid;place-items:center;overflow:hidden;border:2px solid var(--card,#fff);margin-left:-6px}.fgav:first-child{margin-left:0}.fgav i{font-style:normal}.fgav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.skel{display:flex;gap:12px;align-items:center;background:var(--card,#fff);border-radius:10px;padding:12px;margin:0 0 8px}.skel>div{flex:1;display:grid;gap:7px}.sk-d{width:52px;height:52px;border-radius:8px;flex:none}.sk-l{display:block;height:11px;border-radius:6px}.sk-l.w1{width:75%}.sk-l.w2{width:55%}.sk-l.w3{width:40%}
+.sk-d,.sk-l{background:linear-gradient(90deg,var(--bg) 25%,rgba(0,0,0,.04) 50%,var(--bg) 75%);background-size:300% 100%;animation:skm 1.2s ease-in-out infinite}@keyframes skm{from{background-position:100% 0}to{background-position:0 0}}@media (prefers-reduced-motion:reduce){.sk-d,.sk-l{animation:none}}
+.noscard{background:var(--card,#fff);border-radius:10px;padding:14px 16px;display:grid;gap:8px}.noscard small{color:var(--muted)}.noschips{display:flex;flex-wrap:wrap;gap:6px}.noschips button{padding:7px 12px;border-radius:999px;background:var(--bg);font-weight:700;font-size:13px}.noschips button.on{background:#0E0F12;color:#fff}.nosrow{display:flex;gap:12px;align-items:center}.nossave{background:#FF3B30;color:#fff;border-radius:8px;padding:9px 16px;font-weight:800}.nosskip{color:var(--muted);font-weight:700;font-size:13px}
+.admg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}.admc{background:var(--card,#fff);border-radius:10px;padding:12px 14px;display:grid;gap:2px}.admc b{font-size:24px}.admc small{color:var(--muted);font-size:12.5px}.admc.hl{outline:2px solid #FF3B30}
+.admbars{display:flex;align-items:flex-end;gap:4px;height:110px;padding:0 16px}.admbars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}.admbars i{display:block;width:100%;background:#FF3B30;border-radius:3px 3px 0 0;min-height:2px}.admbars small{font-size:10px;color:var(--muted)}
+.admbtns{display:grid;gap:8px;padding:16px}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -1793,6 +1800,7 @@ function evNearMe(e){
 function evScore(e){const hrs=(new Date(e.when)-Date.now())/36e5;
   let v=2*tasteOf(e.cat);
   if(S.rsvp[e.id])v+=8;if(e.host==="me")v+=6;if(e.plan)v+=6;
+  v+=3*Math.min(3,fgoList(e).length);
   const h=evHost(e);if(e.host!=="me"&&h&&h.fol)v+=3;
   v+=Math.min(e.going||0,20)/5;
   v+=5*Math.exp(-Math.max(0,hrs)/36);            /* sooner is better */
@@ -1804,7 +1812,10 @@ const VBADGE=`<span class="vbadge" title="Verified business"><svg width="12" hei
 function tonightCards(){if(!isSgf())return [];const t=ymd(new Date());
   return (window.NS_TONIGHT||[]).filter(x=>x.day===t).map(x=>({tn:1,id:"tn"+x.id,day:x.day,biz:x.biz_name,what:x.performer?"Live: "+x.performer:x.special,more:x.performer&&x.special?x.special:"",time:x.start_time||"",cat:x.performer?"music":"food",sc:4+2*tasteOf(x.performer?"music":"food")}))}
 function tonightMini(x){return `<button class="evmini" data-tnopen="${esc(x.day)}" data-tncat="${esc(x.cat)}"><div class="evdate tn"><small>TONIGHT</small><b>${x.cat==="music"?"&#9835;":"&#9733;"}</b></div><div class="evtxt"><b>${esc(x.what)}</b><small>${esc(x.biz)}${VBADGE}${x.time?" · "+esc(x.time):""}</small>${x.more?`<small>${esc(x.more)}</small>`:""}</div></button>`}
+function evSkeleton(n){return `<div class="evlist">${Array.from({length:n},()=>`<div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i><i class="sk-l w3"></i></div></div>`).join("")}</div>`}
+function stillSyncing(){const a=window.NSAPI;return !!(a&&a.on&&a.user&&!window.NS_SYNCED)}
 function homeEvents(){
+  if(stillSyncing())return `<div class="section"><div class="sec-h"><b>Happening near you</b></div></div>`+evSkeleton(3);
   const hid=S.evHide||{};{const cut=Date.now()-30*864e5;let ch=0;for(const k in hid)if(!(hid[k]>cut)){delete hid[k];ch=1}if(ch)save()}
   const evs=allEvents().filter(e=>!hid[e.id]&&evNearMe(e)).map(e=>({e,sc:evScore(e)}));
   const items=[...evs,...tonightCards().map(x=>({x,sc:x.sc}))].sort((a,b)=>b.sc-a.sc).slice(0,6);
@@ -1824,7 +1835,12 @@ function wxChip(){const w=wxDay(new Date());if(!w||!WX.now)return "";
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wxchip]");if(!b)return;e.preventDefault();
   sheet(`<h3>Weather</h3>${wxStrip()}`)});
 function evMini(e){const c=CAT[e.cat]||CAT.social,d=new Date(e.when);
-  return `<button data-ev="${e.id}" class="evmini"><div class="evdate" style="background:${evBg(e,c.g)}"><small>${d.toLocaleDateString([], {month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(e.t)}</b><small>${evWhen(e).split(" · ")[1]} · ${esc((e.place||"").replace(/ Springfield MO$/,""))}</small><small>${esc((e.price||BUDGET_L[e.c]).split(/[·—]/)[0].trim())} · ${esc(evHost(e).n.split(" ")[0])} hosting · ${evCount(e)} going${S.rsvp[e.id]?" · <span style='color:var(--brand-text);font-weight:700'>You're in</span>":""}</small></div></button>`}
+  return `<button data-ev="${e.id}" class="evmini"><div class="evdate" style="background:${evBg(e,c.g)}"><small>${d.toLocaleDateString([], {month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(e.t)}</b><small>${evWhen(e).split(" · ")[1]} · ${esc((e.place||"").replace(/ Springfield MO$/,""))}</small><small>${esc((e.price||BUDGET_L[e.c]).split(/[·—]/)[0].trim())} · ${esc(evHost(e).n.split(" ")[0])} hosting · ${evCount(e)} going${S.rsvp[e.id]?" · <span style='color:var(--brand-text);font-weight:700'>You're in</span>":""}</small>${fgoLine(e)}</div></button>`}
+function fgoList(e){const m=window.NS_FGO;return m&&Object.prototype.hasOwnProperty.call(m,e.id)?m[e.id]:[]}
+function fgoLine(e){const L=fgoList(e);if(!L.length)return "";
+  const av=L.slice(0,3).map(f=>`<span class="fgav">${f.av?`<img src="${esc(f.av)}" alt="" loading="lazy" onerror="this.remove()">`:""}<i>${esc(initials(f.name||"?"))}</i></span>`).join("");
+  const first=esc((L[0].name||"A friend").split(" ")[0]);
+  return `<small class="fgo"><span class="fgavs">${av}</span>${L.length===1?first+" is going":first+" + "+(L.length-1)+" friend"+(L.length>2?"s":"")+" going"}</small>`}
 function eventPost(e){const h=evHost(e),c=CAT[e.cat]||CAT.social,w=wxDay(new Date(e.when));
   return `<div class="post"><div class="ph"><div class="av" style="background:${h.c}">${initials(h.n)}</div><div class="who"><b>${esc(h.n)}</b><small>is hosting an event · ${esc(visLabel(e))}</small>${statusPill(e)}</div></div>
   <h3>${esc(e.t)}</h3><div class="note">${esc(e.d)}</div>
@@ -4561,6 +4577,7 @@ function todaySlides(){
   const out=[];const push=x=>{if(x&&String(x).trim())out.push(x)};
   push(upNextCard());
   try{push(starterCard())}catch(e){}
+  try{push(nosCard())}catch(e){}
   try{push(typeof liveLocCard==="function"?liveLocCard():"")}catch(e){}
   push(microCard());
   try{push(dareDropCard())}catch(e){}
@@ -4605,6 +4622,7 @@ function evPass(e,f){const d=new Date(e.when);
   return e.cat===f}
 function eventsView(){
   const hid=S.evHide||{};
+  if(stillSyncing())return topbar(`<h1>Events</h1>`)+evSkeleton(5);
   let h=topbar(`<h1>Events</h1>`,`<div class="evchips">${EVF.map(([k,l])=>`<button data-evf="${k}" class="${evFilter===k?"on":""}">${l}</button>`).join("")}</div>`);
   h+=`<div class="evtools"><button data-goto="map">🗺️ Map view</button><button data-host="1" class="pri">＋ Host an event</button></div>`;
   const all=allEvents();
@@ -4740,7 +4758,7 @@ tourStart=function(){if(document.getElementById("loader")){setTimeout(tourStart,
     ov.innerHTML=`<button class="in-skip" data-inskip>Skip</button><div class="in-art"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${x.ic}</svg></div>
       <h2>${esc(x.t)}</h2><p>${esc(x.b)}</p><div class="in-dots">${INTRO.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
       <button class="in-go" data-innext>${last?"Find my first idea":"Next"}</button>`;
-    ov.querySelector("[data-inskip]").onclick=()=>{ov.remove();tourEnd(false)};
+    ov.querySelector("[data-inskip]").onclick=()=>{ov.remove();tourEnd(false);const y=window.scrollY;render();window.scrollTo(0,y)};
     ov.querySelector("[data-innext]").onclick=()=>{if(last){ov.remove();tourEnd(true)}else{i++;draw()}}};
   draw()};
 function starterCard(){if(S.starterDone)return "";
@@ -4776,6 +4794,7 @@ function decorateSettings(){if(tab!=="you")return;const st=document.querySelecto
   const top=document.querySelector("#app > .top");if(!top||!/Settings/.test(top.textContent))return;st.dataset.g="1";
   const items=[...st.children];const box=document.createElement("div");box.className="setgroups";
   const bizEls=[...document.querySelectorAll("#app [data-modq],#app [data-bizq],#app [data-mybiz]")].filter(x=>!st.contains(x));
+  if(window.NSAPI&&NSAPI.isAdmin){const ab=document.createElement("button");ab.className="bizbanner";ab.dataset.goto="admin";ab.innerHTML=`<div><b>Dashboard</b><small>Users, events, deals and reports at a glance.</small></div><span class="go2">Open</span>`;ab.onclick=e=>{e.preventDefault();tab="admin";render()};bizEls.unshift(ab)}
   const used=new Set();
   SET_GROUPS.forEach(([name,re])=>{const L=items.filter(x=>!used.has(x)&&re.test(x.textContent));if(!L.length)return;L.forEach(x=>used.add(x));
     const g=document.createElement("div");g.className="setg";g.innerHTML=`<div class="setg-h">${esc(name)}</div>`;const c=document.createElement("div");c.className="setg-c";L.forEach(x=>c.appendChild(x));g.appendChild(c);box.appendChild(g)});
@@ -4787,8 +4806,39 @@ function decorateSettings(){if(tab!=="you")return;const st=document.querySelecto
   const acct=document.querySelector("#app > .ysacct, #app > .nsacct");const anchor=acct||top;anchor.after(box);
   const ph=document.createElement("div");ph.className="section";ph.innerHTML=`<div class="sec-h"><b>Your progress</b></div>`;box.after(ph);
   st.remove()}
+/* ---------- one-time "anything to skip?" card (sign-up no longer asks) ---------- */
+const NOS_OPTS=[["alcohol","Alcohol"],["heights","Heights"],["crowds","Big crowds"],["cold","Outdoors in the cold"],["late","Late nights"]];
+function nosCard(){if(S.nosAsked||!S.profile||(S.profile.nos||[]).length)return "";
+  return `<div class="noscard"><b>Anything we should skip?</b><small>We'll never suggest these. Change it anytime in Edit preferences.</small>
+    <div class="noschips">${NOS_OPTS.map(([k,l])=>`<button data-nosk="${k}" class="${(window.__nosPick||{})[k]?"on":""}">${l}</button>`).join("")}</div>
+    <div class="nosrow"><button class="nossave" data-nossave="1">Save</button><button class="nosskip" data-nosskip="1">Nothing, I'm open</button></div></div>`}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-nosk],[data-nossave],[data-nosskip]");if(!t)return;e.preventDefault();
+  if(t.dataset.nosk){t.classList.toggle("on");const k=t.dataset.nosk;window.__nosPick=window.__nosPick||{};window.__nosPick[k]=t.classList.contains("on");return}
+  const card=t.closest(".noscard");const picked=[...(card?card.querySelectorAll("[data-nosk].on"):[])].map(b=>b.dataset.nosk);
+  if(t.dataset.nossave)S.profile.nos=picked;S.nosAsked=1;save();const y=window.scrollY;render();window.scrollTo(0,y);
+  toast(t.dataset.nossave&&picked.length?"Got it. We'll skip those.":"Noted. Everything's on the table.")});
+/* ---------- admin dashboard ---------- */
+function adminView(){
+  let h=topbar(`<div class="ttlb"><button class="backrow" data-goto="you">${I.chev}You</button><h1>Dashboard</h1></div>`);
+  h+=`<div id="adm"><div class="evlist">${evSkeleton(4)}</div></div>`;
+  setTimeout(loadAdmin,0);return h}
+async function loadAdmin(){const box=document.getElementById("adm");if(!box)return;const a=window.NSAPI;
+  if(!a||!a.isAdmin){box.innerHTML=`<div class="yp-empty"><b>Admins only</b></div>`;return}
+  let d;try{d=await a.adminStats()}catch(e){box.innerHTML=`<div class="yp-empty"><b>Couldn't load the numbers</b><p>${esc(e.message||"")}</p></div>`;return}
+  if(!document.body.contains(box))return;
+  const n=v=>Number(v||0).toLocaleString();
+  const card=(v,l,hl)=>`<div class="admc ${hl?"hl":""}"><b>${n(v)}</b><small>${l}</small></div>`;
+  const days=(d.signups_by_day||[]),mx=Math.max(1,...days.map(x=>x.n));
+  box.innerHTML=`<div class="ssec2"><b>People</b></div><div class="admg">${card(d.users,"Total users")}${card(d.new_users_7d,"New this week")}${card(d.active_7d,"Active this week")}${card(d.push_devices,"Phones with alerts")}</div>
+   ${days.length?`<div class="ssec2"><b>Sign-ups, last 14 days</b></div><div class="admbars">${days.map(x=>`<div title="${esc(String(x.day))}: ${n(x.n)}"><i style="height:${Math.round(x.n/mx*100)}%"></i><small>${esc(String(x.day).slice(8,10))}</small></div>`).join("")}</div>`:""}
+   <div class="ssec2"><b>Activity</b></div><div class="admg">${card(d.events_upcoming,"Upcoming events")}${card(d.plans_upcoming,"Plans with friends")}${card(d.rsvps_7d,"RSVPs this week")}${card(d.posts_7d,"Check-ins this week")}${card(d.groups,"Groups")}</div>
+   <div class="ssec2"><b>Businesses</b></div><div class="admg">${card(d.businesses,"Approved")}${card(d.biz_apps_new,"Waiting for approval",d.biz_apps_new>0)}${card(d.deals_live,"Live deals")}${card(d.claims_7d,"Deals claimed this week")}${card(d.claims_total,"Deals claimed, all time")}${card(d.tonight_posts_7d,"Tonight posts this week")}</div>
+   <div class="ssec2"><b>Safety</b></div><div class="admg">${card(d.reports_open,"Open reports",d.reports_open>0)}${card(d.banned,"Suspended accounts")}</div>
+   ${(d.top_towns||[]).length?`<div class="ssec2"><b>Top towns</b></div>`+(d.top_towns||[]).map(t=>`<div class="svrow"><b>${esc(t.city)}</b><small>${n(t.n)} people</small></div>`).join(""):""}
+   <div class="admbtns"><button class="post-it" data-modq="1">Review reports</button><button class="post-it ghost" data-bizq="1">Business applications</button></div>`}
 const _rd=render;
-render=function(){if(tab==="events"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=eventsView()+tabbar();bind();window.scrollTo(0,0);return}const r=_rd.apply(this,arguments);try{decorateProfile()}catch(e){}try{decorateSettings()}catch(e){}return r};
+render=function(){if(tab==="admin"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=adminView()+tabbar();bind();window.scrollTo(0,0);return}
+  if(tab==="events"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=eventsView()+tabbar();bind();window.scrollTo(0,0);return}const r=_rd.apply(this,arguments);try{decorateProfile()}catch(e){}try{decorateSettings()}catch(e){}return r};
 })();
 </script>
 <script>
@@ -6081,6 +6131,15 @@ api.tonightSheet=tonightSheet;api.open=o=>openTarget(o);
   setTimeout(()=>{const b=document.querySelector('[data-claim="'+CSS.escape(id)+'"]'),card=b&&b.closest(".cpn");
     if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.classList.add("cpn-hl");setTimeout(()=>card.classList.remove("cpn-hl"),2400)}},120);
 }}
+
+/* ---------- friends going + first sync done + admin dashboard numbers ---------- */
+async function pullFriendsGoing(){if(!uid())return;try{const L=await rpc("friends_going",{});const m={};
+  (L||[]).forEach(r=>{(m[r.event_id]=m[r.event_id]||[]).push({id:r.user_id,name:r.name||"",av:r.avatar_url?publicUrl(r.avatar_url):""})});window.NS_FGO=m}catch(e){console.warn("friends going",e)}}
+function syncDone(){const first=!window.NS_SYNCED;window.NS_SYNCED=true;
+  if(first&&S.profile&&["feed","events"].includes(tab)&&!document.querySelector(".ob,.welcome")){const y=window.scrollY;render();window.scrollTo(0,y)}}
+setTimeout(syncDone,10000);
+{const _pf=api.pull;api.pull=async function(){try{await _pf.apply(this,arguments)}finally{try{await Promise.race([pullFriendsGoing(),new Promise(r=>setTimeout(r,6000))])}catch(e){}syncDone()}}}
+api.adminStats=()=>rpc("admin_stats",{});
 
 /* boot */
 if(uid())api.pull();else pullDeals();
