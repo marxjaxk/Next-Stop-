@@ -805,6 +805,9 @@ img{image-rendering:auto}
 .wxchip{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border-radius:4px;padding:7px 10px;font-size:13.5px;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis}.wxchip span{color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .evempty{margin:0 16px 6px;padding:16px;border-radius:8px;background:var(--card,#fff);display:grid;gap:6px}.evempty small{color:var(--muted)}.evempty .evhost{justify-self:start;margin-top:4px;background:#FF3B30;color:#fff;border-radius:6px;padding:10px 14px;font-weight:700;font-size:14px}
 .sheet .wx{margin:8px 0 0}
+.evwrap{position:relative}.evwrap .evmini{width:100%;padding-right:38px}.evx{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:var(--bg);color:var(--muted);font-size:18px;line-height:1;display:grid;place-items:center}
+.evdate.tn{background:#0E0F12;color:#fff}.evdate.tn small{color:#FF3B30}
+.evtip{padding:2px 16px 8px;font-size:12px;color:var(--muted)}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -1739,11 +1742,50 @@ function feedView(){
   if(window.NS_DEMO)h+=`<div class="demo">Friend activity shown is sample data for this prototype.</div>`;
   return h;
 }
-/* Home: events come first */
-function homeEvents(){const up=allEvents().slice(0,5);
-  const head=`<div class="section"><div class="sec-h"><b>Happening soon</b><span style="display:flex;gap:14px"><a href="#" data-goto="map">🗺️ Map</a><a href="#" data-host="1">＋ Host</a></span></div></div>`;
-  if(!up.length)return head+`<div class="evempty"><b>No events coming up yet</b><small>Start one and invite people. It shows up here for everyone nearby.</small><button class="evhost" data-host="1">＋ Host an event</button></div>`;
-  return head+`<div class="evlist">${up.map(evMini).join("")}</div>`}
+/* Home: events come first, only ones near you, ranked by what you like (learns from what you open, RSVP to, do and hide) */
+function tasteMap(){S.taste=S.taste||{};return S.taste}
+function bumpTaste(cat,n){const k=CAT2INT[cat]||cat;if(!k||!/^[a-z]{2,20}$/.test(k))return;const t=tasteMap();if(!Object.prototype.hasOwnProperty.call(t,k)||typeof t[k]!=="number")t[k]=0;t[k]=Math.max(-6,Math.min(12,(t[k]||0)+n));save()}
+let _doneCats=null,_doneN=-1;
+function doneCats(){if(_doneN===S.done.length&&_doneCats)return _doneCats;const m={};
+  S.done.forEach(d=>{const a=A(d.id);if(a){const k=CAT2INT[a.cat]||a.cat;m[k]=(m[k]||0)+1}});_doneN=S.done.length;return _doneCats=m}
+function tasteOf(cat){const k=CAT2INT[cat]||cat,t=tasteMap();let v=Object.prototype.hasOwnProperty.call(t,k)&&typeof t[k]==="number"?t[k]:0;
+  if((S.profile&&S.profile.interests||[]).includes(k))v+=3;
+  const dc=doneCats();v+=Math.min(4,(Object.prototype.hasOwnProperty.call(dc,k)?dc[k]:0)*0.5);
+  return v}
+function evDistMi(e){if(!S.home||e.lat==null||e.lng==null)return null;const R=3959,r=x=>x*Math.PI/180,dLa=r(e.lat-S.home.lat),dLo=r(e.lng-S.home.lng);
+  const q=Math.sin(dLa/2)**2+Math.cos(r(S.home.lat))*Math.cos(r(e.lat))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
+function evNearMe(e){
+  if(e.host==="me"||S.rsvp[e.id]||e.plan||e.vis==="group"||e.vis==="private")return true;   /* yours, or you were invited */
+  const mi=evDistMi(e);if(mi!=null)return mi<=40;
+  const ec=(e.srv?e.hcity:"")||"Springfield, MO";
+  const a=cityKey(ec),b=cityKey(city());
+  if(a||b)return a===b;
+  return (ec.split(",")[0]||"").trim().toLowerCase()===townName().toLowerCase()}
+function evScore(e){const hrs=(new Date(e.when)-Date.now())/36e5;
+  let v=2*tasteOf(e.cat);
+  if(S.rsvp[e.id])v+=8;if(e.host==="me")v+=6;if(e.plan)v+=6;
+  const h=evHost(e);if(e.host!=="me"&&h&&h.fol)v+=3;
+  v+=Math.min(e.going||0,20)/5;
+  v+=5*Math.exp(-Math.max(0,hrs)/36);            /* sooner is better */
+  if(hrs>24*21)v-=3;                                /* far-off events drop a bit */
+  return v}
+function tonightCards(){if(!isSgf())return [];const t=ymd(new Date());
+  return (window.NS_TONIGHT||[]).filter(x=>x.day===t).map(x=>({tn:1,id:"tn"+x.id,day:x.day,biz:x.biz_name,what:x.performer?"Live: "+x.performer:x.special,more:x.performer&&x.special?x.special:"",time:x.start_time||"",cat:x.performer?"music":"food",sc:4+2*tasteOf(x.performer?"music":"food")}))}
+function tonightMini(x){return `<button class="evmini" data-tnopen="${esc(x.day)}" data-tncat="${esc(x.cat)}"><div class="evdate tn"><small>TONIGHT</small><b>${x.cat==="music"?"&#9835;":"&#9733;"}</b></div><div class="evtxt"><b>${esc(x.what)}</b><small>${esc(x.biz)}${x.time?" · "+esc(x.time):""}</small>${x.more?`<small>${esc(x.more)}</small>`:""}</div></button>`}
+function homeEvents(){
+  const hid=S.evHide||{};{const cut=Date.now()-30*864e5;let ch=0;for(const k in hid)if(!(hid[k]>cut)){delete hid[k];ch=1}if(ch)save()}
+  const evs=allEvents().filter(e=>!hid[e.id]&&evNearMe(e)).map(e=>({e,sc:evScore(e)}));
+  const items=[...evs,...tonightCards().map(x=>({x,sc:x.sc}))].sort((a,b)=>b.sc-a.sc).slice(0,6);
+  const head=`<div class="section"><div class="sec-h"><b>Happening near you</b><span style="display:flex;gap:14px"><a href="#" data-goto="map">🗺️ Map</a><a href="#" data-host="1">＋ Host</a></span></div></div>`;
+  if(!items.length)return head+`<div class="evempty"><b>Nothing posted near ${esc(townName())} yet</b><small>Start one and invite people. It shows up here for everyone nearby.</small><button class="evhost" data-host="1">＋ Host an event</button></div>`;
+  return head+`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):`<div class="evwrap">${evMini(it.e)}${it.e.host==="me"||S.rsvp[it.e.id]?"":`<button class="evx" data-evhide="${esc(it.e.id)}" aria-label="Not for me">&times;</button>`}</div>`).join("")}</div><div class="evtip">Picked for you. The more you RSVP, open and hide, the better this gets.</div>`}
+/* learning signals */
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-evhide],[data-tnopen],[data-ev],[data-rsvp]");if(!t)return;
+  if(t.dataset.evhide){e.preventDefault();e.stopPropagation();const ev=EV(t.dataset.evhide);S.evHide=S.evHide||{};S.evHide[t.dataset.evhide]=Date.now();if(ev)bumpTaste(ev.cat,-2);else save();render();toast("Got it. You'll see less like that.");return}
+  if(t.dataset.tnopen){e.preventDefault();bumpTaste(t.dataset.tncat,1);if(window.NSAPI&&NSAPI.tonightSheet)NSAPI.tonightSheet(t.dataset.tnopen);return}
+  if(t.dataset.ev){const ev=EV(t.dataset.ev);if(ev)bumpTaste(ev.cat,1);return}
+  if(t.dataset.rsvp){const ev=EV(t.dataset.rsvp);if(ev&&!S.rsvp[ev.id])bumpTaste(ev.cat,3)}
+},true);
 /* small weather chip at the top; tap for the full forecast */
 function wxChip(){const w=wxDay(new Date());if(!w||!WX.now)return "";
   return `<button class="wxchip" data-wxchip="1" title="Forecast">${wxIcon(w)} <b>${WX.now.t}°</b> <span>${esc(WX.now.txt||"")}</span></button>`}
@@ -4595,7 +4637,7 @@ async function hydrate(){
   const since=new Date(Date.now()-3*36e5).toISOString();
   const evs=await rest("events","select=*,rsvps(count)&starts_at=gte."+since+"&order=starts_at.asc&limit=300");
   const ids=[...new Set(evs.map(e=>e.host))];
-  const people=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,level,avatar_url"):[];
+  const people=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name,level,avatar_url,city"):[];
   const P=Object.fromEntries(people.map(p=>[p.id,p]));
   const mine=await rest("rsvps","user_id=eq."+me+"&select=event_id");
   const myR=new Set(mine.map(r=>r.event_id));
@@ -4610,7 +4652,7 @@ async function hydrate(){
   evs.forEach(e=>{
     const ev={id:e.id,srv:1,host:person(e.host,P[e.host]),t:e.title,d:e.descr||"",when:loc(e.starts_at),place:e.place||"",c:Math.min(3,Math.max(0,e.cost|0)),cat:e.cat||"social",
       open:e.visibility==="friends"?"friends":"anyone",vis:(e.visibility==="anyone"||e.visibility==="friends")?"public":e.visibility,group:e.group_id||undefined,
-      status:e.status,going:(e.rsvps&&e.rsvps[0]&&e.rsvps[0].count)||0,price:e.price_text||"",photo:e.photo_path?publicUrl(e.photo_path):undefined,plan:!!e.is_plan};
+      status:e.status,going:(e.rsvps&&e.rsvps[0]&&e.rsvps[0].count)||0,price:e.price_text||"",photo:e.photo_path?publicUrl(e.photo_path):undefined,plan:!!e.is_plan,hcity:(P[e.host]&&P[e.host].city)||"",lat:e.lat,lng:e.lng};
     api.srvEvents.add(e.id);
     if(e.status==="pending"&&e.group_id&&e.host!==me){(S.grp.queue[e.group_id]=S.grp.queue[e.group_id]||[]).push(ev)}
     else SEED_EVENTS.push(ev);
