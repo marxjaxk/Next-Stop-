@@ -808,6 +808,35 @@ img{image-rendering:auto}
 .evwrap{position:relative}.evwrap .evmini{width:100%;padding-right:38px}.evx{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:var(--bg);color:var(--muted);font-size:18px;line-height:1;display:grid;place-items:center}
 .evdate.tn{background:#0E0F12;color:#fff}.evdate.tn small{color:#FF3B30}
 .evtip{padding:2px 16px 8px;font-size:12px;color:var(--muted)}
+.today{margin:0 0 6px}.tsc{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:0 16px;scroll-padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tsc::-webkit-scrollbar{display:none}
+.tslide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column}.tslide>*{margin-left:0!important;margin-right:0!important;margin-top:0!important;flex:1;width:100%!important;max-width:none!important;box-sizing:border-box}
+.tdots{display:flex;justify-content:center;gap:6px;padding:8px 0 2px}.tdots i{width:6px;height:6px;border-radius:50%;background:var(--line,rgba(0,0,0,.18))}.tdots i.on{background:#FF3B30;width:16px;border-radius:3px}
+.tcount{font-size:12.5px;color:var(--muted)}
+.tdeal{display:grid;gap:3px;text-align:left;background:var(--card,#fff);border-radius:8px;padding:14px 16px;border-left:4px solid #FF3B30}.tdeal .tk{font-size:12px;font-weight:800;color:#FF3B30}.tdeal small{color:var(--muted)}.tdeal .tgo{font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:2px;margin-top:4px}
+.evchips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 10px;scrollbar-width:none}.evchips::-webkit-scrollbar{display:none}.evchips button{flex:none;padding:7px 13px;border-radius:999px;background:var(--bg);font-weight:700;font-size:13.5px}.evchips button.on{background:#0E0F12;color:#fff}
+.evtools{display:flex;gap:8px;padding:12px 16px 0}.evtools button{flex:1;padding:11px;border-radius:8px;background:var(--card,#fff);font-weight:700;font-size:14px}.evtools button.pri{background:#FF3B30;color:#fff}
+.hub{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 16px 4px}.hubt{display:grid;gap:2px;text-align:left;background:var(--card,#fff);border-radius:10px;padding:14px}.hubt .hi{line-height:0;color:#FF3B30}.ttlb{display:flex;flex-direction:column;align-items:flex-start;gap:0}.ttlb .backrow{padding:0;margin:0 0 2px;font-size:13px}.hubt b{font-size:15px;margin-top:6px}.hubt small{color:var(--muted);font-size:12.5px}
+.sfil{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}.sfil::-webkit-scrollbar{display:none}.sfil button{flex:none;padding:6px 12px;border-radius:999px;background:var(--bg);font-weight:700;font-size:13px}.sfil button.on{background:#0E0F12;color:#fff}
+.plusfab{position:fixed;right:max(16px,calc(50% - 224px));bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:#FF3B30;color:#fff;font-size:32px;font-weight:300;line-height:1;box-shadow:0 6px 18px rgba(255,59,48,.35);z-index:15;display:grid;place-items:center}body:has(.sheet-bg) .plusfab,body:has(.ob) .plusfab{display:none}
+.plusl{display:grid;gap:8px;margin-top:10px}.plusopt{display:flex;align-items:center;gap:12px;text-align:left;padding:12px;border-radius:10px;background:var(--bg)}.plusopt b{display:block;font-size:15px}.plusopt small{color:var(--muted);font-size:12.5px}.pki{width:40px;height:40px;border-radius:10px;background:#0E0F12;color:#fff;display:grid;place-items:center;flex:none}.pki svg{width:22px;height:22px}
+.evgo{position:absolute;right:10px;bottom:10px;padding:5px 11px;border-radius:999px;background:var(--bg);font-weight:800;font-size:12.5px;color:var(--ink)}.evgo.on{background:#FF3B30;color:#fff}.evwrap .evmini{padding-right:44px;padding-bottom:38px}
+.ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));width:30px;height:30px;border-radius:50%;border:3px solid #FF3B30;border-top-color:transparent;z-index:60;opacity:0;pointer-events:none;transform:translate(-50%,0)}.ptr.spin{opacity:1;animation:ptrs .7s linear infinite}@keyframes ptrs{from{transform:translate(-50%,40px) rotate(0)}to{transform:translate(-50%,40px) rotate(360deg)}}
+.yp-tabs{display:flex;gap:0}.yp-tabs button{flex:1;padding:10px 0;font-weight:800;font-size:14px;color:var(--muted);border-bottom:2px solid transparent}.yp-tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.ypsaved{padding:4px 0 20px}.ssec2{padding:14px 16px 6px;font-size:13px;color:var(--muted)}.svrow{display:grid;gap:2px;text-align:left;width:calc(100% - 32px);margin:0 16px 8px;padding:12px 14px;border-radius:8px;background:var(--card,#fff);text-decoration:none;color:inherit}.svrow small{color:var(--muted)}
+html,body{overscroll-behavior-y:contain}
+.intro{position:fixed;inset:0;z-index:1000;background:#0E0F12;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(40px + env(safe-area-inset-top)) 28px calc(28px + env(safe-area-inset-bottom))}
+.intro .in-skip{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;color:rgba(255,255,255,.7);font-weight:700;font-size:15px}
+.intro .in-art{width:150px;height:150px;border-radius:40px;background:rgba(255,59,48,.14);color:#FF3B30;display:grid;place-items:center;margin-bottom:28px}
+.intro h2{font-size:28px;line-height:1.15;margin:0 0 12px;max-width:340px}.intro p{font-size:16px;line-height:1.45;color:rgba(255,255,255,.78);max-width:330px;margin:0}
+.in-dots{display:flex;gap:6px;margin:28px 0}.in-dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.3)}.in-dots i.on{width:20px;background:#FF3B30}
+.in-go{width:100%;max-width:360px;padding:16px;border-radius:12px;background:#FF3B30;color:#fff;font-weight:800;font-size:17px}
+.starter{background:var(--card,#fff);border-radius:10px;padding:14px 16px;display:grid;gap:8px}.st-h{display:flex;justify-content:space-between;align-items:center}.st-h span{font-size:12.5px;color:var(--muted);font-weight:700}
+.st-bar{height:6px;border-radius:3px;background:var(--bg);overflow:hidden}.st-bar i{display:block;height:100%;background:#FF3B30}
+.st-it{display:flex;align-items:center;gap:10px;text-align:left;font-weight:700;font-size:14px;padding:4px 0}.st-it.ok{color:var(--muted);text-decoration:line-through}.st-c{width:22px;height:22px;border-radius:50%;border:2px solid var(--line,rgba(0,0,0,.2));display:grid;place-items:center;font-size:12px;flex:none}.st-it.ok .st-c{background:#FF3B30;border-color:#FF3B30;color:#fff}
+.st-hide{justify-self:start;font-size:12.5px;color:var(--muted);font-weight:700;padding-top:2px}
+.vbadge{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#1D9BF0;color:#fff;margin-left:4px;vertical-align:-2px}
+.safetips{display:grid;gap:10px;margin:12px 0 14px}.safetips>div{background:var(--bg);border-radius:8px;padding:10px 12px;display:grid;gap:2px}.safetips small{color:var(--muted)}
+.setgroups{padding:4px 16px 6px;display:grid;gap:14px}.setg-h{font-size:12.5px;font-weight:800;color:var(--muted);margin:0 2px 6px}.setg-c{background:var(--card,#fff);border-radius:10px;overflow:hidden}.setg-c>.sbtn{margin:0!important;border-radius:0!important;border-bottom:1px solid var(--line,rgba(0,0,0,.06))}.setg-c>.sbtn:last-child{border-bottom:0}.setg-c>.bizbanner{margin:0!important;border-radius:0!important}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -1300,7 +1329,7 @@ function couponWhen(c){if(c.srv){const dd=c.days.length===7?"Every day":c.days.s
 function couponCard(c,opts={}){const a=A(c.act),now=new Date(),live=couponActiveOn(c,now),got=S.wallet&&S.wallet[c.id];
  return `<div class="cpn ${live?'live':''}"><div class="cstub">${cine(a)}<div class="cval">${esc(c.value)}</div></div>
   <div class="cbody">${c.special?`<span class="cspecial">${esc(c.special)}</span>`:live?`<span class="ctoday">Today${c.until?` · until ${esc(c.until)}`:""}</span>`:`<span class="cnext">${esc(couponWhen(c))}</span>`}
-  <b>${esc(c.title)}</b><small>${esc(c.biz)} · ${c.srv?esc(c.place||"Springfield"):`~${a.m||"—"} min`}</small>${c.srv&&c.descr?`<small>${esc(c.descr)}</small>`:""}
+  <b>${esc(c.title)}</b><small>${esc(c.biz)}${c.srv?VBADGE:""} · ${c.srv?esc(c.place||"Springfield"):`~${a.m||"—"} min`}</small>${c.srv&&c.descr?`<small>${esc(c.descr)}</small>`:""}
   <div class="crow"><button data-claim="${c.id}" class="${got?'got':''}">${got?(got.used?"Used ✓":"In wallet"):"Claim"}</button>${c.srv?`<button data-dirq="${esc((c.place||c.biz)+" Springfield MO")}" class="cg">Directions</button>`:`<button data-open="${c.act}" class="cg">View</button>`}</div></div></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dirq]");if(!b)return;e.preventDefault();e.stopPropagation();window.open(gmap(b.dataset.dirq),"_blank","noopener")},true);
 function dealsView(){
@@ -1769,22 +1798,25 @@ function evScore(e){const hrs=(new Date(e.when)-Date.now())/36e5;
   v+=5*Math.exp(-Math.max(0,hrs)/36);            /* sooner is better */
   if(hrs>24*21)v-=3;                                /* far-off events drop a bit */
   return v}
+function evRow(e){const mine=e.host==="me",go=!!S.rsvp[e.id];
+  return `<div class="evwrap" data-swipe="${esc(e.id)}">${evMini(e)}${mine||go?"":`<button class="evx" data-evhide="${esc(e.id)}" aria-label="Not for me">&times;</button>`}${mine?"":`<button class="evgo ${go?"on":""}" data-rsvp="${esc(e.id)}">${go?"Going &#10003;":"I'm in"}</button>`}</div>`}
+const VBADGE=`<span class="vbadge" title="Verified business"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>`;
 function tonightCards(){if(!isSgf())return [];const t=ymd(new Date());
   return (window.NS_TONIGHT||[]).filter(x=>x.day===t).map(x=>({tn:1,id:"tn"+x.id,day:x.day,biz:x.biz_name,what:x.performer?"Live: "+x.performer:x.special,more:x.performer&&x.special?x.special:"",time:x.start_time||"",cat:x.performer?"music":"food",sc:4+2*tasteOf(x.performer?"music":"food")}))}
-function tonightMini(x){return `<button class="evmini" data-tnopen="${esc(x.day)}" data-tncat="${esc(x.cat)}"><div class="evdate tn"><small>TONIGHT</small><b>${x.cat==="music"?"&#9835;":"&#9733;"}</b></div><div class="evtxt"><b>${esc(x.what)}</b><small>${esc(x.biz)}${x.time?" · "+esc(x.time):""}</small>${x.more?`<small>${esc(x.more)}</small>`:""}</div></button>`}
+function tonightMini(x){return `<button class="evmini" data-tnopen="${esc(x.day)}" data-tncat="${esc(x.cat)}"><div class="evdate tn"><small>TONIGHT</small><b>${x.cat==="music"?"&#9835;":"&#9733;"}</b></div><div class="evtxt"><b>${esc(x.what)}</b><small>${esc(x.biz)}${VBADGE}${x.time?" · "+esc(x.time):""}</small>${x.more?`<small>${esc(x.more)}</small>`:""}</div></button>`}
 function homeEvents(){
   const hid=S.evHide||{};{const cut=Date.now()-30*864e5;let ch=0;for(const k in hid)if(!(hid[k]>cut)){delete hid[k];ch=1}if(ch)save()}
   const evs=allEvents().filter(e=>!hid[e.id]&&evNearMe(e)).map(e=>({e,sc:evScore(e)}));
   const items=[...evs,...tonightCards().map(x=>({x,sc:x.sc}))].sort((a,b)=>b.sc-a.sc).slice(0,6);
-  const head=`<div class="section"><div class="sec-h"><b>Happening near you</b><span style="display:flex;gap:14px"><a href="#" data-goto="map">🗺️ Map</a><a href="#" data-host="1">＋ Host</a></span></div></div>`;
+  const head=`<div class="section"><div class="sec-h"><b>Happening near you</b><span style="display:flex;gap:14px"><a href="#" data-goto="events">See all</a><a href="#" data-host="1">＋ Host</a></span></div></div>`;
   if(!items.length)return head+`<div class="evempty"><b>Nothing posted near ${esc(townName())} yet</b><small>Start one and invite people. It shows up here for everyone nearby.</small><button class="evhost" data-host="1">＋ Host an event</button></div>`;
-  return head+`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):`<div class="evwrap">${evMini(it.e)}${it.e.host==="me"||S.rsvp[it.e.id]?"":`<button class="evx" data-evhide="${esc(it.e.id)}" aria-label="Not for me">&times;</button>`}</div>`).join("")}</div><div class="evtip">Picked for you. The more you RSVP, open and hide, the better this gets.</div>`}
+  return head+`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):evRow(it.e)).join("")}</div><div class="evtip">Picked for you. The more you RSVP, open and hide, the better this gets.</div>`}
 /* learning signals */
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-evhide],[data-tnopen],[data-ev],[data-rsvp]");if(!t)return;
   if(t.dataset.evhide){e.preventDefault();e.stopPropagation();const ev=EV(t.dataset.evhide);S.evHide=S.evHide||{};S.evHide[t.dataset.evhide]=Date.now();if(ev)bumpTaste(ev.cat,-2);else save();render();toast("Got it. You'll see less like that.");return}
   if(t.dataset.tnopen){e.preventDefault();bumpTaste(t.dataset.tncat,1);if(window.NSAPI&&NSAPI.tonightSheet)NSAPI.tonightSheet(t.dataset.tnopen);return}
   if(t.dataset.ev){const ev=EV(t.dataset.ev);if(ev)bumpTaste(ev.cat,1);return}
-  if(t.dataset.rsvp){const ev=EV(t.dataset.rsvp);if(ev&&!S.rsvp[ev.id])bumpTaste(ev.cat,3)}
+  if(t.dataset.rsvp){const ev=EV(t.dataset.rsvp);if(ev&&!S.rsvp[ev.id]&&(S.safetySeen||ev.host==="me"))bumpTaste(ev.cat,3)}
 },true);
 /* small weather chip at the top; tap for the full forecast */
 function wxChip(){const w=wxDay(new Date());if(!w||!WX.now)return "";
@@ -2187,7 +2219,7 @@ function evSheet(e){if(!e)return;const h=evHost(e),c=CAT[e.cat]||CAT.social,w=wx
    <p style="font-size:15px;color:var(--ink2);line-height:1.45">${esc(e.d||"")}</p>
    ${(e.link||e.phone)?`<div class="kbtns" style="margin-top:0">${e.phone?`<a href="${telHref(e.phone)}">📞 ${esc(e.phone)}</a>`:""}${e.link?`<a href="${esc(e.link)}" target="_blank" rel="noopener">🌐 Tickets / info</a>`:""}</div>`:""}
    ${e.place?`<a class="maplink" href="${mapsUrl({q:e.place})}" target="_blank" rel="noopener"><div>Get directions<small>${esc(e.place)}</small></div>${I.arrow}</a>`:""}
-   ${e.host==="me"?`<button class="post-it" style="background:var(--bg);color:var(--heart)" id="evDel">Cancel event</button>`:`<button class="post-it" id="evGo" style="${S.rsvp[e.id]?'background:var(--night)':''}">${S.rsvp[e.id]?"✓ You're going — tap to undo":"I'm going"}</button>`}`);
+   ${e.host==="me"?`<button class="post-it" style="background:var(--bg);color:var(--heart)" id="evDel">Cancel event</button>`:`<button class="post-it" id="evGo" data-evid="${esc(e.id)}" style="${S.rsvp[e.id]?'background:var(--night)':''}">${S.rsvp[e.id]?"✓ You're going — tap to undo":"I'm going"}</button>`}`);
   const g=bg.querySelector("#evGo");if(g)g.onclick=()=>{toggleRsvp(e.id);bg.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
   const d=bg.querySelector("#evDel");if(d)d.onclick=async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent="Tap again to cancel it";return}
     if(d.disabled)return;d.disabled=true;d.textContent="Canceling\u2026";
@@ -4159,7 +4191,7 @@ const TOUR=[
  {tab:"spin",sel:".filters",t:"Tune it in seconds",b:"Change who's coming, your budget, how far you'll drive and the vibe. The spin only picks things that fit."},
  {tab:"spin",sel:".tabbar [data-tab=spin]",t:"Spin from anywhere",b:"This button is always here. After you do the thing, tap Did it, add a photo and log your first."},
  {tab:"explore",sel:".catchips",t:"Or browse what you're into",b:"Holidays & Deals, Missouri Day Trips, food, outdoors, networking, faith and more. Every idea shows real places near you."},
- {tab:"feed",sel:".tabbar [data-tab=feed]",t:"See who's going",b:"Home shows what friends tried, events happening soon and holiday picks. Tap I'm going and show up. That's how you meet people."},
+ {tab:"feed",sel:".tabbar [data-tab=feed]",t:"See who's going",b:"Home shows events near you first, today's dare and deals, then what friends tried. Tap I'm going and show up. That's how you meet people."},
  {tab:"groups",sel:".glist",t:"Join a group",b:"Groups are people who want to try new things too. Post an event or spin a random one, and the group leader approves it before it goes live."},
  {tab:"you",sel:".tabbar [data-tab=you]",t:"Your progress",b:"Your firsts, streak, saved spots and plans live here. You can also set your home base and distance, and replay this tour."},
  {final:1,t:"One new thing a week",b:"That's it. Small steps, every week. Ready for your first one?"},
@@ -4331,7 +4363,7 @@ showMapCard=function(){const el=$("#mcard");if(!el)return;
 };
 /* ===================== SEARCH (the magnifier in the top bar) =====================
    One box for ideas, places, events, groups and people. */
-let srchQ="";
+let srchQ="",srchF="all";const SFIL=[["all","All"],["events","Events"],["deals","Deals"],["places","Places"],["ideas","Ideas"],["groups","Groups"],["people","People"]];
 const sNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9$ ]+/g," ");
 const sScore=(title,q)=>{const t=sNorm(title);return t.startsWith(q)?3:t.includes(" "+q)?2:t.includes(q)?1:0};
 const sWhen=iso=>{const d=new Date(iso);return d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};
@@ -4347,12 +4379,14 @@ function searchRun(q){
   const places=nearbyPlaces().filter(p=>tokIn(p.r[0]+" "+p.r[1]+" "+p.cat+" "+p.r[2])).sort((a,b)=>sScore(b.r[0],qn)-sScore(a.r[0],qn)||a.mi-b.mi);
   const events=allEvents().filter(e=>tokIn(e.t+" "+(e.d||"")+" "+(e.place||"")));
   const groups=allGroups().filter(g=>tokIn(g.n+" "+(g.d||"")));
-  return {ideas,places,events,groups,q1};
+  const deals=(typeof COUPONS!=="undefined"?COUPONS:[]).filter(c=>{try{return available(A(c.act))&&tokIn(c.title+" "+c.biz+" "+(c.descr||"")+" "+c.value+" "+(c.place||""))}catch(e){return false}});
+  const tonight=(window.NS_TONIGHT||[]).filter(t=>t.day>=ymd(new Date())&&tokIn(t.biz_name+" "+(t.performer||"")+" "+(t.special||"")+" "+(t.place||"")));
+  return {ideas,places,events,groups,deals,tonight,q1};
 }
 const SCAT={food:"fork",drink:"cup",outdoors:"compass",water:"compass",music:"music",art:"edit",social:"users",active:"bolt",learning:"edit",culture:"ticket",nightlife:"moon",volunteer:"heart",wellness:"heart",cave:"moon"};
 const ideaIco=(a,c)=>{if(!window.ICO_K)return c.e;const e=EMO_ICON(c.e);return e===ICO_K("pin")?ICO_K(SCAT[a.cat]||"spark"):e};
 function searchSheet(){
-  const bg=sheet(`<div class="srch"><span>${I.search}</span><input id="sq" type="search" placeholder="Search ideas, places, events, people" value="${esc(srchQ)}" autocomplete="off" enterkeyhint="search"><button class="sq-x" aria-label="Clear">✕</button></div><div id="sres"></div>`);
+  const bg=sheet(`<div class="srch"><span>${I.search}</span><input id="sq" type="search" placeholder="Search events, deals, places, people" value="${esc(srchQ)}" autocomplete="off" enterkeyhint="search"><button class="sq-x" aria-label="Clear">✕</button></div><div class="sfil">${SFIL.map(([k,l])=>`<button data-sf="${k}" class="${srchF===k?"on":""}">${l}</button>`).join("")}</div><div id="sres"></div>`);
   bg.classList.add("srchsheet");const sh=bg.querySelector(".sheet");sh.style.minHeight="82vh";
   const inp=bg.querySelector("#sq"),box=bg.querySelector("#sres");let pT=null,seq=0;
   const row=(k,id,ic,t,s,bgc)=>`<button class="srow" data-sk="${k}" data-sid="${esc(String(id))}"><span class="sic" ${bgc?`style="background:${bgc}"`:""}>${ic}</span><span class="stx"><b>${esc(t)}</b>${s?`<small>${esc(s)}</small>`:""}</span></button>`;
@@ -4367,21 +4401,27 @@ function searchSheet(){
     else if(k==="pl"){const p=nearbyPlaces().find(x=>x.k===id);if(p)placeSheet(p)}
     else if(k==="ev"){bg.remove();evSheet(EV(id))}
     else if(k==="g"){bg.remove();groupSheet(id)}
-    else if(k==="u"){window.NSAPI&&NSAPI.profileSheet(id)}});
+    else if(k==="u"){window.NSAPI&&NSAPI.profileSheet(id)}
+    else if(k==="dl"){bg.remove();const c=COUPONS.find(x=>x.id===id);if(c&&c.srv&&window.NSAPI&&NSAPI.open&&NSAPI.user)NSAPI.open("deal:"+id);else{tab="deals";render()}}
+    else if(k==="tn"){if(window.NSAPI&&NSAPI.tonightSheet)NSAPI.tonightSheet(id)}});
   const draw=()=>{srchQ=inp.value;bg.querySelector(".sq-x").style.visibility=srchQ?"visible":"hidden";const R=searchRun(srchQ);
     if(!R){box.innerHTML=`<div class="ssec"><b>Try</b></div><div class="schips">${["coffee","hiking","trivia","free","date night","live music","volunteer","tacos","pottery","sunset"].map(s=>`<button data-sq="${s}">${s}</button>`).join("")}</div>`;
       box.querySelectorAll("[data-sq]").forEach(b=>b.onclick=()=>{inp.value=b.dataset.sq;draw();people()});return}
-    let h="";
-    if(R.events.length)h+=sec("Events")+R.events.slice(0,5).map(e=>row("ev",e.id,(window.ICO_K?ICO_K("cal"):""),e.t,sWhen(e.when)+(e.place?" · "+e.place.replace(/ Springfield MO$/,""):""))).join("");
-    if(R.ideas.length)h+=sec(`Ideas <span>${R.ideas.length}</span>`,R.ideas.length>6?`<a href="#" data-sall>See all</a>`:"")+R.ideas.slice(0,6).map(a=>{const c=catOf(a);return row("idea",a.id,ideaIco(a,c),a.t,(a.p?a.p+" · ":"")+["Free","$","$$","$$$"][a.c||0]+" · Level "+a.l,c.g)}).join("");
-    if(R.places.length)h+=sec(`Places <span>${R.places.length}</span>`)+R.places.slice(0,8).map(p=>row("pl",p.k,(window.ICO_K?ICO_K("pin"):""),p.r[0],p.cat+(p.mi?` · ${minTxt(driveMin(p.mi*1.2))}`:""))).join("");
-    if(R.groups.length)h+=sec("Groups")+R.groups.slice(0,5).map(g=>row("g",g.id,(window.ICO_K?ICO_K("users"):""),g.n,(g.members?g.members+" members · ":"")+(g.vis==="private"?"Private":"Public"))).join("");
-    h+=`<div id="speople"></div>`;
-    if(!R.events.length&&!R.ideas.length&&!R.places.length&&!R.groups.length)h=`<div class="empty" style="padding:18px 4px">No matches for "${esc(srchQ.trim())}" near ${esc(townName())}. Try one word, like "coffee" or "hike".</div>`+h;
+    let h="";const F=srchF,lim=n=>F==="all"?n:40,show=k=>F==="all"||F===k;
+    if(show("events")&&R.tonight.length)h+=sec("Tonight & coming up")+R.tonight.slice(0,lim(4)).map(t=>row("tn",t.day,(window.ICO_K?ICO_K("music"):""),t.performer?"Live: "+t.performer:t.special,t.biz_name+(t.start_time?" · "+t.start_time:"")+(t.day!==ymd(new Date())?" · "+new Date(t.day+"T12:00").toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"}):""))).join("");
+    if(show("deals")&&R.deals.length)h+=sec("Deals")+R.deals.slice(0,lim(4)).map(c=>row("dl",c.id,(window.ICO_K?ICO_K("ticket"):""),c.value+" · "+c.title,c.biz+(c.place?" · "+c.place:""))).join("");
+    if(!show("events"))R.events=[];if(!show("ideas"))R.ideas=[];if(!show("places"))R.places=[];if(!show("groups"))R.groups=[];
+    if(R.events.length)h+=sec("Events")+R.events.slice(0,lim(5)).map(e=>row("ev",e.id,(window.ICO_K?ICO_K("cal"):""),e.t,sWhen(e.when)+(e.place?" · "+e.place.replace(/ Springfield MO$/,""):""))).join("");
+    if(R.ideas.length)h+=sec(`Ideas <span>${R.ideas.length}</span>`,R.ideas.length>6?`<a href="#" data-sall>See all</a>`:"")+R.ideas.slice(0,lim(6)).map(a=>{const c=catOf(a);return row("idea",a.id,ideaIco(a,c),a.t,(a.p?a.p+" · ":"")+["Free","$","$$","$$$"][a.c||0]+" · Level "+a.l,c.g)}).join("");
+    if(R.places.length)h+=sec(`Places <span>${R.places.length}</span>`)+R.places.slice(0,lim(8)).map(p=>row("pl",p.k,(window.ICO_K?ICO_K("pin"):""),p.r[0],p.cat+(p.mi?` · ${minTxt(driveMin(p.mi*1.2))}`:""))).join("");
+    if(R.groups.length)h+=sec("Groups")+R.groups.slice(0,lim(5)).map(g=>row("g",g.id,(window.ICO_K?ICO_K("users"):""),g.n,(g.members?g.members+" members · ":"")+(g.vis==="private"?"Private":"Public"))).join("");
+    h+=show("people")?`<div id="speople"></div>`:"";
+    if(!R.events.length&&!R.ideas.length&&!R.places.length&&!R.groups.length&&!(show("deals")&&R.deals.length)&&!(show("events")&&R.tonight.length)&&F!=="people")h=`<div class="empty" style="padding:18px 4px">No matches for "${esc(srchQ.trim())}" near ${esc(townName())}. Try one word, like "coffee" or "hike".</div>`+h;
     box.innerHTML=h;bindRows(box);
     const all=box.querySelector("[data-sall]");if(all)all.onclick=e=>{e.preventDefault();bg.remove();browseQ=srchQ;browseN=40;tab="browse";render();window.scrollTo(0,0)};
   };
   inp.oninput=()=>{draw();people()};
+  bg.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>{srchF=b.dataset.sf;bg.querySelectorAll("[data-sf]").forEach(x=>x.classList.toggle("on",x===b));draw();people()});
   inp.onkeydown=e=>{if(e.key==="Enter")inp.blur()};
   bg.querySelector(".sq-x").onclick=()=>{inp.value="";draw();people();inp.focus()};
   draw();people();setTimeout(()=>inp.focus(),60);
@@ -4513,7 +4553,245 @@ function start(){mo.observe(document.body,{childList:true,subtree:true,character
 function boot(){walk(document.body);start();const _t=document.title;document.title=_t.replace(RE,"").trim()}
 if(document.body)boot();else document.addEventListener("DOMContentLoaded",boot);
 })();
-</script><script>
+</script><script>/* ===================== LAYOUT v3: cleaner Home, Events tab, Explore hub ===================== */
+(function(){
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+/* ---------- Home: events, one swipeable Today card, then the feed ---------- */
+function todaySlides(){
+  const out=[];const push=x=>{if(x&&String(x).trim())out.push(x)};
+  push(upNextCard());
+  try{push(starterCard())}catch(e){}
+  try{push(typeof liveLocCard==="function"?liveLocCard():"")}catch(e){}
+  push(microCard());
+  try{push(dareDropCard())}catch(e){}
+  try{const today=COUPONS.filter(c=>available(A(c.act))&&couponActiveOn(c,new Date()));
+    if(today.length)push(`<button class="tdeal" data-goto="deals"><span class="tk">Today's deals</span><b>${today.length} deal${today.length===1?"":"s"} near you</b><small>${esc(today[0].value)} · ${esc(today[0].title)}</small><span class="tgo">See deals ${I.chev}</span></button>`)}catch(e){}
+  try{push(flashbackCard())}catch(e){}
+  try{const d=new Date(),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();if(d.getDate()>=last-3)push(regretCard())}catch(e){}
+  return out}
+function todayCard(){const sl=todaySlides();if(!sl.length)return "";
+  return `<div class="section"><div class="sec-h"><b>Today</b>${sl.length>1?`<span class="tcount">Swipe for more</span>`:""}</div></div>
+   <div class="today"><div class="tsc">${sl.map(x=>`<div class="tslide">${x}</div>`).join("")}</div>${sl.length>1?`<div class="tdots">${sl.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>`:""}</div>`}
+document.addEventListener("scroll",e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains("tsc"))return;
+  const i=Math.round(t.scrollLeft/Math.max(1,t.clientWidth));const d=t.parentNode.querySelectorAll(".tdots i");d.forEach((x,k)=>x.classList.toggle("on",k===i))},true);
+function feedPosts(){let h="";let posts=[];const mine=S.myPosts.map(p=>({...p,me:1}));
+  if(feedSeg==="friends")posts=isDemo()?[...mine,...SEED]:[...mine,...SEED.filter(p=>p.fol)].sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(feedSeg==="you")posts=mine;
+  if(feedSeg==="local")posts=isDemo()?[...SEED].reverse():SEED.filter(p=>!p.a||available(A(p.a)));
+  if(feedSeg!=="you")h+=`<div class="section"><div class="sec-h"><b>${feedSeg==="local"?"Check-ins near you":"From people you follow"}</b></div></div>`;
+  if(!posts.length){const E=(t,b)=>`<div class="empty" style="padding-top:30px"><b style="color:var(--ink);font-size:17px;display:block;margin:8px 0 4px">${t}</b>${b}</div>`;
+    h+=feedSeg==="local"&&!isDemo()?E("No check-ins near you yet","Be the first. Tap the dice, go do something new, and post it. People nearby will see it here.")
+      :feedSeg==="friends"&&!isDemo()?E("Your feed starts here",`Post what you try, follow people from <a href="#" data-seg="local" style="color:var(--brand-text);font-weight:700">Near you</a>, or <a href="#" data-invfriend style="color:var(--brand-text);font-weight:700">invite a friend</a>.`)
+      :E("Nothing yet","Tap the dice, go do something new, and post it here.")}
+  posts.forEach((p,i)=>{h+=postCard(p,i);if(feedSeg!=="you"&&i===1)h+=sponsoredPost();if(feedSeg==="friends"&&i===3){const e=SEED_EVENTS[0];if(e&&new Date(e.when)>new Date())h+=eventPost(e)}});
+  if(window.NS_DEMO)h+=`<div class="demo">Friend activity shown is sample data for this prototype.</div>`;
+  return h}
+feedView=function(){
+  const seg=`<div class="seg"><button data-seg="friends" class="${feedSeg==='friends'?'on':''}">Following</button><button data-seg="you" class="${feedSeg==='you'?'on':''}">You</button><button data-seg="local" class="${feedSeg==='local'?'on':''}">Near you</button></div>`;
+  const live=S.liveLoc&&S.home&&S.home.live;
+  let h=topbar(`<div class="wordmark">${NSWORD(34,INK())}</div>`,`<div class="cityrow"><button class="citychip" data-act="city">${live?'<i class="livedot"></i>':'📍 '}<em class="cc-n">${esc(city())}</em> <span>▾</span></button>${wxChip()}</div>`+seg);
+  if(feedSeg!=="you"){h+=homeEvents();h+=todayCard()}
+  h+=feedPosts();
+  return h};
+
+/* ---------- Events tab ---------- */
+let evFilter="all";
+const EVF=[["all","For you"],["tonight","Tonight"],["weekend","This weekend"],["going","Going"],["free","Free"],["outdoors","Outdoors"],["food","Food"],["music","Music"],["active","Active"],["night","Night out"],["art","Art"],["social","Social"]];
+function inWeekend(d){const n=new Date(),day=n.getDay(),fri=new Date(n);fri.setHours(0,0,0,0);fri.setDate(fri.getDate()+((5-day+7)%7));if(day===6||day===0)fri.setDate(fri.getDate()-(day===6?1:2));
+  const end=new Date(fri);end.setDate(end.getDate()+3);return d>=fri&&d<end&&d>=new Date(Date.now()-3*36e5)}
+function evPass(e,f){const d=new Date(e.when);
+  if(f==="all")return true;if(f==="tonight")return ymd(d)===ymd(new Date());if(f==="weekend")return inWeekend(d);
+  if(f==="going")return e.host==="me"||!!S.rsvp[e.id];if(f==="free")return (e.c|0)===0||/free/i.test(e.price||"");
+  return e.cat===f}
+function eventsView(){
+  const hid=S.evHide||{};
+  let h=topbar(`<h1>Events</h1>`,`<div class="evchips">${EVF.map(([k,l])=>`<button data-evf="${k}" class="${evFilter===k?"on":""}">${l}</button>`).join("")}</div>`);
+  h+=`<div class="evtools"><button data-goto="map">🗺️ Map view</button><button data-host="1" class="pri">＋ Host an event</button></div>`;
+  const all=allEvents();
+  if(evFilter==="all"){const mine=all.filter(e=>e.host==="me"||S.rsvp[e.id]);
+    if(mine.length)h+=`<div class="section"><div class="sec-h"><b>Your plans</b><span class="tcount">${mine.length} coming up</span></div></div><div class="evlist">${mine.map(evRow).join("")}</div>`}
+  let list=all.filter(e=>!has(hid,e.id)&&evNearMe(e)&&evPass(e,evFilter));
+  if(evFilter==="all")list=list.filter(e=>!(e.host==="me"||S.rsvp[e.id]));
+  const items=list.map(e=>({e,sc:evScore(e),t:e.when}));
+  if(["all","tonight","music","food"].includes(evFilter))tonightCards().filter(x=>evFilter==="all"||evFilter==="tonight"||x.cat===evFilter).forEach(x=>items.push({x,sc:x.sc,t:ymd(new Date())+"T"+"18:00"}));
+  items.sort(evFilter==="all"?(a,b)=>b.sc-a.sc:(a,b)=>String(a.t).localeCompare(String(b.t)));
+  const lab=evFilter==="all"?"Picked for you":(EVF.find(f=>f[0]===evFilter)||[0,""])[1];
+  h+=`<div class="section"><div class="sec-h"><b>${esc(lab)}</b><span class="tcount">near ${esc(townName())}</span></div></div>`;
+  h+=items.length?`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):evRow(it.e)).join("")}</div>`
+    :`<div class="evempty"><b>Nothing ${evFilter==="all"?"":"like that "}near ${esc(townName())} yet</b><small>Start one and invite people. It shows up here for everyone nearby.</small><button class="evhost" data-host="1">＋ Host an event</button></div>`;
+  if(evFilter==="all"&&items.length)h+=`<div class="evtip">Picked for you. RSVP, open and hide events and this gets better.</div>`;
+  return h}
+window.eventsView=eventsView;
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-evf]");if(!b)return;e.preventDefault();evFilter=b.dataset.evf;const y=window.scrollY;render();window.scrollTo(0,y)});
+
+/* ---------- Explore: a hub at the top, "This month" in one place, events moved to their tab ---------- */
+const _ex=exploreView;
+exploreView=function(){
+  const gs=groupsSectionHTML;let h;groupsSectionHTML=()=>"";try{h=_ex.apply(this,arguments)}finally{groupsSectionHTML=gs}
+  const a=h.indexOf('<div class="section"><div class="sec-h"><b>📅 Events near you</b>'),bEnd='<button class="hostbtn" data-host="1">＋ Host your own event</button>',b=h.indexOf(bEnd);
+  if(a>0&&b>a)h=h.slice(0,a)+h.slice(b+bEnd.length);
+  let nDeals=0;try{nDeals=COUPONS.filter(c=>available(A(c.act))&&couponActiveOn(c,new Date())).length}catch(e){}
+  const sv=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const IC={events:ICAL,deals:sv('<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/>'),groups:sv('<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>'),map:sv('<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>')};
+  const tile=(go,ic,t,sub)=>`<button class="hubt" data-goto="${go}"><span class="hi">${ic}</span><b>${t}</b><small>${sub}</small></button>`;
+  const hub=`<div class="hub">${tile("events",IC.events,"Events",allEvents().filter(evNearMe).length+" near you")}${tile("deals",IC.deals,"Deals",nDeals?nDeals+" today":"Local savings")}${tile("groups",IC.groups,"Groups","And challenges")}${tile("map",IC.map,"Map","What's close")}</div>`;
+  let month="";try{month+=newTownCard()}catch(e){}try{month+=holidayFeedBlock()||""}catch(e){}try{month+=seasonalHTML()}catch(e){}try{month+=invitesHTML()}catch(e){}try{month+=flashHTML()}catch(e){}
+  const k=h.indexOf('<div class="section">');
+  const ins=hub+month;
+  return k>0?h.slice(0,k)+ins+h.slice(k):h+ins};
+
+/* ---------- Groups & challenges in one place ---------- */
+const _gv=groupsView;
+groupsView=function(){let h=_gv.apply(this,arguments);
+  h=h.replace(`<h1>Challenges</h1>`,`<div class="ttlb"><button class="backrow" data-goto="explore">${I.chev}Explore</button><h1>Groups</h1></div>`);
+  h=h.replace('<div class="sec-h"><b>Active</b></div>','<div class="sec-h"><b>Challenges</b></div>');
+  try{const g=groupsSectionHTML();if(g){if(h.includes(g))h=h.replace(g,"");const k=h.indexOf('<div class="section">');h=k>0?h.slice(0,k)+g+h.slice(k):h+g}}catch(e){}
+  return h};
+
+/* ---------- tab bar: Home · Events · dice · Explore · You ---------- */
+const EXPLORE_TABS=["explore","groups","deals","browse","cat","map","biz","plus"];
+tabbar=function(){const on=k=>k==="explore"?EXPLORE_TABS.includes(tab):tab===k;
+  const t=(k,ic,l)=>`<button data-tab="${k}" class="${on(k)?'on':''}">${ic}${l}</button>`;
+  const fab=["feed","events","explore","groups"].includes(tab)?`<button class="plusfab" data-plus aria-label="Create">+</button>`:"";
+  return fab+`<div class="tabbar"><div class="in">${t("feed",I.home,"Home")}${t("events",ICAL,"Events")}<button data-tab="spin" class="${tab==='spin'?'on':''}"><div class="fab">${I.dice}</div></button>${t("explore",I.compass,"Explore")}${t("you",I.user,"You")}</div></div>`};
+const ICAL='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+/* ---------- one + button for everything you create ---------- */
+function plusSheet(){const biz=window.NSAPI&&NSAPI.myBiz&&NSAPI.myBiz[0];
+  const opt=(k,t,d,ic)=>`<button class="plusopt" data-pk="${k}"><span class="pki">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
+  const sv=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const bg=sheet(`<h3>Create</h3><div class="plusl">
+    ${opt("did","I did something new","Post it and earn your stamp",sv('<path d="M20 6 9 17l-5-5"/>'))}
+    ${opt("host","Host an event","Open to people near you",ICAL)}
+    ${opt("plan","Plan with friends","Pick a time and invite them",sv('<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M19 8v6M16 11h6"/>'))}
+    ${biz?opt("deal","Post a deal or tonight's special","For "+esc(biz.name),sv('<path d="M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 1 0-6V6H3z"/>')):""}
+    ${opt("spin","Find me something to do","Spin the dice",I.dice)}</div>`);
+  bg.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{const k=b.dataset.pk;bg.remove();
+    if(k==="did")checkinSheet();else if(k==="host")hostSheet();else if(k==="plan"){if(window.NSAPI&&NSAPI.on)inviteSheet(null);else toast("Sign in to plan with friends.")}
+    else if(k==="deal"&&biz)NSAPI.bizSheet(biz.id);else if(k==="spin"){tab="spin";render()}})}
+function checkinSheet(){
+  const bg=sheet(`<h3>What did you do?</h3><small>Find it, then post it.</small><div class="srch" style="margin-top:10px"><span>${I.search}</span><input id="ciq" type="search" placeholder="e.g. pottery, hike, trivia" autocomplete="off"></div><div id="cires"></div>`);
+  const inp=bg.querySelector("#ciq"),box=bg.querySelector("#cires");
+  const pick=a=>`<button class="srow" data-ci="${a.id}"><span class="sic" style="background:${catOf(a).g}"></span><span class="stx"><b>${esc(a.t)}</b><small>${esc(a.p||"")}</small></span></button>`;
+  const draw=()=>{const q=inp.value.trim();let L;
+    if(!q){const ids=[...(S.plans||[]).map(p=>p.act),...(S.saved||[])];L=ids.map(A).filter(Boolean).slice(0,8);
+      box.innerHTML=(L.length?`<div class="ssec"><b>Your plans and saved</b></div>`:`<div class="empty" style="padding:14px 4px">Type what you did.</div>`)+L.map(pick).join("")}
+    else{const R=searchRun(q);L=R?R.ideas.slice(0,12):[];box.innerHTML=L.length?L.map(pick).join(""):`<div class="empty" style="padding:14px 4px">Nothing matches. Try one word.</div>`}
+    box.querySelectorAll("[data-ci]").forEach(b=>b.onclick=()=>{const a=A(+b.dataset.ci);if(!a)return;bg.remove();compose(a)})};
+  inp.oninput=draw;draw();setTimeout(()=>inp.focus(),60)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-plus]");if(!b)return;e.preventDefault();plusSheet()});
+/* ---------- swipe left on an event to hide it ---------- */
+(function(){let el=null,x0=0,y0=0,dx=0,lock=0;
+  document.addEventListener("touchstart",e=>{const w=e.target.closest&&e.target.closest("[data-swipe]");if(!w||w.querySelector(".evx")==null)return;el=w;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=0},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!el)return;const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;
+    if(!lock){if(Math.abs(x)<8&&Math.abs(y)<8)return;lock=Math.abs(x)>Math.abs(y)?1:2}
+    if(lock!==1){el=null;return}dx=Math.min(0,x);el.style.transform=`translateX(${dx}px)`;el.style.opacity=String(1+dx/300)},{passive:true});
+  document.addEventListener("touchcancel",()=>{if(!el)return;const w=el;el=null;w.style.transform="";w.style.opacity=""});
+  document.addEventListener("touchend",()=>{if(!el)return;const w=el;el=null;
+    if(dx<-90){w.style.transition="transform .2s,opacity .2s";w.style.transform="translateX(-110%)";w.style.opacity="0";const b=w.querySelector("[data-evhide]");setTimeout(()=>b&&b.click(),180)}
+    else{w.style.transition="transform .2s,opacity .2s";w.style.transform="";w.style.opacity="";setTimeout(()=>{w.style.transition=""},220)}});
+})();
+/* ---------- pull down to refresh (Home and Events) ---------- */
+(function(){let y0=null,pull=0,ind=null;
+  const on=()=>(tab==="feed"||tab==="events")&&!document.querySelector(".sheet-bg,.ob,.welcome");
+  document.addEventListener("touchstart",e=>{if(!on()||window.scrollY>0)return;y0=e.touches[0].clientY;pull=0},{passive:true});
+  document.addEventListener("touchmove",e=>{if(y0==null)return;pull=e.touches[0].clientY-y0;if(pull<=0||window.scrollY>0){pull=0;if(ind)ind.style.opacity="0";return}
+    if(!ind){ind=document.createElement("div");ind.className="ptr";document.body.appendChild(ind)}
+    const p=Math.min(pull,110);ind.style.opacity=String(Math.min(1,p/70));ind.style.transform=`translate(-50%,${p*0.6}px) rotate(${p*3}deg)`;ind.classList.toggle("ready",p>=70)},{passive:true});
+  document.addEventListener("touchcancel",()=>{y0=null;pull=0;if(ind){ind.remove();ind=null}});
+  document.addEventListener("touchend",async()=>{if(y0==null)return;const go=pull>=70;y0=null;pull=0;if(!ind)return;const d=ind;ind=null;
+    if(!go){d.remove();return}d.classList.add("spin");
+    try{const a=window.NSAPI;const jobs=[];if(a&&a.pull)jobs.push(a.pull());if(a&&a.pullTonight)jobs.push(a.pullTonight(true));if(a&&a.pullDeals)jobs.push(a.pullDeals());await Promise.race([Promise.all(jobs),new Promise(r=>setTimeout(r,8000))])}catch(e){}
+    d.remove();const y=window.scrollY;render();window.scrollTo(0,y);toast("Up to date")});
+})();
+/* ---------- profile: Posts | Saved ---------- */
+let ypTab="posts";
+function savedHTML(){let h="";const now=Date.now();
+  const going=allEvents().filter(e=>S.rsvp[e.id]&&new Date(e.when)>now-3*36e5);
+  if(going.length)h+=`<div class="ssec2"><b>Going</b></div><div class="evlist">${going.map(evMini).join("")}</div>`;
+  const plans=(S.plans||[]).filter(p=>!p.closed&&p.when+6*36e5>now).sort((a,b)=>a.when-b.when);
+  if(plans.length)h+=`<div class="ssec2"><b>Your plans</b></div>`+plans.map(p=>{const a=A(p.act);return a?`<button class="svrow" data-open="${a.id}"><b>${esc(a.t)}</b><small>${esc(fmtWhen(p.when))}</small></button>`:""}).join("");
+  const w=S.wallet||{};const deals=Object.keys(w).map(id=>COUPONS.find(c=>c.id===id)).filter(Boolean);
+  if(deals.length)h+=`<div class="ssec2"><b>Claimed deals</b></div>`+deals.map(c=>`<button class="svrow" data-goto="deals"><b>${esc(c.value)} · ${esc(c.title)}</b><small>${esc(c.biz)}</small></button>`).join("");
+  const ideas=(S.saved||[]).map(A).filter(Boolean);
+  if(ideas.length)h+=`<div class="ssec2"><b>Saved ideas</b></div>`+ideas.map(a=>`<button class="svrow" data-open="${a.id}"><b>${esc(a.t)}</b><small>${esc(a.p||"")}</small></button>`).join("");
+  const spots=S.spots||[];
+  if(spots.length)h+=`<div class="ssec2"><b>Saved spots</b></div>`+spots.map(r=>`<a class="svrow" href="${gmap(r[0]+" "+(r[2]||""))}" target="_blank" rel="noopener"><b>${esc(r[0])}</b><small>${esc(r[1]||"")}</small></a>`).join("");
+  return h||`<div class="yp-empty"><b>Nothing saved yet</b><p>Events you're going to, plans, claimed deals and saved ideas all land here.</p></div>`}
+function decorateProfile(){if(tab!=="you")return;const t=document.querySelector(".yp-tabs");if(!t||t.dataset.d)return;t.dataset.d="1";
+  t.innerHTML=`<button data-yptab="posts" class="${ypTab==="posts"?"on":""}">Posts</button><button data-yptab="saved" class="${ypTab==="saved"?"on":""}">Saved</button>`;
+  if(ypTab==="saved"){let n=t.nextElementSibling;while(n&&(n.classList.contains("yp-grid")||n.classList.contains("yp-empty"))&&!n.querySelector("[data-nsin]")){const x=n.nextElementSibling;n.remove();n=x}
+    const box=document.createElement("div");box.className="ypsaved";box.innerHTML=savedHTML();t.after(box);bind()}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-yptab]");if(!b)return;e.preventDefault();ypTab=b.dataset.yptab;const y=window.scrollY;render();window.scrollTo(0,y)});
+/* ---------- first time: 3 quick questions, a 3-screen intro, a starter checklist ---------- */
+const FULL_STEPS=STEPS.slice();
+const _so=startOnboard;
+startOnboard=function(pre){STEPS.length=0;
+  if(pre)FULL_STEPS.forEach(x=>STEPS.push(x));
+  else FULL_STEPS.filter(x=>["splash","name","city","interests","done"].includes(x.k)).forEach(x=>STEPS.push(x));
+  return _so.apply(this,arguments)};
+const INTRO=[
+  {t:"See what's happening near you",b:"Events, live music and tonight's specials from local spots, picked for what you like.",ic:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'},
+  {t:"Can't decide? Roll the dice",b:"One tap gives you something new to try, matched to your budget, your time and your town.",ic:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/>'},
+  {t:"Bring friends. Save money.",b:"Plan with friends, claim deals from local businesses and earn a stamp for every new thing.",ic:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 11l1.5 1.5L21 10"/>'}];
+tourStart=function(){if(document.getElementById("loader")){setTimeout(tourStart,700);return}
+  if(performance.now()<20000&&((S.done||[]).length||(S.myPosts||[]).length)){S.tourSeen=1;save();return}
+  document.querySelectorAll(".intro").forEach(x=>x.remove());let i=0;const ov=document.createElement("div");ov.className="intro";document.body.appendChild(ov);
+  const draw=()=>{const x=INTRO[i],last=i===INTRO.length-1;
+    ov.innerHTML=`<button class="in-skip" data-inskip>Skip</button><div class="in-art"><svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${x.ic}</svg></div>
+      <h2>${esc(x.t)}</h2><p>${esc(x.b)}</p><div class="in-dots">${INTRO.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
+      <button class="in-go" data-innext>${last?"Find my first idea":"Next"}</button>`;
+    ov.querySelector("[data-inskip]").onclick=()=>{ov.remove();tourEnd(false)};
+    ov.querySelector("[data-innext]").onclick=()=>{if(last){ov.remove();tourEnd(true)}else{i++;draw()}}};
+  draw()};
+function starterCard(){if(S.starterDone)return "";
+  const ok={notif:!!(window.Notification&&Notification.permission==="granted"),rsvp:Object.values(S.rsvp||{}).some(Boolean),
+    follow:!!(window.NSAPI&&NSAPI.myStats&&NSAPI.myStats.following>=3),first:S.done.length>0||Object.keys(S.micro||{}).length>0};
+  const n=Object.values(ok).filter(Boolean).length;if(n===4){S.starterDone=1;save();return ""}
+  const it=(k,t,attr)=>`<button class="st-it ${ok[k]?"ok":""}" ${ok[k]?"disabled":attr}><span class="st-c">${ok[k]?"&#10003;":""}</span>${t}</button>`;
+  return `<div class="starter"><div class="st-h"><b>Get started</b><span>${n} of 4</span></div><div class="st-bar"><i style="width:${n*25}%"></i></div>
+    ${it("first","Do your first dare or new thing",'data-goto="spin"')}${it("rsvp","Say you're in to an event",'data-goto="events"')}
+    ${it("follow","Follow 3 people",'data-stfollow="1"')}${it("notif","Turn on notifications",'data-nsnotif="1"')}
+    <button class="st-hide" data-sthide="1">Hide this</button></div>`}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-sthide],[data-stfollow]");if(!t)return;e.preventDefault();
+  if(t.dataset.sthide){S.starterDone=1;save();const y=window.scrollY;render();window.scrollTo(0,y);return}
+  if(t.dataset.stfollow){srchF="people";searchSheet()}});
+/* ---------- safety tips before your first meetup ---------- */
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-rsvp],#evGo");if(!b||S.safetySeen)return;
+  const id=b.dataset.rsvp||b.dataset.evid,isGo=b.id==="evGo";const ev=id&&EV(id);if(!ev||S.rsvp[ev.id]||ev.host==="me")return;
+  e.preventDefault();e.stopPropagation();
+  const bg=sheet(`<h3>Before your first meetup</h3><small>Quick tips so it goes great.</small>
+    <div class="safetips"><div><b>Meet in public</b><small>Stick to the event's spot, especially the first time.</small></div>
+    <div><b>Tell a friend</b><small>Share where you're going and when you'll be back.</small></div>
+    <div><b>Get yourself there</b><small>Drive or ride on your own so you can leave anytime.</small></div>
+    <div><b>Trust your gut</b><small>If something feels off, leave. You can report or block anyone in the app.</small></div></div>
+    <button class="post-it" data-safego="1">Got it, I'm in</button>`);
+  bg.querySelector("[data-safego]").onclick=()=>{S.safetySeen=1;save();bg.remove();
+    const again=isGo?document.querySelector("#evGo"):document.querySelector(`[data-rsvp="${CSS.escape(id)}"]`);
+    if(again&&document.body.contains(again))again.click();else{toggleRsvp(id);const y=window.scrollY;render();window.scrollTo(0,y)}}},true);
+/* ---------- Settings: grouped and at the top; progress stats below ---------- */
+const SET_GROUPS=[["Look",/^\W*colors/i],["Account",/sign out|change password|—\s*change|change$|edit preferences|trusted contact|^\W*mode:|new in town|delete my account/i],
+  ["Notifications",/notification|widget/i],["Business",/business|applications/i],["Next Stop+",/next stop\+/i],
+  ["Help & legal",/how it works|welcome screen|privacy|terms|sample content|report a problem|contact/i],["Danger zone",/reset everything/i]];
+function decorateSettings(){if(tab!=="you")return;const st=document.querySelector(".settings");if(!st||st.dataset.g)return;
+  const top=document.querySelector("#app > .top");if(!top||!/Settings/.test(top.textContent))return;st.dataset.g="1";
+  const items=[...st.children];const box=document.createElement("div");box.className="setgroups";
+  const bizEls=[...document.querySelectorAll("#app [data-modq],#app [data-bizq],#app [data-mybiz]")].filter(x=>!st.contains(x));
+  const used=new Set();
+  SET_GROUPS.forEach(([name,re])=>{const L=items.filter(x=>!used.has(x)&&re.test(x.textContent));if(!L.length)return;L.forEach(x=>used.add(x));
+    const g=document.createElement("div");g.className="setg";g.innerHTML=`<div class="setg-h">${esc(name)}</div>`;const c=document.createElement("div");c.className="setg-c";L.forEach(x=>c.appendChild(x));g.appendChild(c);box.appendChild(g)});
+  if(bizEls.length){let g=[...box.children].find(x=>x.querySelector(".setg-h")&&x.querySelector(".setg-h").textContent==="Business");
+    if(!g){g=document.createElement("div");g.className="setg";g.innerHTML=`<div class="setg-h">Business</div><div class="setg-c"></div>`;box.appendChild(g)}
+    const c=g.querySelector(".setg-c");bizEls.forEach(x=>c.insertBefore(x,c.firstChild))}
+  const rest=items.filter(x=>!used.has(x));if(rest.length){const g=document.createElement("div");g.className="setg";g.innerHTML=`<div class="setg-h">More</div>`;const c=document.createElement("div");c.className="setg-c";rest.forEach(x=>c.appendChild(x));g.appendChild(c);box.appendChild(g)}
+  const dz=[...box.children].find(g=>g.textContent.startsWith("Danger zone"));if(dz)box.appendChild(dz);
+  const acct=document.querySelector("#app > .ysacct, #app > .nsacct");const anchor=acct||top;anchor.after(box);
+  const ph=document.createElement("div");ph.className="section";ph.innerHTML=`<div class="sec-h"><b>Your progress</b></div>`;box.after(ph);
+  st.remove()}
+const _rd=render;
+render=function(){if(tab==="events"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=eventsView()+tabbar();bind();window.scrollTo(0,0);return}const r=_rd.apply(this,arguments);try{decorateProfile()}catch(e){}try{decorateSettings()}catch(e){}return r};
+})();
+</script>
+<script>
 /* ===================== NEXT STOP BACKEND LINK (Supabase) =====================
    Works with no extra libraries: plain fetch against Supabase's REST, Auth and
    Storage APIs. If NEXTSTOP_CONFIG has no URL/key, the app stays in local mode
