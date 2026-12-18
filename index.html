@@ -798,6 +798,8 @@ img{image-rendering:auto}
 #loader .tag{animation-delay:1.05s!important}
 #loader.nsanim .tag{animation-delay:3.15s!important}
 @media (prefers-reduced-motion:reduce){#loader .nsl{animation:none;opacity:1;transform:none}}
+.tnrow{padding:12px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08));display:grid;gap:3px}.tnrow small{color:var(--muted)}.tnrow .cg{justify-self:start;margin-top:4px;font-weight:700;color:var(--brand-text,#FF3B30);text-decoration:none}
+.cpn-hl{outline:3px solid #FF3B30;outline-offset:2px;transition:outline-color .6s}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -5057,12 +5059,12 @@ api.disablePush=async()=>{
 async function notifSheet(){
   if(!uid()){api.codeSheet("email",()=>{});toast("Sign in to set up notifications.");return}
   const st=await pushStatus();
-  let pr={reminders:true,social:true,groups:true,weekly:true};try{const [p]=await rest("push_prefs","user_id=eq."+uid()+"&select=reminders,social,groups,weekly");if(p)pr=p}catch(e){}
+  let pr={reminders:true,social:true,groups:true,weekly:true,local:true};try{const [p]=await rest("push_prefs","user_id=eq."+uid()+"&select=reminders,social,groups,weekly,local");if(p)pr=p}catch(e){try{const [p]=await rest("push_prefs","user_id=eq."+uid()+"&select=reminders,social,groups,weekly");if(p)pr={...p,local:true}}catch(e2){}}
   const label={on:"On for this device.",off:"Off for this device.",blocked:"Blocked in your browser settings.",unsupported:"This browser can't show notifications.","ios-install":"Add Next Stop to your home screen to get them on iPhone."}[st];
   const row=(k,t,d)=>`<label class="nsw"><div><b>${t}</b><small>${d}</small></div><input type="checkbox" data-npref="${k}" ${pr[k]?"checked":""}></label>`;
   const bg=sheet(`<h3>Notifications</h3><small>${label}</small>
     ${st==="on"?`<button class="post-it ghost" data-pushoff>Turn off on this device</button>`:st==="ios-install"?`<button class="post-it" data-iosh>Show me how</button>`:st==="off"?`<button class="post-it" data-pushon>Turn on notifications</button>`:""}
-    <div class="nsws">${row("weekly","Weekly pick","One idea for your weekend, Thursdays at 6 PM.")}${row("reminders","Event reminders","The day before and 2 hours before anything you're going to.")}${row("social","Friends & comments","Props, comments, new followers, RSVPs to your events.")}${row("groups","Groups","Events to approve, new members, and decisions on your proposals.")}</div>
+    <div class="nsws">${row("weekly","Weekly pick","One idea for your weekend, Thursdays at 6 PM.")}${row("local","Deals & events","New deals from local spots, and what's happening tonight. At most one of each a day.")}${row("reminders","Event reminders","The day before and 2 hours before anything you're going to.")}${row("social","Friends & comments","New followers, friends hosting events, props, comments, RSVPs to your events.")}${row("groups","Groups","New events in your groups, events to approve, new members.")}</div>
     <small style="display:block;margin-top:10px">Everything also shows up under the bell, even with these off.</small>`);
   const on=bg.querySelector("[data-pushon]");if(on)on.onclick=async()=>{on.disabled=true;if(await api.enablePush()){bg.remove();notifSheet()}else on.disabled=false};
   const off=bg.querySelector("[data-pushoff]");if(off)off.onclick=async()=>{await api.disablePush();bg.remove();notifSheet()};
@@ -5718,6 +5720,32 @@ let bizSeq=0;
   box.querySelectorAll("[data-ti]").forEach(c=>c.querySelector("[data-tedit]").onclick=()=>tonightForm(b,mine[+c.dataset.ti]));
 };api.bizSheet=bizSheet}
 const tnst=document.createElement("style");tnst.textContent=`.tnbox{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.tnh{display:block;font-size:16px;margin-bottom:2px}`;document.head.appendChild(tnst);
+
+/* ---------- notification targets: a deal, tonight around town ---------- */
+function tonightSheet(day){
+  const L=(window.NS_TONIGHT||[]).filter(t=>t.day===day);
+  const lab=day===ymd(new Date())?"Tonight around town":"Around town, "+new Date(day+"T12:00").toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});
+  const row=t=>{const q=encodeURIComponent((t.place||t.biz_name)+" Springfield MO");
+    return `<div class="tnrow"><b>${esc(t.biz_name)}</b>${t.performer?`<div>Live: ${esc(t.performer)}</div>`:""}${t.special?`<div>${esc(t.special)}</div>`:""}
+      <small>${[t.start_time,t.cover,t.place].filter(Boolean).map(esc).join(" \u00b7 ")}</small>
+      <a class="cg" href="https://maps.apple.com/?q=${q}" target="_blank" rel="noopener">Directions</a></div>`};
+  sheet(`<h3>${esc(lab)}</h3>${L.length?L.map(row).join(""):`<small>Nothing is posted for that night anymore.</small>`}`);
+}
+api.tonightSheet=tonightSheet;api.open=o=>openTarget(o);
+{const _ot=openTarget;openTarget=async function(o){
+  const i=o.indexOf(":"),k=o.slice(0,i),id=o.slice(i+1);
+  if(k!=="deal"&&k!=="tonight")return _ot.apply(this,arguments);
+  if(!S.profile||document.querySelector(".ob,.welcome")||!uid()){pendingOpen=o;return}
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  if(k==="tonight"){if(!/^\d{4}-\d{2}-\d{2}$/.test(id))return;try{await api.pullTonight(true)}catch(e){}tonightSheet(id);return}
+  try{await api.pullDeals()}catch(e){}
+  const c=COUPONS.find(x=>x.srv&&x.id===id);
+  if(!c){toast("That deal has ended.");return}
+  dealDay=0;for(let d=0;d<14;d++){if(couponActiveOn(c,new Date(Date.now()+d*864e5))){dealDay=d;break}}
+  tab="deals";render();
+  setTimeout(()=>{const b=document.querySelector('[data-claim="'+CSS.escape(id)+'"]'),card=b&&b.closest(".cpn");
+    if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.classList.add("cpn-hl");setTimeout(()=>card.classList.remove("cpn-hl"),2400)}},120);
+}}
 
 /* boot */
 if(uid())api.pull();else pullDeals();
