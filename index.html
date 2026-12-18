@@ -596,7 +596,7 @@ html[data-mode=dark] img.scn{filter:brightness(.92)}
 .pl-r[data-spot]{cursor:pointer}.spot-note{margin:4px 0 10px;color:var(--ink2)}.spot-info{display:grid;gap:10px;margin:8px 0 14px}.spot-info>div{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:6px;padding:10px 12px}.spot-info b{display:block;font-size:14px}.spot-info small{color:var(--muted)}.spot-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:10px 0}.spot-times>div{background:var(--brand-soft);border-radius:4px;padding:8px 10px;display:flex;justify-content:space-between;gap:6px;color:var(--brand-text)}.spot-btns{flex-wrap:wrap}
 .pl-chev{font-size:24px;font-weight:700;color:var(--muted);line-height:1}.pl-add{display:block;width:100%;margin:8px 0 4px;padding:11px;border-radius:6px;border:1.5px dashed var(--line);background:transparent;color:var(--brand-text);font-weight:800;font-size:14px}.pl-alt{display:block;margin:10px 0 6px;color:var(--muted);font-size:12px}
 .zchip{display:inline-block;margin:0 0 10px;padding:6px 11px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--brand-text);font-weight:800;font-size:12.5px}.pl-dist{display:block;color:var(--brand-text);font-weight:700;font-size:12px;margin-top:2px}.pl-widen{display:block;width:100%;margin:6px 0;padding:10px;border-radius:6px;border:0;background:var(--brand-soft);color:var(--brand-text);font-weight:800;font-size:13.5px}.zlab{font-weight:800;font-size:13px;margin:14px 0 6px;color:var(--ink2)}.zhome{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:6px;padding:10px 12px}.zhome button{border:0;border-radius:4px;padding:8px 12px;background:var(--brand);color:#fff;font-weight:800;font-size:13px}.zform{display:flex;gap:8px;margin-top:8px}.zform input{flex:1;padding:11px 12px;border-radius:4px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:15px;min-width:0}.zform .sub{border:0;border-radius:4px;padding:0 16px;background:var(--ink);color:var(--bg);font-weight:800}.zchips{display:flex;flex-wrap:wrap;gap:8px}.zchips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:4px;padding:9px 14px;font-weight:800}.zchips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.kb .ph-net{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.pcred{position:absolute;right:6px;bottom:5px;z-index:4;font-size:9px;color:rgba(255,255,255,.75);text-decoration:none;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:2px}
+.kb .ph-net{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}.kb~.vig{z-index:2}.bce,.bcn,.dh-in,.cval{z-index:3}.pcred{position:absolute;right:6px;bottom:5px;z-index:4;font-size:9px;color:rgba(255,255,255,.75);text-decoration:none;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:2px}
 .ilist{grid-template-columns:minmax(0,1fr)}.irow{min-width:0;max-width:100%}.irow .itxt{flex:1;overflow:hidden}
 .ichips .hchip{background:var(--brand);color:#fff}
 .glist{display:grid;gap:8px;padding:0 16px}.gcard{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:6px;padding:8px;text-align:left;width:100%;min-width:0}
@@ -844,6 +844,9 @@ html,body{overscroll-behavior-y:contain}
 .admg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}.admc{background:var(--card,#fff);border-radius:10px;padding:12px 14px;display:grid;gap:2px}.admc b{font-size:24px}.admc small{color:var(--muted);font-size:12.5px}.admc.hl{outline:2px solid #FF3B30}
 .admbars{display:flex;align-items:flex-end;gap:4px;height:110px;padding:0 16px}.admbars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}.admbars i{display:block;width:100%;background:#FF3B30;border-radius:3px 3px 0 0;min-height:2px}.admbars small{font-size:10px;color:var(--muted)}
 .admbtns{display:grid;gap:8px;padding:16px}
+.atown{display:inline-block;font-size:11px;font-weight:800;color:#FF3B30;letter-spacing:.02em}
+.lcdel{flex:none;padding:6px 10px;border-radius:8px;background:var(--bg);font-weight:700;font-size:12.5px;color:#FF3B30}
+.feedcard{background:var(--card,#fff);border-radius:10px;padding:12px 14px;display:grid;gap:6px;margin-bottom:8px}.feedcard small{color:var(--muted)}.feedcard.warn{outline:2px solid #FF3B30}.feedrow{display:flex;gap:8px;align-items:center}.feedrow input{flex:1}.feedcard input{padding:10px;border-radius:8px;border:1px solid var(--line,rgba(0,0,0,.12));background:var(--bg);font:inherit;min-width:0}
 </style>
 <script>
 /* ===== Next Stop backend settings =====
@@ -1811,6 +1814,12 @@ function evRow(e){const mine=e.host==="me",go=!!S.rsvp[e.id];
 const VBADGE=`<span class="vbadge" title="Verified business"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>`;
 function tonightCards(){if(!isSgf())return [];const t=ymd(new Date());
   return (window.NS_TONIGHT||[]).filter(x=>x.day===t).map(x=>({tn:1,id:"tn"+x.id,day:x.day,biz:x.biz_name,what:x.performer?"Live: "+x.performer:x.special,more:x.performer&&x.special?x.special:"",time:x.start_time||"",cat:x.performer?"music":"food",sc:4+2*tasteOf(x.performer?"music":"food")}))}
+function localCards(){const L=window.NS_LOCAL||[],hid=S.evHide||{};
+  if(window.NS_LOCAL_AT!==(window.localKey?localKey():""))return [];
+  return L.filter(x=>!Object.prototype.hasOwnProperty.call(hid,"L"+x.id))
+   .map(x=>{const hrs=(new Date(x.starts_at)-Date.now())/36e5;return {lc:1,id:"L"+x.id,raw:x,when:x.starts_at,cat:x.cat,c:/free/i.test(x.price_text||"")?0:1,price:x.price_text||"",sc:1+2*tasteOf(x.cat)+5*Math.exp(-Math.max(0,hrs)/36)-(hrs>24*21?3:0)}})}
+function localMini(it){const x=it.raw,d=new Date(x.starts_at),c=CAT[x.cat]||CAT.social;
+  return `<div class="evwrap"><button class="evmini" data-local="${esc(String(x.id))}"><div class="evdate" style="background:${c.g}"><small>${d.toLocaleDateString([],{month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(x.title)}</b><small>${esc(d.toLocaleDateString([],{weekday:"short"}))} ${esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))} · ${esc(x.place||"")}</small><small><span class="atown">Around town</span>${x.price_text?" · "+esc(x.price_text):""}</small></div></button><button class="evx" data-localhide="${esc(String(x.id))}" aria-label="Not for me">&times;</button></div>`}
 function tonightMini(x){return `<button class="evmini" data-tnopen="${esc(x.day)}" data-tncat="${esc(x.cat)}"><div class="evdate tn"><small>TONIGHT</small><b>${x.cat==="music"?"&#9835;":"&#9733;"}</b></div><div class="evtxt"><b>${esc(x.what)}</b><small>${esc(x.biz)}${VBADGE}${x.time?" · "+esc(x.time):""}</small>${x.more?`<small>${esc(x.more)}</small>`:""}</div></button>`}
 function evSkeleton(n){return `<div class="evlist">${Array.from({length:n},()=>`<div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i><i class="sk-l w3"></i></div></div>`).join("")}</div>`}
 function stillSyncing(){const a=window.NSAPI;return !!(a&&a.on&&a.user&&!window.NS_SYNCED)}
@@ -1818,10 +1827,10 @@ function homeEvents(){
   if(stillSyncing())return `<div class="section"><div class="sec-h"><b>Happening near you</b></div></div>`+evSkeleton(3);
   const hid=S.evHide||{};{const cut=Date.now()-30*864e5;let ch=0;for(const k in hid)if(!(hid[k]>cut)){delete hid[k];ch=1}if(ch)save()}
   const evs=allEvents().filter(e=>!hid[e.id]&&evNearMe(e)).map(e=>({e,sc:evScore(e)}));
-  const items=[...evs,...tonightCards().map(x=>({x,sc:x.sc}))].sort((a,b)=>b.sc-a.sc).slice(0,6);
+  const items=[...evs,...tonightCards().map(x=>({x,sc:x.sc})),...localCards().map(l=>({l,sc:l.sc}))].sort((a,b)=>b.sc-a.sc).slice(0,6);
   const head=`<div class="section"><div class="sec-h"><b>Happening near you</b><span style="display:flex;gap:14px"><a href="#" data-goto="events">See all</a><a href="#" data-host="1">＋ Host</a></span></div></div>`;
   if(!items.length)return head+`<div class="evempty"><b>Nothing posted near ${esc(townName())} yet</b><small>Start one and invite people. It shows up here for everyone nearby.</small><button class="evhost" data-host="1">＋ Host an event</button></div>`;
-  return head+`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):evRow(it.e)).join("")}</div><div class="evtip">Picked for you. The more you RSVP, open and hide, the better this gets.</div>`}
+  return head+`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):it.l?localMini(it.l):evRow(it.e)).join("")}</div><div class="evtip">Picked for you. The more you RSVP, open and hide, the better this gets.</div>`}
 /* learning signals */
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-evhide],[data-tnopen],[data-ev],[data-rsvp]");if(!t)return;
   if(t.dataset.evhide){e.preventDefault();e.stopPropagation();const ev=EV(t.dataset.evhide);S.evHide=S.evHide||{};S.evHide[t.dataset.evhide]=Date.now();if(ev)bumpTaste(ev.cat,-2);else save();render();toast("Got it. You'll see less like that.");return}
@@ -4632,10 +4641,11 @@ function eventsView(){
   if(evFilter==="all")list=list.filter(e=>!(e.host==="me"||S.rsvp[e.id]));
   const items=list.map(e=>({e,sc:evScore(e),t:e.when}));
   if(["all","tonight","music","food"].includes(evFilter))tonightCards().filter(x=>evFilter==="all"||evFilter==="tonight"||x.cat===evFilter).forEach(x=>items.push({x,sc:x.sc,t:ymd(new Date())+"T"+"18:00"}));
+  if(evFilter!=="going")localCards().filter(l=>evPass({when:l.when,cat:l.cat,c:l.c,price:l.price,id:l.id,host:null},evFilter)).forEach(l=>items.push({l,sc:l.sc,t:l.when}));
   items.sort(evFilter==="all"?(a,b)=>b.sc-a.sc:(a,b)=>String(a.t).localeCompare(String(b.t)));
   const lab=evFilter==="all"?"Picked for you":(EVF.find(f=>f[0]===evFilter)||[0,""])[1];
   h+=`<div class="section"><div class="sec-h"><b>${esc(lab)}</b><span class="tcount">near ${esc(townName())}</span></div></div>`;
-  h+=items.length?`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):evRow(it.e)).join("")}</div>`
+  h+=items.length?`<div class="evlist">${items.map(it=>it.x?tonightMini(it.x):it.l?localMini(it.l):evRow(it.e)).join("")}</div>`
     :`<div class="evempty"><b>Nothing ${evFilter==="all"?"":"like that "}near ${esc(townName())} yet</b><small>Start one and invite people. It shows up here for everyone nearby.</small><button class="evhost" data-host="1">＋ Host an event</button></div>`;
   if(evFilter==="all"&&items.length)h+=`<div class="evtip">Picked for you. RSVP, open and hide events and this gets better.</div>`;
   return h}
@@ -4835,10 +4845,86 @@ async function loadAdmin(){const box=document.getElementById("adm");if(!box)retu
    <div class="ssec2"><b>Businesses</b></div><div class="admg">${card(d.businesses,"Approved")}${card(d.biz_apps_new,"Waiting for approval",d.biz_apps_new>0)}${card(d.deals_live,"Live deals")}${card(d.claims_7d,"Deals claimed this week")}${card(d.claims_total,"Deals claimed, all time")}${card(d.tonight_posts_7d,"Tonight posts this week")}</div>
    <div class="ssec2"><b>Safety</b></div><div class="admg">${card(d.reports_open,"Open reports",d.reports_open>0)}${card(d.banned,"Suspended accounts")}</div>
    ${(d.top_towns||[]).length?`<div class="ssec2"><b>Top towns</b></div>`+(d.top_towns||[]).map(t=>`<div class="svrow"><b>${esc(t.city)}</b><small>${n(t.n)} people</small></div>`).join(""):""}
-   <div class="admbtns"><button class="post-it" data-modq="1">Review reports</button><button class="post-it ghost" data-bizq="1">Business applications</button></div>`}
+   <div class="admbtns"><button class="post-it" data-modq="1">Review reports</button><button class="post-it ghost" data-bizq="1">Business applications</button></div>`+adminLocalHTML();bindAdminLocal()}
+/* ---------- "Around town" local events ---------- */
+/* any city works: look it up once, then ask the server for events within 40 miles */
+const STATES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+{const _hl=homeLL;homeLL=function(){const r=_hl.apply(this,arguments);if(r)return r;const c=S.cityLL;return c&&c.name===city()?[c.lat,c.lng]:null}}
+let geoBusy="";
+async function geocodeCity(){const nm=city();if(!nm||geoBusy===nm)return;if(S.home&&S.home.lat)return;if(typeof townLL==="function"&&townLL(nm))return;if(S.cityLL&&S.cityLL.name===nm)return;
+  geoBusy=nm;try{const [town,st]=nm.split(",").map(x=>(x||"").trim());const want=STATES[(st||"").toUpperCase()]||st||"";
+    const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&countryCode=US&name="+encodeURIComponent(town));const j=await r.json();
+    const L=(j&&j.results)||[];const hit=L.find(x=>want&&(x.admin1||"").toLowerCase()===want.toLowerCase())||L[0];
+    if(hit&&city()===nm){S.cityLL={name:nm,lat:+(+hit.latitude).toFixed(3),lng:+(+hit.longitude).toFixed(3)};save();pullLocal(true);try{typeof liveWeather==="function"&&liveWeather()}catch(e){}}}catch(e){console.warn("city lookup",e)}finally{geoBusy=""}}
+function localKey(){const h=homeLL();return h?(Math.round(h[0]*20)/20)+","+(Math.round(h[1]*20)/20):""}
+window.localKey=localKey;
+let localBusy="";
+async function pullLocal(force){const a=window.NSAPI;if(!a||!a.on||!a.rpc)return;const h=homeLL();if(!h){geocodeCity();return}
+  const key=localKey();if(!force&&(localBusy===key||(window.NS_LOCAL_AT===key&&Date.now()-(window.NS_LOCAL_T||0)<10*60e3)))return;localBusy=key;
+  try{const L=await a.rpc("events_near",{p_lat:h[0],p_lng:h[1],p_miles:40});if(localKey()!==key)return;
+    window.NS_LOCAL=Array.isArray(L)?L:[];window.NS_LOCAL_AT=key;window.NS_LOCAL_T=Date.now();
+    if(S.profile&&["feed","events"].includes(tab)&&!document.querySelector(".sheet-bg,.ob,.welcome,.intro")){const y=window.scrollY;render();window.scrollTo(0,y)}}
+  catch(e){console.warn("local events",e)}finally{if(localBusy===key)localBusy=""}}
+window.addEventListener("load",()=>{setTimeout(()=>pullLocal(),300);const a=window.NSAPI;if(a&&a.pull){const _p=a.pull;a.pull=async function(){const r=await _p.apply(this,arguments);await pullLocal();return r}}
+  setInterval(()=>{if(document.visibilityState==="visible")pullLocal()},15*60e3)});
+function safeUrl(u){return /^https:\/\//.test(u||"")?u:""}
+function localSheet(id){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===String(id));if(!x)return;const d=new Date(x.starts_at),u=safeUrl(x.url);
+  const when=d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  const bg=sheet(`<span class="atown">Around town</span><h3 style="margin-top:6px">${esc(x.title)}</h3>
+    <div class="evinfo"><div><b>${esc(when)}</b></div><div><b>${esc(x.place||"")}</b>${x.address?`<small style="display:block;color:var(--muted)">${esc(x.address)}</small>`:""}</div>${x.price_text?`<div><b>${esc(x.price_text)}</b></div>`:""}</div>
+    <small style="display:block;color:var(--muted);margin:6px 0 12px">Times and prices can change. Check the official page before you go.${x.source?" Listed by "+esc(x.source)+".":""}</small>
+    ${u?`<a class="post-it" href="${esc(u)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Tickets &amp; info</a>`:""}
+    <a class="post-it ghost" href="${gmap((x.address||x.place||"")+"")}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Directions</a>
+    <button class="post-it ghost" data-lplan="1" style="margin-top:8px">Plan with friends</button>`);
+  bg.querySelector("[data-lplan]").onclick=()=>{bg.remove();if(window.NSAPI&&NSAPI.on)inviteSheet({t:x.title,p:x.place||""});else toast("Sign in to plan with friends.")}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-local],[data-localhide]");if(!t)return;e.preventDefault();e.stopPropagation();
+  if(t.dataset.localhide){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===t.dataset.localhide);S.evHide=S.evHide||{};S.evHide["L"+t.dataset.localhide]=Date.now();if(x)bumpTaste(x.cat,-2);else save();const y=window.scrollY;render();window.scrollTo(0,y);toast("Got it. You'll see less like that.");return}
+  const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===t.dataset.local);if(x)bumpTaste(x.cat,1);localSheet(t.dataset.local)},true);
+/* admin: add / remove "Around town" events */
+function adminLocalHTML(){const L=(window.NS_LOCAL||[]).filter(x=>!x.ext_id);
+  return `<div class="ssec2"><b>Where events come from</b></div><div id="feedbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div></div>
+   <div class="ssec2"><b>Add one event by hand (${L.length} near you)</b></div>
+   <form class="form admform" id="lcForm" style="margin:0 16px;padding:12px;border-radius:10px;background:var(--card,#fff)">
+    <input name="title" maxlength="120" required placeholder="Event name">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input name="date" type="date" required><input name="time" type="time" required value="19:00"></div>
+    <input name="place" maxlength="160" placeholder="Venue">
+    <input name="address" maxlength="200" placeholder="Address">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select name="cat">${["social","music","art","food","active","outdoors","night","learn"].map(c=>`<option value="${c}">${c[0].toUpperCase()+c.slice(1)}</option>`).join("")}</select><input name="price" maxlength="60" placeholder="Price (e.g. Free)"></div>
+    <input name="url" maxlength="400" placeholder="Official link (https://...)">
+    <input name="source" maxlength="80" placeholder="Who's putting it on">
+    <button class="post-it" type="submit">Add event</button></form>
+   <div style="margin-top:10px">${L.slice(0,40).map(x=>`<div class="svrow" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(x.title)}</b><small style="display:block">${esc(new Date(x.starts_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · ${esc(x.place||"")}</small></span><button class="lcdel" data-lcdel="${esc(String(x.id))}">Remove</button></div>`).join("")}</div>`}
+async function loadFeeds(){const box=document.getElementById("feedbox");if(!box)return;let F=[];
+  try{F=await NSAPI.rpc("admin_feeds",{})}catch(e){box.innerHTML=`<small>${esc(e.message||"Couldn't load sources")}</small>`;return}
+  const ago=t=>{if(!t)return "not yet";const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":Math.round(m/60)+" hr ago"};
+  const tm=F.find(x=>x.kind==="ticketmaster");
+  box.innerHTML=`<div class="feedcard ${tm&&tm.has_key?"":"warn"}"><b>Ticketmaster: concerts, comedy, sports and shows in every city</b>
+     <small>${tm&&tm.has_key?`On. Covering ${Number(tm.areas||0)} area${tm.areas==1?"":"s"} people used this week · last update ${ago(tm.last_ok)}${tm.last_error?" · "+esc(tm.last_error):""}`:"Off until you add your free Consumer Key from developer.ticketmaster.com. Paste it here, never in a chat."}</small>
+     <form id="tmForm" class="feedrow"><input name="k" type="password" autocomplete="off" placeholder="${tm&&tm.has_key?"Replace key":"Ticketmaster Consumer Key"}"><button class="lcdel" type="submit">Save</button></form></div>
+   ${F.filter(x=>x.kind!=="ticketmaster").map(x=>`<div class="feedcard"><b>${esc(x.source)}</b><small>${x.active?"On":"Paused"} · ${Number(x.last_count||0)} events · last update ${ago(x.last_ok)}${x.last_error?" · "+esc(x.last_error):""}</small>
+     <div class="feedrow"><button class="lcdel" data-fset="${esc(String(x.id))}" data-on="${x.active?0:1}">${x.active?"Pause":"Turn on"}</button><button class="lcdel" data-frm="${esc(String(x.id))}">Remove</button></div></div>`).join("")}
+   <form id="feedForm" class="feedcard"><b>Add a calendar</b><small>Paste any iCal, Google Calendar or city calendar link (https:// or webcal://). Events show up for people near that venue.</small>
+     <input name="url" maxlength="500" placeholder="https://.../calendar.ics"><input name="src" maxlength="80" placeholder="Name (e.g. Gillioz Theatre)"><div class="feedrow"><button class="lcdel" type="submit">Add</button><button class="lcdel" type="button" data-frefresh="1">Refresh all now</button></div></form>`;
+  const tf=document.getElementById("tmForm");tf.onsubmit=async e=>{e.preventDefault();const k=tf.k.value.trim();if(!k)return;
+    try{await NSAPI.rpc("admin_set_tm_key",{p_key:k});tf.k.value="";toast("Ticketmaster is on. Events load over the next few minutes.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't save"))}};
+  const ff=document.getElementById("feedForm");ff.onsubmit=async e=>{e.preventDefault();
+    try{await NSAPI.rpc("admin_feed_add",{p_url:ff.url.value.trim(),p_source:ff.src.value.trim()});toast("Added. Events show up within a few minutes.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't add it"))}};
+  box.querySelectorAll("[data-fset]").forEach(b=>b.onclick=async()=>{try{await NSAPI.rpc("admin_feed_set",{p_id:+b.dataset.fset,p_active:b.dataset.on==="1",p_remove:false});loadFeeds()}catch(err){toast(esc(err.message||""))}});
+  box.querySelectorAll("[data-frm]").forEach(b=>b.onclick=async()=>{if(!b.dataset.armed){b.dataset.armed=1;b.textContent="Tap again";return}try{await NSAPI.rpc("admin_feed_set",{p_id:+b.dataset.frm,p_active:false,p_remove:true});loadFeeds()}catch(err){toast(esc(err.message||""))}});
+  const rf=box.querySelector("[data-frefresh]");rf.onclick=async()=>{try{await NSAPI.rpc("admin_feeds_refresh",{});toast("Refreshing. Give it a few minutes.")}catch(err){toast(esc(err.message||""))}}}
+function bindAdminLocal(){loadFeeds();const f=document.getElementById("lcForm");if(!f)return;
+  f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f).entries());const start=new Date(v.date+"T"+v.time);
+    if(isNaN(start)){toast("Pick a date and time");return}if(v.url&&!/^https:\/\//.test(v.url)){toast("Links need to start with https://");return}
+    const b=f.querySelector("button");b.disabled=true;
+    try{await NSAPI.rest("local_events","",{method:"POST",headers:{Prefer:"return=minimal"},body:{title:v.title.trim(),starts_at:start.toISOString(),place:v.place.trim()||null,address:v.address.trim()||null,cat:v.cat,price_text:v.price.trim()||null,url:v.url.trim()||null,source:v.source.trim()||null,city:city(),lat:(homeLL()||[null])[0],lng:(homeLL()||[null,null])[1]}});
+      toast("Added to Around town");await pullLocal(true);loadAdmin()}catch(err){toast(esc(err.message||"Couldn't add it"));b.disabled=false}};
+  document.querySelectorAll("[data-lcdel]").forEach(b=>b.onclick=async()=>{if(!b.dataset.armed){b.dataset.armed=1;b.textContent="Tap again";return}
+    try{await NSAPI.rest("local_events","id=eq."+encodeURIComponent(b.dataset.lcdel),{method:"DELETE"});await pullLocal(true);loadAdmin()}catch(err){toast(esc(err.message||"Couldn't remove it"))}})}
 const _rd=render;
-render=function(){if(tab==="admin"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=adminView()+tabbar();bind();window.scrollTo(0,0);return}
-  if(tab==="events"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=eventsView()+tabbar();bind();window.scrollTo(0,0);return}const r=_rd.apply(this,arguments);try{decorateProfile()}catch(e){}try{decorateSettings()}catch(e){}return r};
+render=function(){if(tab==="events"&&window.NS_LOCAL_AT!==localKey())setTimeout(()=>pullLocal(),0);
+  if(tab==="admin"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=adminView()+tabbar();bind();window.scrollTo(0,0);return}
+  if(tab==="events"&&S.profile&&!document.querySelector(".ob")){ensureFx&&ensureFx();$("#app").innerHTML=eventsView()+tabbar();bind();window.scrollTo(0,0);return}const r=_rd.apply(this,arguments);try{decorateProfile()}catch(e){}try{decorateSettings()}catch(e){}
+  try{if(["feed","events"].includes(tab)&&window.NS_LOCAL_AT!==localKey())setTimeout(()=>pullLocal(),0)}catch(e){}return r};
 })();
 </script>
 <script>
