@@ -751,6 +751,29 @@ delete from public.events where host='00000000-0000-0000-0000-0000000000e3';
 delete from public.businesses where id='00000000-0000-0000-0000-0000000000f3';
 delete from auth.users where id in ('00000000-0000-0000-0000-0000000000e3','00000000-0000-0000-0000-0000000000e4','00000000-0000-0000-0000-0000000000e5');
 
+-- 8n. friends going & admin stats
+reset role; select set_config('request.jwt.claims','',false);
+insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000a1','f1@x.com','{"name":"Fran"}'),('00000000-0000-0000-0000-0000000000a2','f2@x.com','{"name":"Gus"}'),('00000000-0000-0000-0000-0000000000a3','f3@x.com','{"name":"Hal"}');
+insert into public.follows(follower,followee) values ('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a2'),('00000000-0000-0000-0000-0000000000a2','00000000-0000-0000-0000-0000000000a1'),('00000000-0000-0000-0000-0000000000a3','00000000-0000-0000-0000-0000000000a1');
+select set_config('ns.quiet','1',false);
+insert into public.events(id,host,title,starts_at,visibility) values ('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a3','Open mic night', now()+interval '2 days','anyone'),('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000a3','Secret thing', now()+interval '2 days','private');
+select set_config('ns.quiet','',false);
+insert into public.rsvps(event_id,user_id) values ('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a2'),('00000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000a3'),('00000000-0000-0000-0000-0000000000b2','00000000-0000-0000-0000-0000000000a2');
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000a1"}',false);
+select public.t_ok((select count(*) from public.friends_going() where event_id='00000000-0000-0000-0000-0000000000b1' and name='Gus')=1, 'I see a friend who is going');
+select public.t_ok((select count(*) from public.friends_going() where name='Hal')=0, 'one-way followers are not listed as friends going');
+select public.t_ok((select count(*) from public.friends_going() where event_id='00000000-0000-0000-0000-0000000000b2')=0, 'private events I can''t see stay hidden');
+select public.t_fails($$select public.admin_stats()$$, 'non-admins cannot see the dashboard');
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.admins(user_id) values ('00000000-0000-0000-0000-0000000000a1');
+set role authenticated; select set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-0000000000a1"}',false);
+select public.t_ok((public.admin_stats()->>'users')::int>=3, 'admins see app-wide counts');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_fails($$select * from public.friends_going()$$, 'logged-out visitors cannot call friends_going');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.admins where user_id='00000000-0000-0000-0000-0000000000a1';
+delete from auth.users where id in ('00000000-0000-0000-0000-0000000000a1','00000000-0000-0000-0000-0000000000a2','00000000-0000-0000-0000-0000000000a3');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
