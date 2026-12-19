@@ -919,6 +919,21 @@ reset role; select set_config('request.jwt.claims','',false);
 delete from public.local_ratings; delete from public.local_rate_skip;
 delete from public.local_events where title='Rate Test Night';
 
+-- 8s. more city feeds; meetings and old long-running items are skipped
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok((select count(*) from public.ns_feeds where city in ('Branson, MO','Kansas City, MO','Excelsior Springs, MO'))>=6, 'Branson and Kansas City calendars are listed');
+do $t$ declare f public.ns_feeds; begin select * into f from public.ns_feeds where url like '%excelsiorcitizen%';
+  perform public.ns_feed_upsert(f,'t:mtg','City Council Meeting',now()+interval '2 days',null,'City Hall',null,null,null,null);
+  perform public.ns_feed_upsert(f,'t:old','Holiday Lights Walk',now()-interval '20 days',now()+interval '10 days','Park',null,null,null,null);
+  perform public.ns_feed_upsert(f,'t:art','Artwork Session for Beginners',now()+interval '2 days',null,'Studio',null,null,null,null);
+  perform public.ns_feed_upsert(f,'t:ok','Game Night at the Coffeeshop',now()+interval '2 days',null,'Other Trails',null,null,null,null); end $t$;
+select public.t_ok((select count(*) from public.local_events where ext_id='t:mtg')=0, 'city council meetings are skipped');
+select public.t_ok((select count(*) from public.local_events where ext_id='t:art')=1, 'an "Artwork Session" is not mistaken for a meeting');
+select public.t_ok((select count(*) from public.local_events where ext_id='t:old')=0, 'things that started weeks ago are skipped');
+select public.t_ok((select count(*) from public.local_events where ext_id='t:ok' and lat between 39 and 40)=1, 'Excelsior Springs events land near Kansas City');
+select public.t_ok((select count(*) from public.events_near(39.10,-94.58,40) where title='Game Night at the Coffeeshop')=1, 'someone in Kansas City sees it');
+delete from public.local_events where ext_id like 't:%';
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
