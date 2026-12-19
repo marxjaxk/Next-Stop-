@@ -878,6 +878,47 @@ delete from public.notifications where ref like 'lr:%' or ref like 'wd:%';
 delete from public.local_events where title='Going Test Show';
 delete from public.ns_local_log where kind='drop' or kind like 'lr:%';
 
+-- 8r. ratings after Around town events
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.local_events(title,starts_at,place,cat,city) values ('Rate Test Night', now() - interval '20 hours','Rate Hall','music','Springfield, MO'),('Rate Test Night', now() + interval '6 days','Rate Hall','music','Springfield, MO');
+insert into public.local_going(event_id,user_id) select id,'00000000-0000-0000-0000-00000000000b' from public.local_events where title='Rate Test Night';
+insert into public.local_going(event_id,user_id) select id,'00000000-0000-0000-0000-00000000000d' from public.local_events where title='Rate Test Night' and starts_at < now();
+select set_config('t.rid',(select id from public.local_events where title='Rate Test Night' and starts_at < now())::text,false);
+set role authenticated; select public.t_as('B');
+select public.t_ok((select count(*) from public.my_rate_queue())=1, 'after the event, it asks how it was');
+select public.t_fails($$select public.rate_local_event((select id from public.local_events where title='Rate Test Night' and starts_at > now()),5,true)$$, 'cannot rate an event before it happens');
+select public.t_fails($$select public.rate_local_event(current_setting('t.rid')::bigint,9,true)$$, 'stars must be 1 to 5');
+select public.rate_local_event(current_setting('t.rid')::bigint,5,true);
+select public.rate_local_event(current_setting('t.rid')::bigint,4,true);
+select public.t_ok((select count(*) from public.local_ratings)=1 and (select stars from public.local_ratings)=4, 'rating again updates your rating instead of adding one');
+select public.t_ok((select count(*) from public.my_rate_queue())=0, 'once rated, it stops asking');
+select public.t_fails($$insert into public.local_ratings(event_id,stars,title_key,title) values (1,5,'x','x')$$, 'ratings can only be added through the rating step');
+set role authenticated; select public.t_as('C');
+select public.t_fails($$select public.rate_local_event(current_setting('t.rid')::bigint,1,false)$$, 'people who did not go cannot rate it');
+select public.t_ok((select count(*) from public.local_ratings)=0, 'people cannot read other people''s ratings');
+set role authenticated; select public.t_as('D');
+insert into public.local_rate_skip(event_id) values (current_setting('t.rid')::bigint);
+select public.t_ok((select count(*) from public.my_rate_queue())=0, 'skipping the question stops it asking');
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.local_ratings(event_id,user_id,stars,again,title_key,place_key,title,place) values
+ (-1,'00000000-0000-0000-0000-00000000000c',5,true,'rate test night','rate hall','Rate Test Night','Rate Hall'),
+ (-2,'00000000-0000-0000-0000-00000000000d',3,false,'rate test night','rate hall','Rate Test Night','Rate Hall');
+insert into public.local_ratings(event_id,user_id,stars,again,title_key,place_key,title,place) values (-3,'00000000-0000-0000-0000-00000000000c',5,true,'rate test night','rate hall','Rate Test Night','Rate Hall');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select n from public.local_rating_summary(array[(select id from public.local_events where title='Rate Test Night' and starts_at > now())]))=3, 'the next date shows the rating from past dates of the same event');
+select public.t_ok((select avg_stars from public.local_rating_summary(array[(select id from public.local_events where title='Rate Test Night' and starts_at > now())]))=4.0, 'one person rating many dates still counts once');
+select public.t_ok((select avg_stars from public.local_rating_summary(array[(select id from public.local_events where title='Rate Test Night' and starts_at > now())]))=4.0, 'the average is right');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.local_ratings where event_id=-2;
+insert into public.local_ratings(event_id,user_id,stars,again,title_key,place_key,title,place) values (-4,'00000000-0000-0000-0000-00000000000c',5,true,'rate test night','rate hall','Rate Test Night','Rate Hall');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select count(*) from public.local_rating_summary(array[(select id from public.local_events where title='Rate Test Night' and starts_at > now())]))=0, 'ratings stay hidden until 3 people have rated');
+set role authenticated; select public.t_as('B');
+select public.t_fails($$select public.admin_ratings()$$, 'only admins see the ratings dashboard');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.local_ratings; delete from public.local_rate_skip;
+delete from public.local_events where title='Rate Test Night';
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
