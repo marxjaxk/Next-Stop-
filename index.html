@@ -640,6 +640,7 @@ html[data-mode=dark] img.scn{filter:brightness(.92)}
 .wl-bot{position:relative;padding:0 24px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .wl-btn{height:52px;border-radius:6px;font-weight:700;font-size:16px}.wl-btn.light{background:#fff;color:#111}.wl-btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.85)}
 .wl-link{color:#fff;font-size:15px;padding:8px 0 0;background:none}.wl-link b{text-decoration:underline}
+.gorow{display:flex;align-items:center;gap:12px;margin:12px 0 4px}.gobtn{flex:none;padding:11px 16px;border-radius:8px;font-weight:800;font-size:15px;background:var(--ink);color:var(--bg)}.gobtn.on{background:#10B981;color:#fff}.gonum{color:var(--muted);font-size:13px;line-height:1.35}.gofr{color:var(--brand-text);font-weight:800}
 .wl-peek{color:rgba(255,255,255,.72);font-size:14px;padding-top:4px;text-decoration:underline;text-underline-offset:3px}
 .wl-fine{margin:4px 0 0;text-align:center;font-size:12px;color:rgba(255,255,255,.7);line-height:1.4}
 @media (prefers-reduced-motion:reduce){.wl-bg img{transition:none;transform:none}}
@@ -1828,7 +1829,7 @@ function localCards(){const L=window.NS_LOCAL||[],hid=S.evHide||{};
    .map(arr=>Object.assign({},arr[0],{more:arr.length-1}))
    .map(x=>{const hrs=(new Date(x.starts_at)-Date.now())/36e5;return {lc:1,id:"L"+x.id,raw:x,when:x.starts_at,cat:x.cat,c:/free/i.test(x.price_text||"")?0:1,price:x.price_text||"",sc:1+2*tasteOf(x.cat)+5*Math.exp(-Math.max(0,hrs)/36)-(hrs>24*21?3:0)}})}
 function localMini(it){const x=Object.assign({},it.raw,{more:it.raw.more||0}),d=new Date(x.starts_at),c=CAT[x.cat]||CAT.social;
-  return `<div class="evwrap"><button class="evmini" data-local="${esc(String(x.id))}"><div class="evdate" style="background:${c.g}"><small>${d.toLocaleDateString([],{month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(x.title)}</b><small>${esc(d.toLocaleDateString([],{weekday:"short"}))} ${esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))} · ${esc(x.place||"")}</small><small><span class="atown">Around town</span>${x.more?` · +${x.more} more date${x.more>1?"s":""}`:""}${x.price_text?" · "+esc(x.price_text):""}</small></div></button><button class="evx" data-localhide="${esc(String(x.id))}" aria-label="Not for me">&times;</button></div>`}
+  return `<div class="evwrap"><button class="evmini" data-local="${esc(String(x.id))}"><div class="evdate" style="background:${c.g}"><small>${d.toLocaleDateString([],{month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(x.title)}</b><small>${esc(d.toLocaleDateString([],{weekday:"short"}))} ${esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))} · ${esc(x.place||"")}</small><small><span class="atown">Around town</span>${x.more?` · +${x.more} more date${x.more>1?"s":""}`:""}${(()=>{const g=window.goShort?goShort(x.id):"";return g?` · <b class="gofr">${g}</b>`:""})()}${x.price_text?" · "+esc(x.price_text):""}</small></div></button><button class="evx" data-localhide="${esc(String(x.id))}" aria-label="Not for me">&times;</button></div>`}
 function tonightMini(x){return `<button class="evmini" data-tnopen="${esc(x.day)}" data-tncat="${esc(x.cat)}"><div class="evdate tn"><small>TONIGHT</small><b>${x.cat==="music"?"&#9835;":"&#9733;"}</b></div><div class="evtxt"><b>${esc(x.what)}</b><small>${esc(x.biz)}${VBADGE}${x.time?" · "+esc(x.time):""}</small>${x.more?`<small>${esc(x.more)}</small>`:""}</div></button>`}
 function evSkeleton(n){return `<div class="evlist">${Array.from({length:n},()=>`<div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i><i class="sk-l w3"></i></div></div>`).join("")}</div>`}
 function stillSyncing(){const a=window.NSAPI;return !!(a&&a.on&&a.user&&!window.NS_SYNCED)}
@@ -2106,7 +2107,7 @@ function bizView(){
   let h=`<div class="top"><div class="row"><button class="backrow" data-goto="explore">${I.chev}Back</button><b style="font-size:15px">Next Stop for Business</b><span style="width:50px"></span></div></div>`;
   h+=`<div class="bizhero"><h2>Get new customers who are <span style="color:var(--volt)">looking to try something new.</span></h2><p>People on Next Stop aren't scrolling. They're picking what to do this weekend, and they want it to be something they've never done.</p>
    <div class="bizstats"><div><b>Local</b><small>Only shown nearby</small></div><div><b>Matched</b><small>Budget, vibe & weather</small></div><div><b>Tracked</b><small>See who redeemed</small></div></div></div>`;
-  h+=`<button class="bizbanner" data-dash="1" style="margin-top:14px"><div><b>📊 See the partner dashboard</b><small>Views, saves, verified check-ins and coupon redemptions (sample)</small></div><span class="go2">View</span></button>`;
+  if(window.NS_DEMO)h+=`<button class="bizbanner" data-dash="1" style="margin-top:14px"><div><b>📊 See the partner dashboard</b><small>Views, saves, verified check-ins and coupon redemptions (sample)</small></div><span class="go2">View</span></button>`;
   h+=`<div class="section"><div class="sec-h"><b>Plans</b><span style="font-size:13px;color:var(--muted)">Cancel anytime</span></div></div>`;
   const tiers=[
    {n:"Free",p:0,f:["Your business in Explore and spin results","One first-timer perk (one use per person)","Directions and call buttons"]},
@@ -2751,7 +2752,7 @@ function challengeCards(){
    {pill:"Local",t:`${townName()} Sampler`,p:"Hit 5 local spots you've never been.",cur:Math.min(S.done.filter(d=>{const a=A(d.id);return a&&(a.bc==="city"||a.bc==="town")}).length,5),max:5,g:"linear-gradient(135deg,#FF8A3D,#FF3D71)",e:"📍",j:"612 joined"},
    {pill:"Sports",t:"Pickup Season",p:"Play 3 pickup games, open gyms or league nights.",cur:Math.min(S.done.filter(d=>{const a=A(d.id);return a&&a.bc==="fitness"&&/pickup|league|run|7on7|open gym|3-on-3|21|horse|1-on-1|flag/i.test(a.t)}).length,3),max:3,g:"linear-gradient(135deg,#F97316,#B91C1C)",e:"🏀",j:"946 joined"},
    {pill:"Bold",t:"Stage Fright",p:"Do one level 4+ thing.",cur:Math.min(S.done.filter(d=>d.l>=4).length,1),max:1,g:"linear-gradient(135deg,#0E0F12,#3B3355)",e:"🎤",j:"203 joined"},
-   {pill:"Sponsored",t:"Taco Trail",p:"Try 3 taco spots you've never had. Sponsored by Lone Pine Taco Truck (sample).",cur:Math.min(S.done.filter(d=>/taco/i.test((A(d.id)||{}).t||"")).length,3),max:3,g:"#B45309",e:"🌮",j:"Win a free taco month"},
+   ...(window.NS_DEMO?[{pill:"Sponsored",t:"Taco Trail",p:"Try 3 taco spots you've never had. Sponsored by Lone Pine Taco Truck (sample).",cur:Math.min(S.done.filter(d=>/taco/i.test((A(d.id)||{}).t||"")).length,3),max:3,g:"#B45309",e:"🌮",j:"Win a free taco month"}]:[])
   ];
   if(!window.NS_DEMO){const k=cs.findIndex(c=>c.pill==="Sponsored");if(k>=0)cs.splice(k,1);cs.forEach(c=>c.j="")} /* no made-up partners or join counts on the real site */
   return `<div class="hscroll">${cs.map(c=>`<div class="chall" style="background:${c.g}"><div class="big">${c.e}</div><span class="pill">${esc(c.pill)}</span><h4>${esc(c.t)}</h4><p>${esc(c.p)}</p><div class="prog"><i style="width:${c.cur/c.max*100}%"></i></div><div class="meta"><span>${c.cur}/${c.max}</span><span>${esc(c.j)}</span></div></div>`).join("")}</div>`;
@@ -4156,7 +4157,7 @@ function newGroupSheet(){
     S.grp.mine.unshift(g);
     /* a sample proposal so the leader can see how approval works */
     const d=new Date(Date.now()+4*864e5);d.setHours(18,30,0,0);const z=n=>String(n).padStart(2,"0");
-    S.grp.queue[id]=[{id:"gq"+Date.now(),host:"luis",sample:1,group:id,status:"pending",vis:g.vis==="private"?"private":"group",t:"Try a karaoke night together",d:"Nobody's allowed to say no to one song.",when:d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"T18:30",place:"karaoke bar",c:1,cat:"night",going:0,price:"Free"}];
+    if(window.NS_DEMO)S.grp.queue[id]=[{id:"gq"+Date.now(),host:"luis",sample:1,group:id,status:"pending",vis:g.vis==="private"?"private":"group",t:"Try a karaoke night together",d:"Nobody's allowed to say no to one song.",when:d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+"T18:30",place:"karaoke bar",c:1,cat:"night",going:0,price:"Free"}];
     save();bg.remove();render();groupSheet(id);toast("Group created. You're the leader.")};
 }
 function groupCodeSheet(){
@@ -4490,7 +4491,7 @@ function isDemo(){return !!window.NS_DEMO}
   S.events=(S.events||[]).filter(e=>e.host==="me"||e.srv);
   if(S.squads&&(S.squads.members||[]).some(k=>DEMO_FR.includes(k)))S.squads=null;
   ACTS.forEach(a=>{if(a.sp)a.dup=1}); /* sample partner businesses */
-  sponsoredPost=()=>"";dinnersHTML=()=>"";secretsHTML=()=>"";buddyHTML=()=>"";invitesHTML=()=>"";meetupsHTML=()=>"";flashHTML=()=>"";
+  sponsoredPost=()=>"";bizExtrasHTML=()=>"";dinnersHTML=()=>"";secretsHTML=()=>"";buddyHTML=()=>"";invitesHTML=()=>"";meetupsHTML=()=>"";flashHTML=()=>"";
 })();
 applyTheme();
 initWeather();
@@ -4964,8 +4965,8 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
     const again=isGo?document.querySelector("#evGo"):document.querySelector(`[data-rsvp="${CSS.escape(id)}"]`);
     if(again&&document.body.contains(again))again.click();else{toggleRsvp(id);const y=window.scrollY;render();window.scrollTo(0,y)}}},true);
 /* ---------- Settings: grouped and at the top; progress stats below ---------- */
-const SET_GROUPS=[["Look",/^\W*colors/i],["Account",/sign out|change password|—\s*change|change$|edit preferences|trusted contact|^\W*mode:|new in town|delete my account/i],
-  ["Notifications",/notification|widget/i],["Business",/business|applications/i],["Next Stop+",/next stop\+/i],
+const SET_GROUPS=[["Account",/sign out|change password|—\s*change|change$|edit preferences|trusted contact|^\W*mode:|new in town|delete my account|next stop\+/i],
+  ["Notifications",/notification|widget/i],["Look",/^\W*colors/i],["Business",/business|applications/i],
   ["Help & legal",/how it works|welcome screen|privacy|terms|sample content|report a problem|contact/i],["Danger zone",/reset everything/i]];
 function decorateSettings(){if(tab!=="you")return;const st=document.querySelector(".settings");if(!st||st.dataset.g)return;
   const top=document.querySelector("#app > .top");if(!top||!/Settings/.test(top.textContent))return;st.dataset.g="1";
@@ -4981,7 +4982,7 @@ function decorateSettings(){if(tab!=="you")return;const st=document.querySelecto
   const rest=items.filter(x=>!used.has(x));if(rest.length){const g=document.createElement("div");g.className="setg";g.innerHTML=`<div class="setg-h">More</div>`;const c=document.createElement("div");c.className="setg-c";rest.forEach(x=>c.appendChild(x));g.appendChild(c);box.appendChild(g)}
   const dz=[...box.children].find(g=>g.textContent.startsWith("Danger zone"));if(dz)box.appendChild(dz);
   const acct=document.querySelector("#app > .ysacct, #app > .nsacct");const anchor=acct||top;anchor.after(box);
-  const ph=document.createElement("div");ph.className="section";ph.innerHTML=`<div class="sec-h"><b>Your progress</b></div>`;box.after(ph);
+  if(!(window.NSAPI&&NSAPI.isAdmin))box.querySelectorAll("[data-demo],[data-welcome]").forEach(x=>{if(!(x.dataset.demo==="0"))x.remove()});
   st.remove()}
 /* ---------- one-time "anything to skip?" card (sign-up no longer asks) ---------- */
 const NOS_OPTS=[["alcohol","Alcohol"],["heights","Heights"],["crowds","Big crowds"],["cold","Outdoors in the cold"],["late","Late nights"]];
@@ -5026,25 +5027,46 @@ async function geocodeCity(){const nm=city();if(!nm||geoBusy===nm)return;if(S.ho
 function localKey(){const h=homeLL();return h?(Math.round(h[0]*20)/20)+","+(Math.round(h[1]*20)/20):""}
 window.localKey=localKey;
 let localBusy="";
+/* "I'm going" on Around town events: counts for everyone, friend names for signed-in people */
+window.NS_LGO=window.NS_LGO||{};window.NS_MYGO=window.NS_MYGO||new Set();
+async function pullGoing(){const a=window.NSAPI;if(!a||!a.on||!a.rpc)return;const ids=(window.NS_LOCAL||[]).slice(0,300).map(x=>x.id);if(!ids.length)return;
+  try{const R=await a.rpc("local_going_info",{p_ids:ids});const m={};(Array.isArray(R)?R:[]).forEach(r=>{m[r.event_id]={going:r.going||0,friends:Array.isArray(r.friends)?r.friends:[]}});window.NS_LGO=m}catch(e){}
+  try{if(a.user&&a.rest){const M=await a.rest("local_going","select=event_id");window.NS_MYGO=new Set((M||[]).map(r=>r.event_id))}else window.NS_MYGO=new Set()}catch(e){}
+  if(S.profile&&["feed","events"].includes(tab)&&!document.querySelector(".sheet-bg,.ob,.welcome,.intro")){const y=window.scrollY;render();window.scrollTo(0,y)}}
+window.pullGoing=pullGoing;
+window.toggleGoing=async function(id){const a=window.NSAPI;id=+id;if(!a||!a.on||!a.user){toast("Sign in to say you're going.");if(a&&a.passSheet)a.passSheet("signup",()=>{});return null}
+  const mine=window.NS_MYGO.has(id),g=window.NS_LGO[id]=window.NS_LGO[id]||{going:0,friends:[]};
+  try{if(mine){await a.rest("local_going","event_id=eq."+id+"&user_id=eq."+a.user.id,{method:"DELETE"});window.NS_MYGO.delete(id);g.going=Math.max(0,g.going-1)}
+    else{await a.rest("local_going","",{method:"POST",body:{event_id:id},headers:{Prefer:"return=minimal"}});window.NS_MYGO.add(id);g.going++}
+    return !mine}catch(e){toast("Couldn't save that. Try again.");return null}};
 async function pullLocal(force){const a=window.NSAPI;if(!a||!a.on||!a.rpc)return;const h=homeLL();if(!h){geocodeCity();return}
   const key=localKey();if(!force&&(localBusy===key||(window.NS_LOCAL_AT===key&&Date.now()-(window.NS_LOCAL_T||0)<10*60e3)))return;localBusy=key;
   try{const L=await a.rpc("events_near",{p_lat:h[0],p_lng:h[1],p_miles:40});if(localKey()!==key)return;
     const fixA=v=>typeof v==="string"?v.replace(/(\d|\b(?:St|Ave|Rd|Blvd|Dr|Pkwy|Hwy|Ln|Way|Ct|Pl|Sq|Lot|Lots))([A-Z][A-Za-z .'-]+, [A-Z]{2}( \d{5})?)$/,"$1, $2"):v;
     window.NS_LOCAL=(Array.isArray(L)?L:[]).map(x=>Object.assign({},x,{place:fixA(x.place),address:fixA(x.address)}));window.NS_LOCAL_AT=key;window.NS_LOCAL_T=Date.now();
+    pullGoing();
     if(S.profile&&["feed","events"].includes(tab)&&!document.querySelector(".sheet-bg,.ob,.welcome,.intro")){const y=window.scrollY;render();window.scrollTo(0,y)}}
   catch(e){console.warn("local events",e)}finally{if(localBusy===key)localBusy=""}}
 window.addEventListener("load",()=>{setTimeout(()=>pullLocal(),300);const a=window.NSAPI;if(a&&a.pull){const _p=a.pull;a.pull=async function(){const r=await _p.apply(this,arguments);await pullLocal();return r}}
   setInterval(()=>{if(document.visibilityState==="visible")pullLocal()},15*60e3)});
 function safeUrl(u){return /^https:\/\//.test(u||"")?u:""}
+function goLine(id,me){const g=(window.NS_LGO||{})[id]||{going:0,friends:[]};const F=(g.friends||[]).map(f=>(f.name||"A friend").split(" ")[0]);
+  const others=Math.max(0,(g.going||0)-(me?1:0));
+  if(F.length){const rest=others-F.length;const names=F.length===1?F[0]:F.slice(0,-1).join(", ")+" and "+F[F.length-1];return esc(names)+(rest>0?` + ${rest} more`:"")+(F.length+(rest>0?rest:0)===1?" is going":" are going")}
+  if(others>0)return others+(others===1?" other person is":" others are")+" going";return me?"You're the first. Bring someone.":"Be the first to say you're going."}
+function goShort(id){const g=(window.NS_LGO||{})[id];if(!g)return "";const F=(g.friends||[]);if(F.length)return esc((F[0].name||"A friend").split(" ")[0])+(F.length>1?` +${F.length-1}`:"")+" going";return g.going>=3?g.going+" going":""}
+window.goShort=goShort;window.goLine=goLine;
 function localSheet(id){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===String(id));if(!x)return;const d=new Date(x.starts_at),u=safeUrl(x.url);
   const when=d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})+", "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
   const bg=sheet(`<span class="atown">Around town</span><h3 style="margin-top:6px">${esc(x.title)}</h3>
     <div class="evinfo"><div><b>${esc(when)}</b></div><div><b>${esc(x.place||"")}</b>${x.address?`<small style="display:block;color:var(--muted)">${esc(x.address)}</small>`:""}</div>${x.price_text?`<div><b>${esc(x.price_text)}</b></div>`:""}</div>
     ${(()=>{const k=lcKey(x);const o=(window.NS_LOCAL||[]).filter(v=>v.id!==x.id&&lcKey(v)===k).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));return o.length?`<div class="evinfo"><div><small style="color:var(--muted)">Other dates</small><b style="display:block">${o.map(v=>{const t=new Date(v.starts_at);return esc(t.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" "+t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}).join("<br>")}</b></div></div>`:""})()}
+    ${(()=>{const on=(window.NS_MYGO||new Set()).has(+x.id);return `<div class="gorow"><button class="gobtn${on?" on":""}" data-lgo="${esc(String(x.id))}">${on?"You're going":"I'm going"}</button><small class="gonum">${goLine(+x.id,on)}${on?"<br>We'll remind you that morning.":""}</small></div>`})()}
     <small style="display:block;color:var(--muted);margin:6px 0 12px">Times and prices can change. Check the official page before you go.${x.source?" Listed by "+esc(x.source)+".":""}</small>
     ${u?`<a class="post-it" href="${esc(u)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Tickets &amp; info</a>`:""}
     <a class="post-it ghost" href="${gmap((x.address||x.place||"")+"")}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Directions</a>
     <button class="post-it ghost" data-lplan="1" style="margin-top:8px">Plan with friends</button>`);
+  {const gb=bg.querySelector("[data-lgo]");if(gb)gb.onclick=async()=>{if(!window.toggleGoing){toast("Sign in to say you're going.");return}gb.disabled=true;const r=await toggleGoing(x.id);gb.disabled=false;if(r===null)return;gb.classList.toggle("on",r);gb.textContent=r?"You're going":"I'm going";const n=bg.querySelector(".gonum");if(n)n.innerHTML=goLine(+x.id,r)+(r?"<br>We'll remind you that morning.":"");if(r)bumpTaste(x.cat,2)}}
   bg.querySelector("[data-lplan]").onclick=()=>{bg.remove();if(window.NSAPI&&NSAPI.on)inviteSheet({t:x.title,p:x.place||""});else toast("Sign in to plan with friends.")}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-local],[data-localhide]");if(!t)return;e.preventDefault();e.stopPropagation();
   if(t.dataset.localhide){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===t.dataset.localhide);S.evHide=S.evHide||{};S.evHide["L"+t.dataset.localhide]=Date.now();if(x){const k=lcKey(x);(window.NS_LOCAL||[]).forEach(v=>{if(lcKey(v)===k)S.evHide["L"+v.id]=Date.now()})}if(x)bumpTaste(x.cat,-2);else save();const y=window.scrollY;render();window.scrollTo(0,y);toast("Got it. You'll see less like that.");return}
@@ -6022,6 +6044,8 @@ function myProfileView(){
     chips:(st.weeks||n)?[st.weeks?`${st.weeks}-week streak`:"",n?`${n} new thing${n===1?"":"s"}`:""].filter(Boolean):["New here"],
     buttons:`<button data-yedit>Edit profile</button><button data-invfriend>Share profile</button>`});
   if(window.passportRow)h+=passportRow();
+  {const lv=(typeof level==="function")?level():1;const wk=(typeof streakInfo==="function")?(streakInfo().weeks||0):0;const bd=0;
+   h+=`<button class="pprow" data-yprog="1"><span class="pp-ic">&#9650;</span><div><b>Your progress</b><small>Level ${lv}${wk?" &middot; "+wk+"-week streak":" &middot; streak, badges, keepsakes"}</small></div><span class="pp-go" style="margin-left:auto">&#8250;</span></button>`}
   h+=`<div class="yp-tabs"><b>Posts</b></div>`;
   h+=items.length?`<div class="yp-grid">${items.map(tileHTML).join("")}</div>`
     :`<div class="yp-empty"><b>Your check-ins show up here</b><p>Try something new, then post it. Your friends will see it on your profile.</p><button class="post-it" data-goto="spin" style="max-width:260px;margin:12px auto 0">Find my next stop</button></div>`;
@@ -6029,15 +6053,26 @@ function myProfileView(){
   return h;
 }
 /* Settings page = the old You page, minus its header */
+const YKEEP=n=>n.matches(".prof,.ysacct,.nsacct,.settings,.tabbar,.plusfab,input,style,script")||!!n.querySelector("[data-modq],[data-bizq],[data-mybiz]")||n.matches("[data-modq],[data-bizq],[data-mybiz]");
+/* Progress page = the old You page's progress parts: streak, level, badges, courage, keepsakes */
+function progressView(old){
+  const t=document.createElement("template");t.innerHTML=old;
+  [...t.content.children].forEach(n=>{if(n.matches(".top")||(YKEEP(n)&&!n.matches(".tabbar,.plusfab,input,style,script")))n.remove()});
+  t.content.querySelectorAll("[data-passport]").forEach(x=>x.remove());
+  const back=`<button class="iconbtn" data-yback aria-label="Back to profile" style="margin-right:6px">&#8249;</button>`;
+  return topbar(`<div style="display:flex;align-items:center">${back}<h1>Your progress</h1></div>`)+t.innerHTML;
+}
 function settingsView(old){
   const t=document.createElement("template");t.innerHTML=old;
   const top=t.content.querySelector(".top");if(top)top.remove();
+  [...t.content.children].forEach(n=>{if(!YKEEP(n))n.remove()});
   const pr=t.content.querySelector(".prof");if(pr){pr.querySelectorAll(":scope>.av,:scope>h2,:scope>small,:scope>.counts").forEach(x=>x.remove());pr.className="ysacct"}
   const back=`<button class="iconbtn" data-yback aria-label="Back to profile" style="margin-right:6px">‹</button>`;
   return topbar(`<div style="display:flex;align-items:center">${back}<h1>Settings</h1></div>`)+t.innerHTML;
 }
 {const _yp=youView;youView=function(){const old=_yp.apply(this,arguments);
   if(youPage==="settings")return settingsView(old);
+  if(youPage==="progress")return progressView(old);
   pullMyProfile(false);return myProfileView()}}
 {const _r=render;render=function(){if(tab!=="you")youPage="profile";return _r.apply(this,arguments)}}
 
@@ -6098,6 +6133,7 @@ async function followListSheet(who,kind){
 }
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target;if(!t)return;
   if(t.closest("[data-yset]")){e.preventDefault();youPage="settings";render();scrollTo(0,0);return}
+  if(t.closest("[data-yprog]")){e.preventDefault();youPage="progress";render();scrollTo(0,0);return}
   if(t.closest("[data-yback]")){e.preventDefault();youPage="profile";render();scrollTo(0,0);return}
   if(t.closest("[data-yphoto]")){e.preventDefault();if(myAvPath())editProfileSheet();else pickAvatar();return}
   if(t.closest("[data-yedit]")){e.preventDefault();editProfileSheet();return}
@@ -6396,6 +6432,16 @@ function syncDone(){const first=!window.NS_SYNCED;window.NS_SYNCED=true;
 setTimeout(syncDone,10000);
 {const _pf=api.pull;api.pull=async function(){try{await _pf.apply(this,arguments)}finally{try{await Promise.race([pullFriendsGoing(),new Promise(r=>setTimeout(r,6000))])}catch(e){}syncDone()}}}
 api.adminStats=()=>rpc("admin_stats",{});
+
+/* notification links: the Weekend Drop and "Today: ..." event reminders */
+{const _otg=openTarget;openTarget=async function(o){
+  if(o!=="drop"&&!/^local:\d+$/.test(o))return _otg.apply(this,arguments);
+  if(!S.profile||document.querySelector(".ob,.welcome")){pendingOpen=o;return}
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  if(o==="drop"){tab="feed";render();window.scrollTo(0,0);setTimeout(()=>{const sc=document.querySelector(".tsc"),sl=[...document.querySelectorAll(".tslide")];const i=sl.findIndex(x=>x.querySelector(".drop"));if(sc&&i>=0)sc.scrollLeft=sc.clientWidth*i},150);return}
+  const id=o.slice(6);tab="events";render();
+  for(let k=0;k<20&&!(window.NS_LOCAL||[]).some(v=>String(v.id)===id);k++)await new Promise(r=>setTimeout(r,500));
+  if((window.NS_LOCAL||[]).some(v=>String(v.id)===id))localSheet(id);else toast("That event isn't listed anymore.")}}
 
 /* boot */
 if(uid())api.pull();else pullDeals();
