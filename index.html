@@ -4663,6 +4663,45 @@ window.passportSheet=function(){const P=cityPassport();
   if(y<80||acc<-24)document.body.classList.remove("fabaway");else if(acc>24)document.body.classList.add("fabaway")},{passive:true})}
 /* ---------- the intro slides wait for a new user's second visit ---------- */
 setTimeout(()=>{try{if(S.introNext&&Date.now()-S.introNext>10*60e3&&S.profile&&!document.querySelector(".sheet-bg,.ob,.welcome,.intro")){delete S.introNext;save();document.querySelectorAll(".intro").forEach(x=>x.remove());if(typeof tourStart==="function")tourStart()}}catch(e){}},4000);
+/* ---------- share cards: a 1080x1350 image for stories, posts and texts ---------- */
+function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();if(/^https?:/.test(src)&&!src.startsWith(location.origin))i.crossOrigin="anonymous";i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+function wrapLines(ctx,text,maxW,maxLines){const words=String(text||"").split(/\s+/);const out=[];let line="";
+  for(const w of words){const t=line?line+" "+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;if(out.length===maxLines)break}else line=t}
+  if(out.length<maxLines&&line)out.push(line);if(out.length===maxLines&&words.join(" ")!==out.join(" ")){let l=out[maxLines-1];while(ctx.measureText(l+"…").width>maxW&&l.length)l=l.slice(0,-1);out[maxLines-1]=l.replace(/\s+\S*$/,"")+"…"}
+  return out}
+window.makeShareCard=async function(o){try{return await drawShareCard(o,true)}catch(e){return await drawShareCard(o,false)}};
+async function drawShareCard(o,useImgs){
+  try{await document.fonts.ready}catch(e){}
+  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const F=(w,sz)=>`${w} ${sz}px Archivo, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+  x.fillStyle="#0E0F12";x.fillRect(0,0,W,H);
+  const ph=useImgs?await loadImg(o.photo):null;let top=0;
+  if(ph){try{const ar=ph.width/ph.height,bh=760;let sw=ph.width,sh=ph.height,sx=0,sy=0;if(ar>W/bh){sw=ph.height*W/bh;sx=(ph.width-sw)/2}else{sh=ph.width*bh/W;sy=(ph.height-sh)/2}
+    x.drawImage(ph,sx,sy,sw,sh,0,0,W,bh);const g=x.createLinearGradient(0,bh-320,0,bh);g.addColorStop(0,"rgba(14,15,18,0)");g.addColorStop(1,"#0E0F12");x.fillStyle=g;x.fillRect(0,bh-320,W,320);top=bh-120}catch(e){top=0}}
+  if(!top){x.fillStyle="#FF3B30";x.fillRect(0,0,W,14);
+    x.strokeStyle="rgba(255,255,255,.06)";x.lineWidth=2;for(let i=-H;i<W;i+=48){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}
+    top=300}
+  x.font=F(900,92);const tl=wrapLines(x,o.title,W-160,4);x.font=F(600,42);const il=[];(o.lines||[]).filter(Boolean).slice(0,3).forEach(l=>wrapLines(x,l,W-160,2).forEach(m=>il.push(m)));
+  const blockH=40+tl.length*98+30+il.length*58;let y=ph&&top!==300?top:Math.max(160,Math.round((H-170-blockH)/2)+30);
+  x.fillStyle="#FF3B30";x.font=F(800,40);x.fillText(String(o.kicker||"").toUpperCase(),80,y);y+=40;
+  x.fillStyle="#FFFFFF";x.font=F(900,92);tl.forEach(l=>{y+=98;x.fillText(l,80,y)});y+=30;
+  x.font=F(600,42);x.fillStyle="#C9CBD1";il.forEach(m=>{y+=58;x.fillText(m,80,y)});
+  const logo=useImgs?await loadImg("icons/icon-192.png"):null;
+  x.fillStyle="#FFFFFF";x.fillRect(0,H-170,W,170);
+  if(logo){try{x.drawImage(logo,70,H-140,110,110)}catch(e){}}
+  x.fillStyle="#0E0F12";x.font=F(900,50);x.fillText("Next Stop",logo?205:80,H-92);
+  x.fillStyle="#5B5F68";x.font=F(600,32);x.fillText(o.foot||"Say yes. We'll make the plans.",logo?205:80,H-48);
+  return await new Promise((r,j)=>{try{c.toBlob(b=>b?r(b):j(new Error("no image")),"image/png")}catch(e){j(e)}})}
+window.shareCard=async function(o){let blob=null;try{blob=await makeShareCard(o)}catch(e){}
+  const url=location.href.split(/[?#]/)[0];const text=(o.text||o.title||"")+" "+url;
+  if(blob){const file=new File([blob],"next-stop.png",{type:"image/png"});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==="AbortError")return}
+    const can=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+    const u=URL.createObjectURL(blob);const bg=sheet(`<h3>Share it</h3><small>${can?"Your card is ready.":"Press and hold the image to save it, then post it anywhere."}</small><img src="${u}" alt="Share card" style="width:100%;border-radius:8px;margin-top:12px">${can?`<button class="post-it" data-sc2 style="margin-top:12px">Share</button>`:""}<a class="post-it${can?" ghost":""}" href="${u}" download="next-stop.png" style="display:block;text-align:center;text-decoration:none;margin-top:${can?8:12}px">Save image</a>`);
+    const b2=bg.querySelector("[data-sc2]");if(b2)b2.onclick=async()=>{try{await navigator.share({files:[file],text})}catch(e){if(!(e&&e.name==="AbortError"))toast("Press and hold the image to save it.")}};
+    const iv=setInterval(()=>{if(!bg.isConnected){clearInterval(iv);URL.revokeObjectURL(u)}},2000);return bg}
+  try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(text);toast("Link copied")}catch(e){toast("Couldn't share right now")}};
 /* ---------- clicks ---------- */
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-mysreveal],[data-mysplan]");if(!t)return;e.preventDefault();e.stopPropagation();
   if(t.dataset.mysreveal){const c=t.closest(".mys");if(c)c.classList.add("flip");setTimeout(()=>{S.mystery.revealed=1;save();const y=window.scrollY;render();window.scrollTo(0,y)},420)}
@@ -5065,8 +5104,10 @@ function localSheet(id){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===Str
     <small style="display:block;color:var(--muted);margin:6px 0 12px">Times and prices can change. Check the official page before you go.${x.source?" Listed by "+esc(x.source)+".":""}</small>
     ${u?`<a class="post-it" href="${esc(u)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Tickets &amp; info</a>`:""}
     <a class="post-it ghost" href="${gmap((x.address||x.place||"")+"")}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Directions</a>
-    <button class="post-it ghost" data-lplan="1" style="margin-top:8px">Plan with friends</button>`);
+    <button class="post-it ghost" data-lplan="1" style="margin-top:8px">Plan with friends</button>
+    <button class="post-it ghost" data-lshare="1" style="margin-top:8px">Share</button>`);
   {const gb=bg.querySelector("[data-lgo]");if(gb)gb.onclick=async()=>{if(!window.toggleGoing){toast("Sign in to say you're going.");return}gb.disabled=true;const r=await toggleGoing(x.id);gb.disabled=false;if(r===null)return;gb.classList.toggle("on",r);gb.textContent=r?"You're going":"I'm going";const n=bg.querySelector(".gonum");if(n)n.innerHTML=goLine(+x.id,r)+(r?"<br>We'll remind you that morning.":"");if(r)bumpTaste(x.cat,2)}}
+  {const sb=bg.querySelector("[data-lshare]");if(sb)sb.onclick=async()=>{sb.disabled=true;const on=(window.NS_MYGO||new Set()).has(+x.id);await shareCard({kicker:on?"I'm going":"Happening near me",title:x.title,lines:[when,x.place||""],text:(on?"I'm going to ":"Who's in? ")+x.title});sb.disabled=false}}
   bg.querySelector("[data-lplan]").onclick=()=>{bg.remove();if(window.NSAPI&&NSAPI.on)inviteSheet({t:x.title,p:x.place||""});else toast("Sign in to plan with friends.")}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-local],[data-localhide]");if(!t)return;e.preventDefault();e.stopPropagation();
   if(t.dataset.localhide){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===t.dataset.localhide);S.evHide=S.evHide||{};S.evHide["L"+t.dataset.localhide]=Date.now();if(x){const k=lcKey(x);(window.NS_LOCAL||[]).forEach(v=>{if(lcKey(v)===k)S.evHide["L"+v.id]=Date.now()})}if(x)bumpTaste(x.cat,-2);else save();const y=window.scrollY;render();window.scrollTo(0,y);toast("Got it. You'll see less like that.");return}
@@ -6081,9 +6122,10 @@ function tileSheet(it,mine){
   const c=catOf(it.a),when=it.ts?new Date(it.ts).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"";
   const bg=sheet(`<div class="ytile-big" style="background:${c.g}">${it.photo?`<img src="${esc(it.photo)}" alt="">`:`<span>${c.e}</span>`}</div>
     <h3 style="margin-top:12px">${esc(it.a.t)}</h3><small>${esc(when)}</small>${it.note?`<p style="margin:10px 0 0;line-height:1.5">${esc(it.note)}</p>`:""}
-    ${it.srvId?`<button class="post-it ghost" data-ytcom>Comments</button>`:""}<button class="post-it ghost" data-ytopen>See this idea</button>`);
+    ${it.srvId?`<button class="post-it ghost" data-ytcom>Comments</button>`:""}<button class="post-it ghost" data-ytopen>See this idea</button><button class="post-it ghost" data-ytshare>Share</button>`);
   const cm=bg.querySelector("[data-ytcom]");if(cm)cm.onclick=()=>{bg.remove();api.commentsSheet(it.srvId,it.post||null)};
   bg.querySelector("[data-ytopen]").onclick=()=>{bg.remove();current={a:it.a,match:1};tab="spin";render()};
+  {const sb=bg.querySelector("[data-ytshare]");if(sb)sb.onclick=async()=>{sb.disabled=true;if(window.shareCard)await shareCard({kicker:"I tried something new",title:it.a.t,lines:[when,it.a.p||""],photo:it.photo||"",text:"I tried something new: "+it.a.t});sb.disabled=false}}
 }
 /* photo: crop to a square, shrink, upload, then tell the server */
 async function squareJpeg(file,size){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
