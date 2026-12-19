@@ -842,6 +842,42 @@ delete from public.local_events where feed_id in (select id from public.ns_feeds
 delete from public.ns_feeds where url like 'https://example.org/%';
 update public.ns_feeds set last_ok=null,last_count=null,last_error=null where kind='ticketmaster';
 
+-- 8q. "I'm going" on Around town events, morning reminders, Weekend Drop
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.local_events(title,starts_at,place,cat,city) values ('Going Test Show', date_trunc('day', now() at time zone 'America/Chicago') at time zone 'America/Chicago' + interval '1 day 19 hours','Test Hall','music','Springfield, MO');
+insert into public.follows(follower,followee) values ('00000000-0000-0000-0000-00000000000a','00000000-0000-0000-0000-00000000000b'),('00000000-0000-0000-0000-00000000000b','00000000-0000-0000-0000-00000000000a') on conflict do nothing;
+set role authenticated; select public.t_as('B');
+insert into public.local_going(event_id) select id from public.local_events where title='Going Test Show';
+select public.t_fails($$insert into public.local_going(event_id,user_id) select id,'00000000-0000-0000-0000-00000000000c' from public.local_events where title='Going Test Show'$$, 'nobody can mark someone else as going');
+select public.t_fails($$insert into public.local_going(event_id) values (-1)$$, 'cannot mark going on an event that does not exist');
+set role authenticated; select public.t_as('A');
+select public.t_ok((select going from public.local_going_info(array[(select id from public.local_events where title='Going Test Show')]))=1, 'the going count shows how many are going');
+select public.t_ok((select json_array_length(friends) from public.local_going_info(array[(select id from public.local_events where title='Going Test Show')]))=1, 'a friend sees their friend is going');
+select public.t_ok((select count(*) from public.local_going)=0, 'people cannot read who else marked going');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.follows where (follower='00000000-0000-0000-0000-00000000000c' and followee='00000000-0000-0000-0000-00000000000b') or (follower='00000000-0000-0000-0000-00000000000b' and followee='00000000-0000-0000-0000-00000000000c');
+set role authenticated; select public.t_as('C');
+select public.t_ok((select json_array_length(friends) from public.local_going_info(array[(select id from public.local_events where title='Going Test Show')]))=0, 'non-friends do not see names, only the count');
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select json_array_length(friends) from public.local_going_info(array[(select id from public.local_events where title='Going Test Show')]))=0, 'logged-out visitors see no names');
+select public.t_fails($$select * from public.local_going$$, 'logged-out visitors cannot read going rows');
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok(public.queue_local_reminders((select starts_at from public.local_events where title='Going Test Show') - interval '10 hours')=1, 'the morning of, people going get one reminder');
+select public.t_ok(public.queue_local_reminders((select starts_at from public.local_events where title='Going Test Show') - interval '9 hours')=0, 'the reminder is not sent twice');
+select public.t_ok(public.queue_local_reminders((select starts_at from public.local_events where title='Going Test Show') - interval '3 hours')=0, 'no reminders in the afternoon');
+select public.t_ok((select count(*) from public.notifications where user_id='00000000-0000-0000-0000-00000000000b' and ref like 'lr:%')=1, 'the reminder lands under the bell');
+select public.t_ok(public.queue_weekend_drop('2027-01-08 17:00:00-06')>0, 'Friday at 5 PM the Weekend Drop goes out');
+select public.t_ok(public.queue_weekend_drop('2027-01-08 17:10:00-06')=0, 'the Weekend Drop goes out once');
+select public.t_ok(public.queue_weekend_drop('2027-01-08 15:00:00-06')=0 and public.queue_weekend_drop('2027-01-07 17:00:00-06')=0, 'no Weekend Drop before Friday 4 PM');
+set role authenticated; select public.t_as('B');
+select public.t_fails($$select public.queue_weekend_drop()$$, 'people cannot send the Weekend Drop themselves');
+delete from public.local_going where event_id=(select id from public.local_events where title='Going Test Show');
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok((select count(*) from public.local_going)=0, 'people can take back "going"');
+delete from public.notifications where ref like 'lr:%' or ref like 'wd:%';
+delete from public.local_events where title='Going Test Show';
+delete from public.ns_local_log where kind='drop' or kind like 'lr:%';
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
