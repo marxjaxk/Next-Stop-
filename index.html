@@ -98,6 +98,7 @@ svg{display:block}
 .pa button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 0;font-size:14px;font-weight:600;color:var(--ink2)}
 .pa button.on{color:var(--brand-text)}
 .props{font-size:13px;color:var(--muted);margin-top:10px;display:flex;align-items:center;gap:6px}
+.pcm{margin-top:10px;display:grid;gap:4px}.pcm p{font-size:14px;line-height:1.35;cursor:pointer;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pcm b{font-weight:700}.pcm-all{background:none;border:0;padding:0;text-align:left;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
 .faces{display:flex}.faces i{width:20px;height:20px;border-radius:50%;border:2px solid var(--surface);margin-left:-6px;display:block}.faces i:first-child{margin-left:0}
 .tryit{display:flex;align-items:center;justify-content:space-between;background:#F1EEFF;border-radius:4px;padding:10px 12px;margin-top:10px}
 .tryit span{font-size:13px;color:var(--brand-text);font-weight:600}
@@ -1891,6 +1892,10 @@ function postCard(p,i){
   }
   const faces=(p.ppl||[]).slice(0,3).map(k=>`<i style="background:${FR[k].c}"></i>`).join("");
   if(props) h+=`<div class="props">${faces?`<span class="faces">${faces}</span>`:""}${props} props${p.com?` · ${p.com} comments`:""}</div>`;
+  {const sid=p.srv?p.id:p.srvId;let cp,tot;
+   if(sid){cp=(window.NS_CPREV||{})[sid]||[];tot=Math.max(p.com||0,cp.length)}
+   else{cp=(p.me?[]:[["Kenzie M.","Okay this is inspiring. Going this weekend."],["Andre W.","Proud of you for going solo!"]].slice(0,Math.min(2,p.com||0))).concat((S.comments[key]||[]).map(t=>[myName(),t]));tot=cp.length}
+   if(cp.length)h+=`<div class="pcm">${tot>2?`<button class="pcm-all" data-comment="${key}" data-cn="${p.com||0}">View all ${tot} comments</button>`:""}${cp.slice(-2).map(([n,t])=>`<p data-comment="${key}" data-cn="${p.com||0}"><b>${esc(n)}</b> ${esc(t)}</p>`).join("")}</div>`}
   h+=`<div class="pa"><button class="${on?'on':''}" data-prop="${key}">${on?I.fistf:I.fist}Props</button><button data-comment="${key}" data-cn="${p.com||0}">${I.chat}Comment${(S.comments[key]||[]).length?" · "+S.comments[key].length:""}</button><button data-act="share">${I.share}Share</button></div></div>`;
   return h;
 }
@@ -5409,6 +5414,12 @@ async function pullCounts(){
   const mine=(S.myPosts||[]).filter(p=>p.srvId);
   if(mine.length){const r=await rest("posts","id=in.("+mine.map(p=>p.srvId).join(",")+")&select=id,post_props(count),comments(count)");const M=Object.fromEntries(r.map(x=>[x.id,x]));
     mine.forEach(p=>{const x=M[p.srvId];if(x){p.props=cnt(x.post_props);p.com=cnt(x.comments)}})}
+  try{const ids=[...new Set(SEED.filter(p=>p.srv&&p.com).map(p=>p.id).concat(mine.filter(p=>p.com).map(p=>p.srvId)))].slice(0,60);
+    if(ids.length){const L=await rest("comments","post_id=in.("+ids.join(",")+")&select=post_id,user_id,body,created_at&order=created_at.desc&limit=400");
+      const by={};L.forEach(c=>{(by[c.post_id]=by[c.post_id]||[]);if(by[c.post_id].length<2)by[c.post_id].push(c)});
+      const who=[...new Set(Object.values(by).flat().map(c=>c.user_id))].filter(x=>x!==me);
+      const ppl=who.length?await rest("public_profiles","id=in.("+who.join(",")+")&select=id,name"):[];const N=Object.fromEntries(ppl.map(x=>[x.id,x.name]));
+      const P={};Object.entries(by).forEach(([k,v])=>{P[k]=v.reverse().map(c=>[c.user_id===me?myName():(N[c.user_id]||"Member"),c.body])});window.NS_CPREV=Object.assign(window.NS_CPREV||{},P)}}catch(e){}
 }
 api.toggleProp=async(post)=>{const on=!post.propped;post.propped=on;post.props=Math.max(0,(post.props||0)+(on?1:-1));S.propped["p_"+post.id]=on;render();
   try{if(on)await rest("post_props","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{post_id:post.id}});
@@ -5424,7 +5435,7 @@ api.commentsSheet=async(postId,post)=>{
       const ids=[...new Set(L.map(c=>c.user_id))].filter(x=>x!==uid());const ppl=ids.length?await rest("public_profiles","id=in.("+ids.join(",")+")&select=id,name"):[];const N=Object.fromEntries(ppl.map(p=>[p.id,p.name]));
       box.innerHTML=L.length?L.map(c=>`<div><b ${c.user_id===uid()?"":`data-person="${esc(c.user_id)}"`}>${esc(c.user_id===uid()?myName():(N[c.user_id]||"Member"))}</b><p>${esc(c.body)}</p>${c.user_id!==uid()?`<a href="#" class="crep" data-crep="${esc(c.id)}">Report</a>`:""}</div>`).join(""):`<div class="empty" style="padding:8px">Be the first to cheer.</div>`;
       box.querySelectorAll("[data-crep]").forEach(a=>a.onclick=e=>{e.preventDefault();api.reportSheet("comment",a.dataset.crep,"this comment",()=>{a.parentElement.remove()})});
-      if(post){post.com=L.length}}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message)}</div>`}};
+      if(post){post.com=L.length}(window.NS_CPREV=window.NS_CPREV||{})[postId]=L.slice(-2).map(c=>[c.user_id===uid()?myName():(N[c.user_id]||"Member"),c.body]);}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message)}</div>`}};
   const send=async t=>{t=(t||"").trim();if(!t)return;if(!api.user){api.codeSheet("email",()=>{});return}
     try{await rest("comments","",{method:"POST",headers:{Prefer:"return=minimal"},body:{post_id:postId,body:t.slice(0,400)}});bg.querySelector("#cmt").value="";await load();const y=window.scrollY;render();window.scrollTo(0,y)}catch(e){toast(esc(e.message))}};
   bg.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>send(b.dataset.q));bg.querySelector("#cmtS").onclick=()=>send(bg.querySelector("#cmt").value);
