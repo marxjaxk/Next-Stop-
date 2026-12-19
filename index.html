@@ -640,7 +640,10 @@ html[data-mode=dark] img.scn{filter:brightness(.92)}
 .wl-bot{position:relative;padding:0 24px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .wl-btn{height:52px;border-radius:6px;font-weight:700;font-size:16px}.wl-btn.light{background:#fff;color:#111}.wl-btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.85)}
 .wl-link{color:#fff;font-size:15px;padding:8px 0 0;background:none}.wl-link b{text-decoration:underline}
+.citip{display:block;margin-top:12px;color:var(--muted);font-size:12.5px;line-height:1.4}
 .rate .rstars{display:flex;gap:6px;margin:8px 0 4px}.rate .rstars button{font-size:30px;line-height:1;color:rgba(255,255,255,.3);background:none;padding:2px}.rate .rstars button.on{color:#FFC400}.rate .rskip{background:none;color:#C9CBD1;font-size:13px;text-decoration:underline;padding:4px 0;justify-self:start}.rline{color:var(--ink);font-weight:800}
+.invrw-c{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:var(--surface)}.invrw-c>div{flex:1;min-width:0}.invrw-c b{display:block;font-size:15px}.invrw-c small{color:var(--muted);font-size:12.5px}
+.usebars{display:flex;align-items:flex-end;gap:3px;height:70px;margin:8px 0 6px}.usebars i{flex:1;background:var(--ink);border-radius:2px 2px 0 0;opacity:.85}
 .gorow{display:flex;align-items:center;gap:12px;margin:12px 0 4px}.gobtn{flex:none;padding:11px 16px;border-radius:8px;font-weight:800;font-size:15px;background:var(--ink);color:var(--bg)}.gobtn.on{background:#10B981;color:#fff}.gonum{color:var(--muted);font-size:13px;line-height:1.35}.gofr{color:var(--brand-text);font-weight:800}
 .wl-peek{color:rgba(255,255,255,.72);font-size:14px;padding-top:4px;text-decoration:underline;text-underline-offset:3px}
 .wl-fine{margin:4px 0 0;text-align:center;font-size:12px;color:rgba(255,255,255,.7);line-height:1.4}
@@ -4698,11 +4701,30 @@ window.shareCard=async function(o){let blob=null;try{blob=await makeShareCard(o)
   if(blob){const file=new File([blob],"next-stop.png",{type:"image/png"});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text});return}}catch(e){if(e&&e.name==="AbortError")return}
     const can=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-    const u=URL.createObjectURL(blob);const bg=sheet(`<h3>Share it</h3><small>${can?"Your card is ready.":"Press and hold the image to save it, then post it anywhere."}</small><img src="${u}" alt="Share card" style="width:100%;border-radius:8px;margin-top:12px">${can?`<button class="post-it" data-sc2 style="margin-top:12px">Share</button>`:""}<a class="post-it${can?" ghost":""}" href="${u}" download="next-stop.png" style="display:block;text-align:center;text-decoration:none;margin-top:${can?8:12}px">Save image</a>`);
+    const u=URL.createObjectURL(blob);const bg=sheet(`<h3>Share it</h3><small>${can?"Your card is ready.":"Here's your card."}</small><img src="${u}" alt="Share card" style="width:100%;border-radius:8px;margin-top:12px">${can?`<button class="post-it" data-sc2 style="margin-top:12px">Share</button>`:""}${/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)?`<small style="display:block;text-align:center;margin-top:10px;color:var(--muted)">To save it: press and hold the image, then tap Save to Photos.</small>`:`<a class="post-it${can?" ghost":""}" href="${u}" download="next-stop.png" style="display:block;text-align:center;text-decoration:none;margin-top:${can?8:12}px">Save image</a>`}`);
     const b2=bg.querySelector("[data-sc2]");if(b2)b2.onclick=async()=>{try{await navigator.share({files:[file],text})}catch(e){if(!(e&&e.name==="AbortError"))toast("Press and hold the image to save it.")}};
     const iv=setInterval(()=>{if(!bg.isConnected){clearInterval(iv);URL.revokeObjectURL(u)}},2000);return bg}
   try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text);toast("Link copied")}catch(e){toast("Couldn't share right now")}};
+/* ---------- Add to calendar: Apple/iPhone (.ics) and Google ---------- */
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function icsDate(d){return new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
+function icsEsc(t){return String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n|\r/g,"\\n")}
+window.calSheet=function(o){const st=new Date(o.start),en=o.end?new Date(o.end):new Date(st.getTime()+2*36e5);if(isNaN(st))return toast("No time listed for this one.");
+  const g="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(o.title||"Next Stop")+"&dates="+icsDate(st)+"/"+icsDate(en)+"&location="+encodeURIComponent(o.place||"")+"&details="+encodeURIComponent((o.url?o.url+"\n\n":"")+"Found on Next Stop");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Next Stop//EN","BEGIN:VEVENT","UID:"+Date.now()+"-"+Math.random().toString(36).slice(2)+"@nextstop","DTSTAMP:"+icsDate(new Date()),"DTSTART:"+icsDate(st),"DTEND:"+icsDate(en),"SUMMARY:"+icsEsc(o.title),o.place?"LOCATION:"+icsEsc(o.place):"",o.url&&/^https:\/\/[^\s]+$/.test(o.url)?"URL:"+o.url:"","DESCRIPTION:"+icsEsc((o.url?o.url+"\n\n":"")+"Found on Next Stop"),"BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(o.title),"END:VALARM","END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
+  const data="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);
+  const bg=sheet(`<h3>Add to calendar</h3><small>${esc(o.title||"")}</small>
+    <a class="post-it" id="calApple" href="${data}" download="next-stop.ics" style="display:block;text-align:center;text-decoration:none;margin-top:12px">${isIOS()?"iPhone Calendar":"Calendar file (.ics)"}</a>
+    <a class="post-it ghost" href="${esc(g)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Google Calendar</a>
+    <small style="display:block;margin-top:10px;color:var(--muted)">${isIOS()?"If iPhone Calendar doesn't open, use Google Calendar.":"It includes a reminder 2 hours before."}</small>`);
+  const a=bg.querySelector("#calApple");
+  if(isIOS()&&window.matchMedia&&matchMedia("(display-mode: standalone)").matches){a.removeAttribute("download");a.setAttribute("target","_blank")}
+  return bg};
+window.checkInTip=function(){return isIOS()?`<small class="citip">Going solo? Turn on <b>Check In</b> in Messages so a friend knows you got home.</small>`:`<small class="citip">Going solo? Use your phone's safety check so a friend knows you got home.</small>`};
+{const _esc=evSheet;evSheet=function(e){_esc.apply(this,arguments);if(!e||!e.when)return;const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg)return;
+  const b=document.createElement("button");b.className="post-it ghost";b.textContent="Add to calendar";b.style.marginTop="8px";b.onclick=()=>calSheet({title:e.t,start:e.when,end:e.end||null,place:e.place,url:e.link});
+  const sh=bg.querySelector(".sheet");sh.appendChild(b);const t=document.createElement("div");t.innerHTML=checkInTip();sh.appendChild(t.firstElementChild)}}
 /* ---------- clicks ---------- */
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-mysreveal],[data-mysplan]");if(!t)return;e.preventDefault();e.stopPropagation();
   if(t.dataset.mysreveal){const c=t.closest(".mys");if(c)c.classList.add("flip");setTimeout(()=>{S.mystery.revealed=1;save();const y=window.scrollY;render();window.scrollTo(0,y)},420)}
@@ -5120,8 +5142,11 @@ function localSheet(id){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===Str
     ${u?`<a class="post-it" href="${esc(u)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Tickets &amp; info</a>`:""}
     <a class="post-it ghost" href="${gmap((x.address||x.place||"")+"")}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Directions</a>
     <button class="post-it ghost" data-lplan="1" style="margin-top:8px">Plan with friends</button>
-    <button class="post-it ghost" data-lshare="1" style="margin-top:8px">Share</button>`);
+    <button class="post-it ghost" data-lshare="1" style="margin-top:8px">Share</button>
+    <button class="post-it ghost" data-lcal="1" style="margin-top:8px">Add to calendar</button>
+    ${window.checkInTip?checkInTip():""}`);
   {const gb=bg.querySelector("[data-lgo]");if(gb)gb.onclick=async()=>{if(!window.toggleGoing){toast("Sign in to say you're going.");return}gb.disabled=true;const r=await toggleGoing(x.id);gb.disabled=false;if(r===null)return;gb.classList.toggle("on",r);gb.textContent=r?"You're going":"I'm going";const n=bg.querySelector(".gonum");if(n)n.innerHTML=goLine(+x.id,r)+(r?"<br>We'll remind you that morning.":"");if(r)bumpTaste(x.cat,2)}}
+  {const cb=bg.querySelector("[data-lcal]");if(cb)cb.onclick=()=>calSheet({title:x.title,start:x.starts_at,end:x.ends_at,place:x.address||x.place,url:x.url})}
   {const sb=bg.querySelector("[data-lshare]");if(sb)sb.onclick=async()=>{sb.disabled=true;const on=(window.NS_MYGO||new Set()).has(+x.id);await shareCard({kicker:on?"I'm going":"Happening near me",title:x.title,lines:[when,x.place||""],text:(on?"I'm going to ":"Who's in? ")+x.title});sb.disabled=false}}
   bg.querySelector("[data-lplan]").onclick=()=>{bg.remove();if(window.NSAPI&&NSAPI.on)inviteSheet({t:x.title,p:x.place||""});else toast("Sign in to plan with friends.")}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-local],[data-localhide]");if(!t)return;e.preventDefault();e.stopPropagation();
@@ -5129,7 +5154,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===t.dataset.local);if(x)bumpTaste(x.cat,1);localSheet(t.dataset.local)},true);
 /* admin: add / remove "Around town" events */
 function adminLocalHTML(){const L=(window.NS_LOCAL||[]).filter(x=>!x.ext_id);
-  return `<div class="ssec2"><b>What people loved</b></div><div id="ratebox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>Where events come from</b></div><div id="feedbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div></div>
+  return `<div class="ssec2"><b>Who's using it</b></div><div id="usebox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>Waitlist</b></div><div id="wlbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>What people loved</b></div><div id="ratebox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>Where events come from</b></div><div id="feedbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div></div>
    <div class="ssec2"><b>Add one event by hand (${L.length} near you)</b></div>
    <form class="form admform" id="lcForm" style="margin:0 16px;padding:12px;border-radius:10px;background:var(--card,#fff)">
     <input name="title" maxlength="120" required placeholder="Event name">
@@ -5164,7 +5189,19 @@ async function loadRatings(){const box=document.getElementById("ratebox");if(!bo
   box.innerHTML=`<small style="color:var(--muted)">${R.total||0} ratings so far. Top events need 2+ ratings, venues 3+.</small>`+
    ((R.events||[]).length?(R.events||[]).map(e=>row(esc(e.title),esc(e.place||"")+" · "+e.n+" ratings"+(e.again_pct!=null?" · "+e.again_pct+"% again":""),"&#9733; "+Number(e.avg).toFixed(1))).join(""):`<div class="empty" style="padding:8px 0">No events rated yet.</div>`)+
    ((R.venues||[]).length?`<b style="display:block;margin:10px 0 4px">Top venues</b>`+(R.venues||[]).map(v=>row(esc(v.place),v.n+" ratings","&#9733; "+Number(v.avg).toFixed(1))).join(""):"")}
-function bindAdminLocal(){loadFeeds();loadRatings();const f=document.getElementById("lcForm");if(!f)return;
+const USE_L={spin:"Spins",mystery:"Mystery Stop reveals",drop:"Weekend Drop",event_open:"Events opened",going:"\u201cI\u2019m going\u201d taps",rate:"Ratings",share:"Shares",calendar:"Added to calendar",group_chat:"Group chats opened",poll:"Polls posted",search:"Searches",post:"Posts",plan:"Plans made",deal:"Deals opened",passport:"Passport opened",progress:"Progress opened",map:"Map opened"};
+async function loadUsage(){const box=document.getElementById("usebox");if(!box)return;let R;try{R=await NSAPI.rpc("admin_usage",{})}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message||"")}</div>`;return}
+  const d=R.daily||[],mx=Math.max(1,...d.map(x=>x.people||0)),today=d.length?d[d.length-1].people:0,wk=d.slice(-7).reduce((a,x)=>a+(x.people||0),0);
+  box.innerHTML=`<small style="color:var(--muted)">People who opened the app each day (last 14 days). Anonymous: counts only, no names.</small>
+   <div class="usebars">${d.map(x=>`<i title="${esc(x.day)}: ${x.people}" style="height:${Math.max(4,Math.round((x.people||0)/mx*100))}%"></i>`).join("")||'<span class="empty">No data yet</span>'}</div>
+   <div class="feedrow"><div><b>Today</b><small>people who opened Next Stop</small></div><span style="font-weight:800">${today}</span></div>
+   <div class="feedrow"><div><b>Last 7 days</b><small>daily opens added up</small></div><span style="font-weight:800">${wk}</span></div>
+   ${(R.features||[]).map(f=>`<div class="feedrow"><div><b>${esc(USE_L[f.feature]||f.feature)}</b><small>last 7 days, once per person per day</small></div><span style="font-weight:800">${f.uses_7d}</span></div>`).join("")}`}
+async function loadWaitlist(){const box=document.getElementById("wlbox");if(!box)return;let R;try{R=await NSAPI.rpc("admin_waitlist",{})}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message||"")}</div>`;return}
+  box.innerHTML=`<div class="feedrow"><div><b>${R.total||0} on the waitlist</b><small>${R.week||0} this week \u00b7 from the launch page</small></div><button class="lcdel" id="wlcopy">Copy emails</button></div>
+   ${(R.cities||[]).map(c=>`<div class="feedrow"><div><b>${esc(c.city)}</b></div><span style="font-weight:800">${c.n}</span></div>`).join("")}`;
+  const b=document.getElementById("wlcopy");if(b)b.onclick=async()=>{try{await navigator.clipboard.writeText((R.recent||[]).map(r=>r.email).join(", "));toast("Copied the 50 newest emails")}catch(e){toast("Couldn't copy")}}}
+function bindAdminLocal(){loadFeeds();loadRatings();loadUsage();loadWaitlist();const f=document.getElementById("lcForm");if(!f)return;
   f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f).entries());const start=new Date(v.date+"T"+v.time);
     if(isNaN(start)){toast("Pick a date and time");return}if(v.url&&!/^https:\/\//.test(v.url)){toast("Links need to start with https://");return}
     const b=f.querySelector("button");b.disabled=true;
@@ -6121,7 +6158,8 @@ function progressView(old){
   [...t.content.children].forEach(n=>{if(n.matches(".top")||(YKEEP(n)&&!n.matches(".tabbar,.plusfab,input,style,script")))n.remove()});
   t.content.querySelectorAll("[data-passport]").forEach(x=>x.remove());
   const back=`<button class="iconbtn" data-yback aria-label="Back to profile" style="margin-right:6px">&#8249;</button>`;
-  return topbar(`<div style="display:flex;align-items:center">${back}<h1>Your progress</h1></div>`)+t.innerHTML;
+  setTimeout(fillInviteReward,0);
+  return topbar(`<div style="display:flex;align-items:center">${back}<h1>Your progress</h1></div>`)+`<div id="invrw" style="padding:12px 16px 0"></div>`+t.innerHTML;
 }
 function settingsView(old){
   const t=document.createElement("template");t.innerHTML=old;
@@ -6389,6 +6427,115 @@ async function chatSheet(eventId,title){
   send.onclick=doSend;inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();doSend()}});
   inp.addEventListener("input",()=>{inp.style.height="auto";inp.style.height=Math.min(120,inp.scrollHeight)+"px"});
 }
+/* ---------- group chat (GroupMe-style): members only, hearts, unread, mute ---------- */
+api.gchats=null;api.gchatsAt=0;
+async function loadGroupChats(force){if(!uid())return;if(!force&&api.gchats&&Date.now()-api.gchatsAt<20000)return;
+  try{api.gchats=await rpc("my_group_chats",{});api.gchatsAt=Date.now()}catch(err){api.gchats=api.gchats||[]}}
+function chatAgo(iso){if(!iso)return "";const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return "now";if(m<60)return m+"m";const h=Math.round(m/60);if(h<24)return h+"h";const d=Math.round(h/24);return d<7?d+"d":new Date(iso).toLocaleDateString([],{month:"short",day:"numeric"})}
+function groupChatsHTML(){const L=(api.gchats||[]);if(!uid()||!L.length)return "";
+  return `<div class="section"><div class="sec-h"><b>Chats</b></div><div class="gclist">${L.slice(0,8).map(c=>`<button class="gcrow" data-gchat="${esc(c.group_id)}" data-gname="${esc(c.name)}"><span class="gc-ic">${esc((c.name||"G").trim().charAt(0).toUpperCase())}</span><div class="gc-t"><b>${esc(c.name)}</b><small>${c.last_body?esc((c.last_name||"Someone").split(" ")[0]+": "+c.last_body):"No messages yet. Start the conversation."}</small></div><div class="gc-r"><small>${esc(chatAgo(c.last_at))}</small>${c.unread?`<i class="gc-un">${c.unread>9?"9+":c.unread}</i>`:c.muted?`<small class="gc-mu">Muted</small>`:""}</div></button>`).join("")}</div></div>`}
+{const _gvc=groupsView;groupsView=function(){let h=_gvc.apply(this,arguments);if(!uid())return h;
+  if(!api.gchats||Date.now()-api.gchatsAt>20000)loadGroupChats().then(()=>{if(tab==="groups"&&!document.querySelector(".sheet-bg")){const y=scrollY;render();scrollTo(0,y)}});
+  const c=groupChatsHTML();if(!c)return h;const k=h.indexOf('<div class="section">');return k>0?h.slice(0,k)+c+h.slice(k):h+c}}
+document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-gchat]");if(!b)return;ev.preventDefault();groupChatSheet(b.dataset.gchat,b.dataset.gname)});
+async function groupChatSheet(groupId,name){
+  if(!uid()){api.passSheet("signin",()=>render());return}
+  const g=(typeof G==="function")?G(groupId):null;name=name||(g&&g.n)||"Group chat";
+  const st=(api.gchats||[]).find(c=>c.group_id===groupId);let muted=!!(st&&st.muted);
+  const bg=sheet(`<div class="gch-h"><h3>${esc(name)}</h3><button class="gch-mute" id="gchMute">${muted?"Unmute":"Mute"}</button></div><small>Only members of this group can see this chat.</small>
+    <div class="chatbox" id="chatBox"><div class="empty" style="padding:12px">Loading\u2026</div></div>
+    <div class="chatin"><button class="gpoll-b" id="gchPoll" aria-label="Start a poll">Poll</button><textarea id="chatIn" maxlength="1000" rows="1" placeholder="Message the group"></textarea><button id="chatSend" aria-label="Send">Send</button></div>`);
+  bg.classList.add("nsauth","chatsheet");
+  const box=bg.querySelector("#chatBox"),inp=bg.querySelector("#chatIn"),send=bg.querySelector("#chatSend"),mb=bg.querySelector("#gchMute");
+  let last="",names={},leader=null,readTo=0;
+  const fmt=iso=>{const d=new Date(iso),t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{month:"short",day:"numeric"})+", "+t};
+  mb.onclick=async()=>{mb.disabled=true;try{await rpc("group_chat_mute",{p_group:groupId,p_muted:!muted});muted=!muted;mb.textContent=muted?"Unmute":"Mute";toast(muted?"Muted. You won't get alerts from this chat.":"Unmuted.");api.gchatsAt=0}catch(err){toast(esc(err.message))}mb.disabled=false};
+  const load=async(force)=>{
+    if(!document.body.contains(bg))return false;
+    let L,H;try{L=await rest("group_messages","group_id=eq."+groupId+"&select=id,user_id,body,created_at,poll_id&order=id.desc&limit=200")}catch(err){box.innerHTML=`<div class="empty" style="padding:12px">${esc(err.message)}</div>`;return true}
+    L.reverse();const ids=L.map(m=>m.id);
+    try{H=ids.length?await rest("group_message_likes","message_id=in.("+ids.join(",")+")&select=message_id,user_id"):[]}catch(err){H=[]}
+    const pids=L.filter(m=>m.poll_id).map(m=>m.poll_id);let PL=[],PV=[];
+    if(pids.length){try{[PL,PV]=await Promise.all([rest("group_polls","id=in.("+pids.join(",")+")&select=id,question,options,user_id"),rest("group_poll_votes","poll_id=in.("+pids.join(",")+")&select=poll_id,user_id,choice")])}catch(err){}}
+    const sig=ids.join(",")+"|"+H.map(x=>x.message_id+":"+x.user_id).join(",")+"|"+PV.map(v=>v.poll_id+":"+v.user_id+":"+v.choice).join(",");if(!force&&sig===last)return true;last=sig;
+    const polls={};PL.forEach(p=>{polls[p.id]=p});
+    if(leader===null){try{const [x]=await rest("groups","id=eq."+groupId+"&select=leader");leader=x?x.leader:""}catch(err){leader=""}}
+    const need=L.map(m=>m.user_id).filter(u=>!names[u]);if(need.length)try{Object.assign(names,await namesFor(need))}catch(err){}
+    const me=uid(),hearts={};H.forEach(x=>{(hearts[x.message_id]=hearts[x.message_id]||[]).push(x.user_id)});
+    const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+    box.innerHTML=L.length?L.map(m=>{const mine=m.user_id===me,p=names[m.user_id]||{},n=p.name||"Someone",hs=hearts[m.id]||[],liked=hs.includes(me);
+      return `<div class="cm ${mine?"me":""}" data-gmid="${m.id}">${mine?"":`<button class="cm-av" data-cmp="${esc(m.user_id)}">${avBox(n,p.avatar_url?publicUrl(p.avatar_url):"","avx")}</button>`}<div class="cm-b">${mine?"":`<b>${esc(n.split(" ")[0])}</b>`}${m.poll_id&&polls[m.poll_id]?pollCard(polls[m.poll_id],PV.filter(v=>v.poll_id===m.poll_id),me):`<p>${esc(m.body)}</p>`}<small>${esc(fmt(m.created_at))}${(mine||leader===me)?` &middot; <a href="#" data-gmdel="${m.id}">Delete</a>`:""}</small></div><button class="gm-heart${liked?" on":""}${hs.length?" has":""}" data-gmheart="${m.id}" aria-label="${liked?"Remove heart":"Heart this message"}">&#9829;${hs.length?`<span>${hs.length}</span>`:""}</button></div>`}).join("")
+      :`<div class="empty" style="padding:16px">No messages yet. Say hi and get something on the calendar.</div>`;
+    if(force||atBottom)box.scrollTop=box.scrollHeight;
+    box.querySelectorAll("[data-cmp]").forEach(b=>b.onclick=()=>{bg.remove();api.profileSheet(b.dataset.cmp)});
+    box.querySelectorAll("[data-gmdel]").forEach(a=>a.onclick=async e=>{e.preventDefault();try{await rest("group_messages","id=eq."+a.dataset.gmdel,{method:"DELETE"});load(true)}catch(err){toast(esc(err.message))}});
+    box.querySelectorAll("[data-pvote]").forEach(b=>b.onclick=async()=>{const [pid,ch]=b.dataset.pvote.split(":").map(Number);const on=b.classList.contains("on");b.disabled=true;
+      try{await rpc("vote_group_poll",{p_poll:pid,p_choice:on?-1:ch});await load(true)}catch(err){toast(esc(err.message))}b.disabled=false});
+    box.querySelectorAll("[data-gmheart]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.gmheart,on=b.classList.contains("on");b.disabled=true;
+      try{if(on)await rest("group_message_likes","message_id=eq."+id+"&user_id=eq."+me,{method:"DELETE"});else await rest("group_message_likes","",{method:"POST",headers:{Prefer:"return=minimal"},body:{message_id:id}});await load(true)}catch(err){toast(esc(err.message))}b.disabled=false});
+    box.querySelectorAll(".cm .cm-b").forEach(el=>{let t0=0;el.addEventListener("click",()=>{const n=Date.now();if(n-t0<350){const h=el.parentNode.querySelector("[data-gmheart]");if(h&&!h.classList.contains("on"))h.click()}t0=n})});
+    const top=ids.length?ids[ids.length-1]:0;if(top>readTo){readTo=top;rpc("group_chat_read",{p_group:groupId,p_last:top}).then(()=>{api.gchatsAt=0}).catch(()=>{})}
+    return true};
+  const tick=async()=>{if(await load(false))setTimeout(tick,document.hidden?15000:3000)};load(true).then(()=>setTimeout(tick,3000));
+  const doSend=async()=>{const t=inp.value.trim();if(!t)return;send.disabled=true;
+    try{await rest("group_messages","",{method:"POST",headers:{Prefer:"return=minimal"},body:{group_id:groupId,body:t.slice(0,1000)}});inp.value="";inp.style.height="";await load(true)}
+    catch(err){toast(esc(err.message))}send.disabled=false;inp.focus()};
+  send.onclick=doSend;inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();doSend()}});
+  inp.addEventListener("input",()=>{inp.style.height="auto";inp.style.height=Math.min(120,inp.scrollHeight)+"px"});
+  bg.querySelector("#gchPoll").onclick=()=>{const pb=sheet(`<h3>Start a poll</h3><small>Everyone in the group can vote and change their vote.</small>
+      <input id="pq" maxlength="200" placeholder="Ask something, like: Friday or Saturday?" style="margin-top:12px">
+      <div id="popts">${[0,1].map(i=>`<input class="popt" maxlength="80" placeholder="Option ${i+1}" style="margin-top:8px">`).join("")}</div>
+      <button class="rskip" id="padd" style="margin-top:8px;color:var(--brand-text);background:none;font-weight:800">+ Add an option</button>
+      <button class="post-it" id="pgo" style="margin-top:12px">Post poll</button>`);
+    pb.style.zIndex="210";
+    pb.querySelector("#padd").onclick=()=>{const c=pb.querySelectorAll(".popt").length;if(c>=6){toast("6 options max.");return}const i=document.createElement("input");i.className="popt";i.maxLength=80;i.placeholder="Option "+(c+1);i.style.marginTop="8px";pb.querySelector("#popts").appendChild(i);i.focus()};
+    pb.querySelector("#pgo").onclick=async()=>{const q=pb.querySelector("#pq").value.trim(),o=[...pb.querySelectorAll(".popt")].map(x=>x.value.trim()).filter(Boolean);
+      if(!q){toast("Ask a question first.");return}if(o.length<2){toast("Add at least 2 options.");return}
+      const g=pb.querySelector("#pgo");g.disabled=true;try{await rpc("create_group_poll",{p_group:groupId,p_question:q,p_options:o});pb.remove();await load(true)}catch(err){g.disabled=false;toast(esc(err.message))}}};
+  const obs=setInterval(()=>{if(!document.body.contains(bg)){clearInterval(obs);api.gchatsAt=0;if(tab==="groups"){loadGroupChats(true).then(()=>{if(!document.querySelector(".sheet-bg")){const y=scrollY;render();scrollTo(0,y)}})}}},1500);
+}
+api.groupChat=groupChatSheet;
+/* anonymous usage counts: once per feature per day, signed-in people only (see log_use) */
+api.use=function(f){if(!uid()||!f)return;const k="nsu_"+f,d=new Date().toDateString();try{if(localStorage.getItem(k)===d)return;localStorage.setItem(k,d)}catch(e){}rpc("log_use",{p_feature:f}).catch(()=>{})};
+{const USE_MAP=[["#spin","spin"],["[data-mysreveal]","mystery"],["[data-lgo],#evGo","going"],["[data-rstar]","rate"],["[data-lshare],[data-ytshare]","share"],["[data-lcal]","calendar"],["[data-gchat]","group_chat"],["#pgo","poll"],["[data-pprow]","passport"],["[data-yprog]","progress"],["[data-local],[data-ev]","event_open"],["[data-deal]","deal"],["[data-goto=\"map\"],[data-hub=\"map\"]","map"]];
+ document.addEventListener("click",e=>{if(!e.target.closest)return;for(const [sel,f] of USE_MAP){if(e.target.closest(sel)){api.use(f);break}}},true);
+ setTimeout(()=>{if(uid())api.use("open")},5000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&uid())api.use("open")});}
+/* invite rewards on the Progress page */
+async function fillInviteReward(){const box=document.getElementById("invrw");if(!box||!uid())return;let R;try{R=await rpc("my_invite_stats",{})}catch(e){return}
+  const n=Math.min(R.joined||0,99),g=R.goal||3,done=n>=g;
+  box.innerHTML=`<div class="invrw-c"><div><b>${done?"Connector badge earned":"Bring "+g+" friends, earn the Connector badge"}</b><small>${done?n+" friends joined from your invites. Thank you for growing Next Stop.":n+" of "+g+" joined. Only new accounts count."}</small><div class="pbar"><i style="width:${Math.min(100,Math.round(n/g*100))}%"></i></div></div><button class="post-it" data-invfriend="1" style="margin:0;flex:none;width:auto;padding:10px 14px">Invite</button></div>`}
+function pollCard(p,V,me){const tot=V.length,mine=V.find(v=>v.user_id===me);
+  return `<div class="gpoll"><b class="gp-q">${esc(p.question)}</b>${(p.options||[]).map((o,i)=>{const n=V.filter(v=>v.choice===i).length,pc=tot?Math.round(n/tot*100):0,on=mine&&mine.choice===i;
+    return `<button class="gp-o${on?" on":""}" data-pvote="${p.id}:${i}"><i style="width:${pc}%"></i><span>${esc(o)}</span><em>${n}</em></button>`}).join("")}<small class="gp-n">${tot} vote${tot===1?"":"s"}${mine?" &middot; tap your pick to undo":""}</small></div>`}
+{const _gs3=groupSheet;groupSheet=function(id){_gs3.apply(this,arguments);const g=G(id);if(!g||!uid()||!isMember(g)||!(api.srvGroups.has(g.id)||g.leader==="me"))return;
+  const bgs=document.querySelectorAll(".sheet-bg"),bg=bgs[bgs.length-1];if(!bg)return;
+  const b=document.createElement("button");b.className="post-it";b.textContent="Open group chat";b.style.marginTop="8px";
+  const anchor=bg.querySelector(".gnote");anchor?anchor.before(b):bg.querySelector(".sheet").appendChild(b);
+  b.onclick=()=>{bg.remove();groupChatSheet(g.id,g.n)}}}
+{const _otg2=openTarget;openTarget=async function(o){const i=o.indexOf(":"),k=o.slice(0,i),id=o.slice(i+1);
+  if(k==="gchat"&&/^[0-9a-f-]{36}$/.test(id)){if(!uid()||!S.profile||document.querySelector(".ob,.welcome")){pendingOpen=o;return}
+    document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());await loadGroupChats(true);const c=(api.gchats||[]).find(x=>x.group_id===id);groupChatSheet(id,c&&c.name);return}
+  return _otg2.apply(this,arguments)}}
+const gcst=document.createElement("style");gcst.textContent=`
+.gclist{display:grid;gap:2px;padding:0 16px}
+.gcrow{display:flex;align-items:center;gap:12px;padding:10px 4px;text-align:left;background:none;border-bottom:1px solid var(--line);color:var(--ink)}
+.gc-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:18px;background:var(--ink);color:var(--bg)}
+.gc-t{flex:1;min-width:0}.gc-t b{display:block;font-size:15px}.gc-t small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-r{flex:none;display:grid;justify-items:end;gap:4px}.gc-r small{color:var(--muted);font-size:12px}
+.gc-un{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--brand,#FF3B30);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.gch-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.gch-mute{font-weight:800;font-size:13px;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--ink)}
+.cm{position:relative}.gm-heart{align-self:center;flex:none;background:none;color:var(--line);font-size:16px;padding:4px 6px;display:flex;align-items:center;gap:3px}
+.gm-heart span{font-size:12px;font-weight:800;color:var(--muted)}.gm-heart.has{color:#FF8FA3}.gm-heart.on{color:#FF2D55}
+.cm.me .gm-heart{order:-1}
+.gpoll-b{flex:none;font-weight:800;font-size:13px;padding:0 12px;border-radius:8px;background:var(--bg);color:var(--ink)}
+.gpoll{display:grid;gap:6px;min-width:220px;padding:4px 0}.gp-q{font-size:15px}
+.gp-o{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;background:rgba(127,127,127,.12);color:inherit;text-align:left;font-weight:700;font-size:14px;border:2px solid transparent}
+.gp-o i{position:absolute;left:0;top:0;bottom:0;background:rgba(127,127,127,.18);z-index:0}.gp-o span,.gp-o em{position:relative;z-index:1}.gp-o em{font-style:normal;font-weight:800}
+.gp-o.on{border-color:currentColor}.gp-n{font-size:12px;opacity:.8}
+.cm.me .gp-q,.cm.me .gp-n{color:#fff;opacity:1}.cm.me .gp-o{background:rgba(255,255,255,.16);color:#fff}.cm.me .gp-o i{background:rgba(255,255,255,.22)}
+.chatin .gpoll-b{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}`;
+document.head.appendChild(gcst);
 {const _otc=openTarget;openTarget=async function(o){const i=o.indexOf(":"),k=o.slice(0,i),id=o.slice(i+1);
   if(k==="chat"&&/^[0-9a-f-]{36}$/.test(id)){if(!uid()||!S.profile||document.querySelector(".ob,.welcome")){pendingOpen=o;return}
     document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());chatSheet(id);return}

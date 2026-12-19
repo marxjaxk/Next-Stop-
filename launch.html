@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Next Stop · Say yes. We'll make the plans.</title>
+<meta name="description" content="Next Stop gives you something new to do tonight, real events near you, and people to do it with. Get early access.">
+<meta property="og:title" content="Next Stop">
+<meta property="og:description" content="Something new to do tonight, and people to do it with.">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="theme-color" content="#FFFFFF">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'">
+<link rel="icon" href="icons/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#E10600;--ink:#0D0D0D;--paper:#FFFFFF;--fog:#F2F2F0;--mute:#5E5E5E;--line:#E4E4E1}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Archivo,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);line-height:1.5;font-size:17px}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;text-decoration:none;letter-spacing:-.01em}
+.brand img{width:34px;height:34px;border-radius:8px}
+.open{font-weight:800;font-size:15px;text-decoration:none;border-bottom:2px solid var(--red);padding-bottom:2px}
+
+/* the one bold thing: the sign */
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:36px 0 64px}
+h1{font-size:clamp(46px,8.4vw,104px);line-height:.92;font-weight:900;font-stretch:78%;letter-spacing:-.02em}
+h1 span{display:block}
+.lede{font-size:clamp(18px,2.2vw,21px);color:var(--mute);max-width:30ch;margin:22px 0 26px}
+.sign{position:relative;aspect-ratio:1;width:100%;max-width:400px;justify-self:end}
+.sign svg{width:100%;height:100%;display:block}
+.sign .ring{fill:none;stroke:var(--red);stroke-width:10}
+.sign .face{fill:var(--red)}
+.sign text{font-family:Archivo,sans-serif;font-weight:900;font-stretch:80%;fill:#fff;letter-spacing:.5px}
+@media (prefers-reduced-motion:no-preference){.sign .face{transform-origin:200px 200px;animation:pop .9s cubic-bezier(.2,.8,.2,1.15) .15s both}
+  @keyframes pop{from{transform:scale(.6) rotate(-22.5deg);opacity:0}to{transform:none;opacity:1}}}
+
+form{display:grid;grid-template-columns:1fr 150px auto;gap:8px;max-width:560px}
+input,select{font:inherit;font-size:16px;padding:14px 14px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{font:inherit;font-weight:800;font-size:16px;padding:14px 18px;border:0;border-radius:8px;background:var(--red);color:#fff;cursor:pointer}
+button[disabled]{opacity:.6}
+.note{font-size:14px;color:var(--mute);margin-top:10px;min-height:21px}
+.note.ok{color:#0B7A3B;font-weight:700}.note.bad{color:var(--red);font-weight:700}
+
+.band{background:var(--ink);color:#fff;padding:64px 0}
+.band h2,.biz h2{font-size:clamp(30px,4.6vw,48px);line-height:1;font-weight:900;font-stretch:80%;max-width:18ch}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:36px;counter-reset:s}
+.steps div{border-top:3px solid var(--red);padding-top:16px}
+.steps b{display:block;font-size:21px;margin-bottom:6px}
+.steps p{color:#C9C9C9;font-size:16px}
+.steps div::before{counter-increment:s;content:"0" counter(s);display:block;font-weight:900;font-size:14px;color:var(--red);margin-bottom:8px}
+
+.biz{padding:64px 0;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.biz ul{list-style:none;padding:0;display:grid;gap:14px;margin-top:4px}
+.biz li{padding-left:22px;position:relative}
+.biz li::before{content:"";position:absolute;left:0;top:.55em;width:10px;height:10px;background:var(--red);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.biz form{grid-template-columns:1fr auto;margin-top:22px}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color:var(--mute);display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding:10px 0 44px;gap:8px}
+  .sign{order:-1;max-width:190px;justify-self:start}
+  form{grid-template-columns:1fr}
+  .steps,.biz{grid-template-columns:1fr}
+  .biz form{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./"><img src="icons/icon-192.png" alt="">Next Stop</a>
+    <a class="open" href="./">Open the app</a>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1><span>Say yes.</span><span>We'll make</span><span>the plans.</span></h1>
+      <p class="lede">Something new to do tonight, real events near you, and people to do it with.</p>
+      <form id="wl" novalidate>
+        <input type="email" name="email" placeholder="Your email" autocomplete="email" required aria-label="Email"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <select name="city" aria-label="Your city">
+          <option value="Springfield, MO">Springfield</option>
+          <option value="Kansas City, MO">Kansas City</option>
+          <option value="Branson, MO">Branson</option>
+          <option value="Joplin, MO">Joplin</option>
+          <option value="St. Louis, MO">St. Louis</option>
+          <option value="Other">Somewhere else</option>
+        </select>
+        <button type="submit">Get early access</button>
+      </form>
+      <p class="note" id="wlnote" role="status">We'll email you when your city opens. No spam.</p>
+    </div>
+    <div class="sign" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <polygon class="ring" points="121,8 279,8 392,121 392,279 279,392 121,392 8,279 8,121"/>
+        <polygon class="face" points="129,28 271,28 372,129 372,271 271,372 129,372 28,271 28,129"/>
+        <text x="200" y="182" text-anchor="middle" font-size="66">NEXT</text>
+        <text x="200" y="252" text-anchor="middle" font-size="66">STOP</text>
+      </svg>
+    </div>
+  </section>
+</div>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Stop scrolling for something to do.</h2>
+    <div class="steps">
+      <div><b>Tell it your vibe</b><p>Your budget, who you're with, how far you'll drive. Three quick questions.</p></div>
+      <div><b>Get a real plan</b><p>Spin for an idea, open the Mystery Stop, or grab the Weekend Drop every Friday at 4.</p></div>
+      <div><b>Bring people</b><p>See which friends are going, start a group, and settle it in the group chat.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="biz" id="business">
+    <div>
+      <h2>Own a restaurant, bar or venue?</h2>
+      <form id="bz" novalidate>
+        <input type="email" name="email" placeholder="Business email" autocomplete="email" required aria-label="Business email"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <button type="submit">Become a partner</button>
+      </form>
+      <p class="note" id="bznote" role="status">Free while we launch. We'll reach out to set you up.</p>
+    </div>
+    <ul>
+      <li><b>Post tonight's specials.</b> Happy hours, trivia, live music. People nearby see them right when they're deciding.</li>
+      <li><b>Deals that bring people in.</b> Your offer shows up on the map and in Deals, with a code they show at the counter.</li>
+      <li><b>Reach people who are ready to go.</b> Next Stop users are deciding what to do tonight, not scrolling past ads.</li>
+    </ul>
+  </section>
+</div>
+
+<div class="wrap">
+  <footer>
+    <span>&copy; Next Stop</span>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
+    <a href="./">Open the app</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var URL_="https://bopogoxrmbjtwwyggtxj.supabase.co";
+  var KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJvcG9nb3hybWJqdHd3eWdndHhqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTIzNTcsImV4cCI6MjExMjUyODM1N30.V4eQ6UmZ71h1kNjM-TaeN3Ztpai8hsWp4fDrJg2EHxw";
+  var T0=Date.now();
+  function hook(formId,noteId,source,okText){
+    var f=document.getElementById(formId),n=document.getElementById(noteId);
+    f.addEventListener("submit",function(e){
+      e.preventDefault();
+      var email=(f.email.value||"").trim(),city=f.city?f.city.value:null,b=f.querySelector("button");
+      if((f.website&&f.website.value)||Date.now()-T0<2500){n.className="note ok";n.textContent=okText;f.reset();return}   // bots fill hidden fields and submit instantly
+      if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)){n.className="note bad";n.textContent="That email doesn't look right.";f.email.focus();return}
+      b.disabled=true;n.className="note";n.textContent="Saving\u2026";
+      fetch(URL_+"/rest/v1/rpc/join_waitlist",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({p_email:email,p_city:city,p_source:source})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.message||"Something went wrong");return j})})
+      .then(function(){n.className="note ok";n.textContent=okText;f.reset()})
+      .catch(function(err){n.className="note bad";n.textContent=(err&&err.message)||"Couldn't save that. Try again."})
+      .then(function(){b.disabled=false});
+    });
+  }
+  hook("wl","wlnote","launch","You're on the list. We'll email you when your city opens.");
+  hook("bz","bznote","business","Got it. We'll reach out to set you up.");
+})();
+</script>
+</body>
+</html>

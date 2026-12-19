@@ -7,7 +7,7 @@
        * fonts: saved once
        * photos: saved once (at most 250; the oldest are dropped)
    - Never touches account data, sign-in or the database (supabase), or anything that isn't a GET. */
-const V = "ns-v1";
+const V = "ns-v2";
 const PAGE = V + "-page", STATIC = V + "-static", FONTS = V + "-fonts", PHOTOS = V + "-photos";
 const MAX_PHOTOS = 250;
 
@@ -23,17 +23,29 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
 
 function timeout(ms) { return new Promise((_, no) => setTimeout(() => no(new Error("slow")), ms)); }
 
+// Safari won't show a page a service worker hands back if that response followed a redirect,
+// so every page we serve or save is a clean copy.
+async function clean(res) {
+  if (!res || !res.redirected) return res;
+  const body = await res.blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
 async function pageFirst(req, ev) {
-  const cache = await caches.open(PAGE);
-  const net = fetch(req).then((res) => {
-    if (res && res.ok && res.type === "basic") cache.put("app", res.clone()).catch(() => {});
-    return res;
-  });
-  try { return await Promise.race([net, timeout(2500)]); }
-  catch (_) {
-    const saved = await cache.match("app");
-    if (saved) { if (ev) ev.waitUntil(net.catch(() => {})); else net.catch(() => {}); return saved; }
-    return net;   // nothing saved yet: keep waiting for the network
+  try {
+    const cache = await caches.open(PAGE);
+    const net = fetch(req).then(clean).then((res) => {
+      if (res && res.ok && (res.type === "basic" || res.type === "default")) cache.put("app", res.clone()).catch(() => {});
+      return res;
+    });
+    try { return await Promise.race([net, timeout(2500)]); }
+    catch (_) {
+      const saved = await cache.match("app");
+      if (saved) { if (ev) ev.waitUntil(net.catch(() => {})); else net.catch(() => {}); return await clean(saved); }
+      return await net;   // nothing saved yet: keep waiting for the network
+    }
+  } catch (_) {
+    return fetch(req);   // anything unexpected: plain network, exactly like before the service worker
   }
 }
 
