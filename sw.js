@@ -1,7 +1,95 @@
-/* Next Stop service worker: shows push notifications and opens the right screen when tapped.
-   It does not cache pages, so updates to the site show up right away. */
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+/* Next Stop service worker
+   - Push notifications, and opening the right screen when one is tapped.
+   - Faster opens on slow connections:
+       * the app page: network first, so updates show up right away; if the network takes more than
+         2.5 seconds (or is down), the last saved copy opens instead and the fresh one is saved for next time
+       * icons, manifest: served from the phone, refreshed in the background
+       * fonts: saved once
+       * photos: saved once (at most 250; the oldest are dropped)
+   - Never touches account data, sign-in or the database (supabase), or anything that isn't a GET. */
+const V = "ns-v1";
+const PAGE = V + "-page", STATIC = V + "-static", FONTS = V + "-fonts", PHOTOS = V + "-photos";
+const MAX_PHOTOS = 250;
+
+self.addEventListener("install", (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(STATIC).then((c) => c.addAll(["icons/icon-192.png", "icons/favicon.svg", "manifest.webmanifest"])).catch(() => {}));
+});
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  const keep = new Set([PAGE, STATIC, FONTS, PHOTOS]);
+  for (const k of await caches.keys()) if (k.startsWith("ns-") && !keep.has(k)) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+function timeout(ms) { return new Promise((_, no) => setTimeout(() => no(new Error("slow")), ms)); }
+
+async function pageFirst(req, ev) {
+  const cache = await caches.open(PAGE);
+  const net = fetch(req).then((res) => {
+    if (res && res.ok && res.type === "basic") cache.put("app", res.clone()).catch(() => {});
+    return res;
+  });
+  try { return await Promise.race([net, timeout(2500)]); }
+  catch (_) {
+    const saved = await cache.match("app");
+    if (saved) { if (ev) ev.waitUntil(net.catch(() => {})); else net.catch(() => {}); return saved; }
+    return net;   // nothing saved yet: keep waiting for the network
+  }
+}
+
+async function staleWhileRevalidate(req, name) {
+  const cache = await caches.open(name);
+  const hit = await cache.match(req);
+  const net = fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()).catch(() => {}); return res; }).catch(() => hit);
+  return hit || net;
+}
+
+async function cacheFirst(req, name) {
+  const cache = await caches.open(name);
+  const hit = await cache.match(req.url);
+  if (hit) return hit;
+  try {   // readable (CORS) copy only, so the phone doesn't count it as a huge opaque file
+    const res = await fetch(new Request(req.url, { mode: "cors", credentials: "omit" }));
+    if (res && res.ok) { cache.put(req.url, res.clone()).catch(() => {}); return res; }
+  } catch (_) {}
+  return fetch(req);
+}
+
+let trimming = false;
+async function trimPhotos() {
+  if (trimming) return; trimming = true;
+  try { const c = await caches.open(PHOTOS); const keys = await c.keys(); for (let i = 0; i < keys.length - MAX_PHOTOS; i++) await c.delete(keys[i]); }
+  catch (_) {} finally { trimming = false; }
+}
+
+async function photo(req) {
+  const cache = await caches.open(PHOTOS);
+  const hit = await cache.match(req.url);
+  if (hit) return hit;
+  try {
+    // ask for a readable (CORS) copy so the phone doesn't count it as a huge opaque file
+    const res = await fetch(new Request(req.url, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" }));
+    if (res && res.ok) { cache.put(req.url, res.clone()).then(trimPhotos).catch(() => {}); return res; }
+  } catch (_) {}
+  return fetch(req);
+}
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  let url; try { url = new URL(req.url); } catch (_) { return; }
+  if (/supabase\.co$/.test(url.hostname)) return;   // never cache account or database traffic
+  if (url.origin === self.location.origin) {
+    if (req.mode === "navigate" && /\/(index\.html)?$/.test(url.pathname)) {
+      if (url.search && !/^\?(open|demo|invite|i|g|u|e)=/.test(url.search)) return;
+      e.respondWith(pageFirst(req, e)); return;
+    }
+    if (/\/(icons\/|manifest\.webmanifest$)/.test(url.pathname)) { e.respondWith(staleWhileRevalidate(req, STATIC)); return; }
+    return;
+  }
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") { e.respondWith(cacheFirst(req, FONTS)); return; }
+  if (url.hostname === "images.pexels.com") { e.respondWith(photo(req)); return; }
+});
 
 self.addEventListener("push", (e) => {
   let d = {};

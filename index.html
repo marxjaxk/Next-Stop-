@@ -3885,7 +3885,7 @@ cine=function(a,extra=""){
   if(ph)return `<div class="kb"><img class="scn" src="${ph}" alt=""></div><div class="grain"></div><div class="vig"></div>${extra}`;
   const np=isEv?netPhotoFor({...a,id:[...String(a.id)].reduce((s,c)=>(s*31+c.charCodeAt(0))%100000,7),p:(a.p||"")+" "+(a.place||"")+" "+(a.note||"")}):netPhotoFor(a);
   if(!np)return `<div class="kb">${base}</div><div class="grain"></div><div class="vig"></div>${extra}`;
-  return `<div class="kb">${base}<img class="scn ph-net" src="${np.src}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var k=this.parentNode,c=k&&k.parentNode&&k.parentNode.querySelector('.pcred');if(c)c.remove();this.remove()"></div><div class="grain"></div><div class="vig"></div><a class="pcred" href="${np.href}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Photo: ${np.cred}</a>${extra}`;
+  return `<div class="kb">${base}<img class="scn ph-net" src="${/images\.pexels\.com/.test(np.src)?np.src.replace(/([?&])w=\d+/,"$1w=600"):np.src}"${/images\.pexels\.com/.test(np.src)&&/[?&]w=\d+/.test(np.src)?` srcset="${[400,700,1100].map(w=>np.src.replace(/([?&])w=\d+/,"$1w="+w)+" "+w+"w").join(", ")}" sizes="auto, (max-width:600px) 45vw, 300px"`:""} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="var k=this.parentNode,c=k&&k.parentNode&&k.parentNode.querySelector('.pcred');if(c)c.remove();this.remove()"></div><div class="grain"></div><div class="vig"></div><a class="pcred" href="${np.href}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Photo: ${np.cred}</a>${extra}`;
 };
 
 /* ===== Missouri day trips (our own write-ups; place names/locations are public facts) =====
