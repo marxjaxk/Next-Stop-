@@ -1180,6 +1180,43 @@ select public.t_ok((select ages from public.events_near(37.2,-93.29,40) where id
 reset role; select set_config('request.jwt.claims','',false);
 delete from public.businesses where id='00000000-0000-0000-0000-0000000000b8';
 
+-- 8z. SeatGeek
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok(public.ns_feed_ingest((select id from public.ns_feeds where kind='seatgeek'), $j${"events":[
+  {"id":9001,"title":"Comedy Night Live","type":"comedy","datetime_utc":"2030-01-01T02:00:00","datetime_local":"2029-12-31T20:00:00","time_tbd":false,"datetime_tbd":false,
+   "url":"https://seatgeek.com/e/9001","stats":{"lowest_price":25},
+   "venue":{"name":"The Pageant","address":"6161 Delmar Blvd","extended_address":"St. Louis, MO 63112","city":"St. Louis","state":"MO","timezone":"America/Chicago","location":{"lat":38.655,"lon":-90.298}}},
+  {"id":9002,"title":"Maybe Someday","type":"concert","datetime_tbd":true,"venue":{"name":"X","location":{"lat":38.6,"lon":-90.2}}}]}$j$)=0,
+  'SeatGeek events wait for the date filter (2030 is past 120 days)');
+update public.ns_config set value=value where false;
+select public.t_ok(public.ns_feed_ingest((select id from public.ns_feeds where kind='seatgeek'),
+  replace(replace($j${"events":[{"id":9003,"title":"Comedy Night Live","type":"comedy","datetime_utc":"TS","time_tbd":false,"url":"https://seatgeek.com/e/9003","stats":{"lowest_price":25},
+   "venue":{"name":"The Pageant","address":"6161 Delmar Blvd","extended_address":"St. Louis, MO 63112","city":"St. Louis","state":"MO","timezone":"America/Chicago","location":{"lat":38.655,"lon":-90.298}}},
+   {"id":9004,"title":"Maybe Someday","type":"concert","datetime_tbd":true,"venue":{"name":"X","location":{"lat":38.6,"lon":-90.2}}}]}$j$,
+   'TS', to_char((now()+interval '3 days') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS')), 'XX','XX'))=1, 'SeatGeek events are read (and to-be-announced dates skipped)');
+select public.t_ok((select cat='art' and price_text='From $25' and city='St. Louis, MO' and abs(lat-38.655)<0.001 and place='The Pageant'
+  from public.local_events where ext_id='sg:9003'), 'SeatGeek details are kept: category, price, place, city, map spot');
+select public.t_ok((select last_ok is not null from public.ns_feeds where kind='seatgeek'), 'the SeatGeek source shows as working');
+insert into public.local_events(title,starts_at,place,lat,lng) values ('Big Band Concert (TM)', date_trunc('minute',now())+interval '5 days', 'The Pageant', 38.655, -90.298);
+select public.t_ok(public.ns_feed_ingest((select id from public.ns_feeds where kind='seatgeek'),
+  replace($j${"events":[{"id":9005,"title":"Big Band Concert","type":"concert","datetime_utc":"TS","venue":{"name":"the pageant","location":{"lat":38.655,"lon":-90.298}}},
+   {"id":9007,"title":"Bad Spot Show","type":"concert","datetime_utc":"TS","venue":{"name":"Venue Three","location":{"lat":"oops","lon":1}}},
+   {"id":9006,"title":"Other Show","type":"concert","datetime_utc":"TS","venue":{"name":"Venue Two","location":{"lat":38.6,"lon":-90.2}}}]}$j$,'TS',
+   to_char((date_trunc('minute',now())+interval '5 days 10 minutes') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS'))
+   )=1, 'same show from another source is skipped, and a bad map spot skips only that event');
+delete from public.local_events where title='Big Band Concert (TM)';
+select public.t_ok(public.ns_feed_ingest((select id from public.ns_feeds where kind='seatgeek'), 'not json')=0, 'a bad SeatGeek answer is ignored');
+set role authenticated; select public.t_as('B');
+select public.t_fails($$select public.admin_set_sg_key('abcdefghijklmnop')$$, 'only admins set the SeatGeek Client ID');
+select public.t_as('D');
+select public.t_fails($$select public.admin_set_sg_key('bad key!')$$, 'the SeatGeek Client ID is checked');
+select public.admin_set_sg_key('MjM0NTY3ODl8MTYwOTQ1');
+select public.t_ok((select (x->>'has_key')::boolean and (x->>'active')::boolean from json_array_elements(public.admin_feeds()) x where x->>'kind'='seatgeek'), 'the dashboard shows SeatGeek is on');
+select public.t_fails($$select * from public.ns_config$$, 'nobody reads the keys directly');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.ns_config where key='sg_key'; update public.ns_feeds set active=false where kind='seatgeek';
+delete from public.local_events where ext_id like 'sg:%';
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
