@@ -1581,13 +1581,16 @@ function applyCity(){
  if(!sg){T.wxAuto=false}else initWeather();
  if(current&&!available(current.a))current=null;
 }
+/* a new city: drop what we loaded for the old one and fetch the new area right away */
+function afterCityChange(){try{window.NS_LOCAL=[];window.NS_LOCAL_AT="";window.NS_LOCAL_T=0;window.NS_HUNTS=[];
+  if(window.pullLocal)pullLocal(true);if(window.pullHunts)pullHunts(true);if(typeof liveWeather==="function")liveWeather()}catch(e){}}
 function citySheet(){
  const popular=CITIES.map(c=>c.n);
  const bg=sheet(`<h3>Where are you?</h3><small>Big city or small town — anywhere works.</small>
   <form class="form" id="cityForm" style="margin:12px 0 0;padding:0"><input name="c" list="citylist" value="${esc(city())}" placeholder="City, State" required><datalist id="citylist">${popular.map(n=>`<option value="${n}">`).join("")}</datalist><button class="sub" type="submit">Use this city</button></form>
   <div class="section" style="padding:14px 0 6px"><div class="sec-h"><b>Cities with local picks</b></div></div>
   <div class="citygrid">${CITIES.map(c=>`<button data-pick="${esc(c.n)}" class="${cityKey(city())===c.k?'on':''}">${esc(c.n)}</button>`).join("")}</div>`);
- const go=v=>{v=v.trim();if(!v)return;S.profile.city=v;save();applyCity();bg.remove();render();toast(`Now exploring <b>${esc(townName())}</b>`)};
+ const go=v=>{v=v.trim();if(!v)return;const wasLive=S.liveLoc;S.profile.city=v;S.home=null;S.liveLoc=false;save();applyCity();bg.remove();afterCityChange();render();toast(`Now exploring <b>${esc(townName())}</b>`+(wasLive?". Live location is off so this sticks.":""))};
  bg.querySelector("#cityForm").onsubmit=e=>{e.preventDefault();go(e.target.elements.c.value)};
  bg.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>go(b.dataset.pick));
 }
@@ -3736,7 +3739,7 @@ function zoneSheet(){
    <div class="zlab">How far will you go?</div><div class="zchips">${opts.map(([v,l])=>`<button data-zm="${v}" class="${zoneMin()==v?'on':''}">${v>=90?"🚗 Road trip":l}</button>`).join("")}</div>
    <small style="display:block;margin-top:10px">Drive times are estimates from straight-line distance.</small>`);
   bg.querySelectorAll("[data-zm]").forEach(b=>b.onclick=()=>{setZone(+b.dataset.zm);bg.remove();const y=window.scrollY;render();window.scrollTo(0,y);toast("Zone: "+zoneTxt())});
-  bg.querySelector("#zTown").onsubmit=e=>{e.preventDefault();const v=e.target.t.value.trim();if(!v)return;if(!townLL(v)&&!cityKey(v)){toast("Hmm, try a nearby bigger town");return}S.home=null;S.profile.city=/,/.test(v)?v:v+", MO";save();applyCity();bg.remove();render();toast("Home base: <b>"+esc(townName())+"</b>")};
+  bg.querySelector("#zTown").onsubmit=e=>{e.preventDefault();const v=e.target.t.value.trim();if(!v)return;if(!townLL(v)&&!cityKey(v)){toast("Hmm, try a nearby bigger town");return}S.home=null;S.liveLoc=false;S.profile.city=/,/.test(v)?v:v+", MO";save();applyCity();bg.remove();afterCityChange();render();toast("Home base: <b>"+esc(townName())+"</b>")};
   bg.querySelector("#zLoc").onclick=()=>{try{if(!navigator.geolocation)throw 0;navigator.geolocation.getCurrentPosition(p=>{S.home={lat:+p.coords.latitude.toFixed(3),lng:+p.coords.longitude.toFixed(3)};save();bg.remove();render();toast("📡 Using your location")},()=>toast("Location isn't available here. Type your town instead."),{timeout:8000})}catch(_){toast("Location isn't available here. Type your town instead.")}};
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-zone]");if(b){e.preventDefault();zoneSheet()}const w=e.target.closest&&e.target.closest("[data-widen]");if(w){e.preventDefault();setZone(+w.dataset.widen);const y=window.scrollY;render();window.scrollTo(0,y);toast("Zone: "+zoneTxt())}});
@@ -5091,9 +5094,9 @@ async function geocodeCity(){const nm=city();if(!nm||geoBusy===nm)return;if(S.ho
   geoBusy=nm;try{const [town,st]=nm.split(",").map(x=>(x||"").trim());const want=STATES[(st||"").toUpperCase()]||st||"";
     const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&countryCode=US&name="+encodeURIComponent(town));const j=await r.json();
     const L=(j&&j.results)||[];const hit=L.find(x=>want&&(x.admin1||"").toLowerCase()===want.toLowerCase())||L[0];
-    if(hit&&city()===nm){S.cityLL={name:nm,lat:+(+hit.latitude).toFixed(3),lng:+(+hit.longitude).toFixed(3)};save();pullLocal(true);try{typeof liveWeather==="function"&&liveWeather()}catch(e){}}}catch(e){console.warn("city lookup",e)}finally{geoBusy=""}}
+    if(hit&&city()===nm){S.cityLL={name:nm,lat:+(+hit.latitude).toFixed(3),lng:+(+hit.longitude).toFixed(3)};save();pullLocal(true);try{window.pullHunts&&pullHunts(true)}catch(e){}try{typeof liveWeather==="function"&&liveWeather()}catch(e){}}}catch(e){console.warn("city lookup",e)}finally{geoBusy=""}}
 function localKey(){const h=homeLL();return h?(Math.round(h[0]*20)/20)+","+(Math.round(h[1]*20)/20):""}
-window.localKey=localKey;
+window.localKey=localKey;window.pullLocal=pullLocal;
 let localBusy="";
 /* "I'm going" on Around town events: counts for everyone, friend names for signed-in people */
 window.NS_LGO=window.NS_LGO||{};window.NS_MYGO=window.NS_MYGO||new Set();
@@ -5179,12 +5182,17 @@ async function loadFeeds(){const box=document.getElementById("feedbox");if(!box)
   box.innerHTML=`<div class="feedcard ${tm&&tm.has_key?"":"warn"}"><b>Ticketmaster: concerts, comedy, sports and shows in every city</b>
      <small>${tm&&tm.has_key?`On. Covering ${Number(tm.areas||0)} area${tm.areas==1?"":"s"} people used this week · last update ${ago(tm.last_ok)}${tm.last_error?" · "+esc(tm.last_error):""}`:"Off until you add your free Consumer Key from developer.ticketmaster.com. Paste it here, never in a chat."}</small>
      <form id="tmForm" class="feedrow"><input name="k" type="password" autocomplete="off" placeholder="${tm&&tm.has_key?"Replace key":"Ticketmaster Consumer Key"}"><button class="lcdel" type="submit">Save</button></form></div>
-   ${F.filter(x=>x.kind!=="ticketmaster").map(x=>`<div class="feedcard"><b>${esc(x.source)}</b><small>${x.active?"On":"Paused"} · ${Number(x.last_count||0)} events · last update ${ago(x.last_ok)}${x.last_error?" · "+esc(x.last_error):""}</small>
+   ${(()=>{const sg=F.find(x=>x.kind==="seatgeek");if(!sg)return "";return `<div class="feedcard ${sg.has_key?"":"warn"}"><b>SeatGeek: concerts, sports, comedy and theater in every city</b>
+     <small>${sg.has_key?`On. Covering ${Number(sg.areas||0)} area${sg.areas==1?"":"s"} people used this week · ${Number(sg.last_count||0)} events last time · last update ${ago(sg.last_ok)}${sg.last_error?" · "+esc(sg.last_error):""}`:"Off until you add your free Client ID from seatgeek.com/account/develop. Paste it here, never in a chat."}</small>
+     <form id="sgForm" class="feedrow"><input name="k" type="password" autocomplete="off" placeholder="${sg.has_key?"Replace Client ID":"SeatGeek Client ID"}"><button class="lcdel" type="submit">Save</button></form></div>`})()}
+   ${F.filter(x=>x.kind!=="ticketmaster"&&x.kind!=="seatgeek").map(x=>`<div class="feedcard"><b>${esc(x.source)}</b><small>${x.active?"On":"Paused"} · ${Number(x.last_count||0)} events · last update ${ago(x.last_ok)}${x.last_error?" · "+esc(x.last_error):""}</small>
      <div class="feedrow"><button class="lcdel" data-fset="${esc(String(x.id))}" data-on="${x.active?0:1}">${x.active?"Pause":"Turn on"}</button><button class="lcdel" data-frm="${esc(String(x.id))}">Remove</button></div></div>`).join("")}
    <form id="feedForm" class="feedcard"><b>Add a calendar</b><small>Paste any iCal, Google Calendar or city calendar link (https:// or webcal://). Events show up for people near that venue.</small>
      <input name="url" maxlength="500" placeholder="https://.../calendar.ics"><input name="src" maxlength="80" placeholder="Name (e.g. Gillioz Theatre)"><div class="feedrow"><button class="lcdel" type="submit">Add</button><button class="lcdel" type="button" data-frefresh="1">Refresh all now</button></div></form>`;
   const tf=document.getElementById("tmForm");tf.onsubmit=async e=>{e.preventDefault();const k=tf.k.value.trim();if(!k)return;
     try{await NSAPI.rpc("admin_set_tm_key",{p_key:k});tf.k.value="";toast("Ticketmaster is on. Events load over the next few minutes.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't save"))}};
+  const sf=document.getElementById("sgForm");if(sf)sf.onsubmit=async e=>{e.preventDefault();const k=sf.k.value.trim();if(!k)return;
+    try{await NSAPI.rpc("admin_set_sg_key",{p_key:k});sf.k.value="";toast("SeatGeek is on. Events load over the next few minutes.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't save"))}};
   const ff=document.getElementById("feedForm");ff.onsubmit=async e=>{e.preventDefault();
     try{await NSAPI.rpc("admin_feed_add",{p_url:ff.url.value.trim(),p_source:ff.src.value.trim()});toast("Added. Events show up within a few minutes.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't add it"))}};
   box.querySelectorAll("[data-fset]").forEach(b=>b.onclick=async()=>{try{await NSAPI.rpc("admin_feed_set",{p_id:+b.dataset.fset,p_active:b.dataset.on==="1",p_remove:false});loadFeeds()}catch(err){toast(esc(err.message||""))}});
