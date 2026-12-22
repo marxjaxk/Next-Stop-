@@ -5150,6 +5150,7 @@ function localSheet(id){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===Str
     <button class="post-it ghost" data-lshare="1" style="margin-top:8px">Share</button>
     <button class="post-it ghost" data-lcal="1" style="margin-top:8px">Add to calendar</button>
     ${window.checkInTip?checkInTip():""}`);
+  try{window.lsHook&&lsHook(x,bg)}catch(e){}
   {const gb=bg.querySelector("[data-lgo]");if(gb)gb.onclick=async()=>{if(!window.toggleGoing){toast("Sign in to say you're going.");return}gb.disabled=true;const r=await toggleGoing(x.id);gb.disabled=false;if(r===null)return;gb.classList.toggle("on",r);gb.textContent=r?"You're going":"I'm going";const n=bg.querySelector(".gonum");if(n)n.innerHTML=goLine(+x.id,r)+(r?"<br>We'll remind you that morning.":"");if(r)bumpTaste(x.cat,2)}}
   {const cb=bg.querySelector("[data-lcal]");if(cb)cb.onclick=()=>calSheet({title:x.title,start:x.starts_at,end:x.ends_at,place:x.address||x.place,url:x.url})}
   {const sb=bg.querySelector("[data-lshare]");if(sb)sb.onclick=async()=>{sb.disabled=true;const on=(window.NS_MYGO||new Set()).has(+x.id);await shareCard({kicker:on?"I'm going":"Happening near me",title:x.title,lines:[when,x.place||""],text:(on?"I'm going to ":"Who's in? ")+x.title});sb.disabled=false}}
@@ -5159,7 +5160,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===t.dataset.local);if(x)bumpTaste(x.cat,1);localSheet(t.dataset.local)},true);
 /* admin: add / remove "Around town" events */
 function adminLocalHTML(){const L=(window.NS_LOCAL||[]).filter(x=>!x.ext_id);
-  return `<div class="ssec2"><b>Who's using it</b></div><div id="usebox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>Waitlist</b></div><div id="wlbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>What people loved</b></div><div id="ratebox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>Where events come from</b></div><div id="feedbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div></div>
+  return (window.adminMoreHTML?adminMoreHTML():"")+`<div class="ssec2"><b>Who's using it</b></div><div id="usebox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>Waitlist</b></div><div id="wlbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>What people loved</b></div><div id="ratebox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div><div class="ssec2"><b>Where events come from</b></div><div id="feedbox" style="padding:0 16px"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div></div>
    <div class="ssec2"><b>Add one event by hand (${L.length} near you)</b></div>
    <form class="form admform" id="lcForm" style="margin:0 16px;padding:12px;border-radius:10px;background:var(--card,#fff)">
     <input name="title" maxlength="120" required placeholder="Event name">
@@ -5206,7 +5207,7 @@ async function loadWaitlist(){const box=document.getElementById("wlbox");if(!box
   box.innerHTML=`<div class="feedrow"><div><b>${R.total||0} on the waitlist</b><small>${R.week||0} this week \u00b7 from the launch page</small></div><button class="lcdel" id="wlcopy">Copy emails</button></div>
    ${(R.cities||[]).map(c=>`<div class="feedrow"><div><b>${esc(c.city)}</b></div><span style="font-weight:800">${c.n}</span></div>`).join("")}`;
   const b=document.getElementById("wlcopy");if(b)b.onclick=async()=>{try{await navigator.clipboard.writeText((R.recent||[]).map(r=>r.email).join(", "));toast("Copied the 50 newest emails")}catch(e){toast("Couldn't copy")}}}
-function bindAdminLocal(){loadFeeds();loadRatings();loadUsage();loadWaitlist();const f=document.getElementById("lcForm");if(!f)return;
+function bindAdminLocal(){try{window.adminMoreBind&&adminMoreBind()}catch(e){}loadFeeds();loadRatings();loadUsage();loadWaitlist();const f=document.getElementById("lcForm");if(!f)return;
   f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f).entries());const start=new Date(v.date+"T"+v.time);
     if(isNaN(start)){toast("Pick a date and time");return}if(v.url&&!/^https:\/\//.test(v.url)){toast("Links need to start with https://");return}
     const b=f.querySelector("button");b.disabled=true;
@@ -6662,6 +6663,320 @@ api.adminStats=()=>rpc("admin_stats",{});
   const id=o.slice(6);tab="events";render();
   for(let k=0;k<20&&!(window.NS_LOCAL||[]).some(v=>String(v.id)===id);k++)await new Promise(r=>setTimeout(r,500));
   if((window.NS_LOCAL||[]).some(v=>String(v.id)===id))localSheet(id);else toast("That event isn't listed anymore.")}}
+
+/* ===================== FEATURES v4: business events, comment replies/likes/mentions, Hunts, feedback ===================== */
+(function(){
+const A_=()=>window.NSAPI||{};
+const meId=()=>{const a=A_();return a.user&&a.user.id||""};
+const rpcF=(n,b)=>A_().rpc(n,b||{});
+const restF=(t,q,o)=>A_().rest(t,q,o);
+const lastSheet=()=>{const L=document.querySelectorAll(".sheet-bg");return L[L.length-1]||null};
+const ago=iso=>{const m=Math.max(1,Math.round((Date.now()-Date.parse(iso))/6e4));return m<60?m+"m":m<1440?Math.round(m/60)+"h":Math.round(m/1440)+"d"};
+const HEART=on=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>`;
+const css=document.createElement("style");css.textContent=`
+.cmrow{display:grid;gap:2px;padding:9px 0;border-bottom:1px solid var(--line)}.cmrow:last-child{border-bottom:0}
+.cmrow.rep{margin-left:28px;padding:7px 0}
+.cmrow .cmtop{display:flex;gap:8px;align-items:flex-start}.cmrow .cmtxt{flex:1;min-width:0;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.cmrow .cmtxt b.cmn{font-weight:800;margin-right:4px;cursor:pointer}.cmat{color:var(--brand-text,#E10600);font-weight:700}
+.cmlike{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 4px;min-width:28px}
+.cmlike.on{color:var(--brand,#E10600)}
+.cmmeta{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}.cmmeta a{color:var(--muted);text-decoration:none;font-weight:700}
+.cmlist{max-height:52vh;overflow-y:auto;margin-top:6px}
+.cmreply{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);background:var(--bg);border-radius:8px;padding:6px 10px;margin-top:8px}
+.cmreply[hidden]{display:none}.cmreply button{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer}
+.cmsug{display:flex;gap:6px;overflow-x:auto;margin-top:8px}.cmsug:empty{display:none}
+.cmsug button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.tagrow{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:3px}.tagrow .ftag{margin-bottom:0}
+.agetag{display:inline-block;font-size:10.5px;font-weight:800;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.agetag.adult{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ftag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--brand,#E10600);border-radius:4px;padding:1px 6px;margin-bottom:3px}
+.hunts{margin:14px 16px 4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.hunts .hh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 4px}.hunts .hh b{font-size:17px}.hunts .hh small{color:var(--muted)}
+.hrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 14px;font:inherit;color:var(--ink);cursor:pointer}
+.hrow:first-of-type{border-top:0}.hrow .hic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--ink)}
+.hrow.done .hic{background:var(--brand,#E10600);color:#fff}
+.hrow div{flex:1;min-width:0}.hrow b{display:block;font-size:15px}.hrow small{display:block;color:var(--muted);font-size:12.5px}
+.hbar{height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin-top:6px}.hbar i{display:block;height:100%;background:var(--brand,#E10600);border-radius:3px}
+.hspot{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}.hspot.found{border-color:var(--brand,#E10600)}
+.hspot .hsn{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.hspot .hsn b{font-size:15px}
+.hspot .hsn span{font-size:12px;font-weight:800;color:var(--muted)}.hspot.found .hsn span{color:var(--brand-text,#E10600)}
+.hspot p{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--ink)}
+.hbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.hbtns button,.hbtns a{flex:1;min-width:110px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 10px;font:inherit;font-size:14px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.hbtns button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hreward{background:var(--bg);border-radius:10px;padding:12px;margin-top:10px}.hreward b{display:block}.hreward .hcode{font-size:24px;font-weight:900;letter-spacing:.12em;margin-top:4px}
+.fbk{display:flex;gap:8px;margin-top:10px}.fbk button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+.fbk button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fbta{width:100%;min-height:120px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;background:var(--surface);color:var(--ink);resize:vertical;box-sizing:border-box}
+.fbrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% - 32px);margin:14px 16px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fbrow b{display:block;font-size:15px}.fbrow small{color:var(--muted)}
+.admbox{padding:0 16px}.admcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:var(--card,var(--surface))}
+.admcard small{display:block;color:var(--muted)}.admcard .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.admcard .row2 button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.admcode{font-family:inherit;font-weight:900;letter-spacing:.1em}
+`;document.head.appendChild(css);
+
+/* ================= 1. business events ================= */
+async function geoCity(name){
+  const nm=String(name||"").trim();if(!nm)return null;
+  try{if(typeof city==="function"&&nm.toLowerCase()===String(city()).toLowerCase()&&typeof homeLL==="function"){const h=homeLL();if(h)return h}}catch(e){}
+  try{const [town,st]=nm.split(",").map(x=>(x||"").trim());const want=(window.STATES&&STATES[(st||"").toUpperCase()])||st||"";
+    const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&countryCode=US&name="+encodeURIComponent(town));const j=await r.json();
+    const L=(j&&j.results)||[];const hit=L.find(x=>want&&(x.admin1||"").toLowerCase()===want.toLowerCase())||L[0];
+    return hit?[+(+hit.latitude).toFixed(4),+(+hit.longitude).toFixed(4)]:null}catch(e){return null}}
+function myPos(){return new Promise((ok,no)=>{if(!navigator.geolocation){no(new Error("Location isn't available on this device."));return}
+  navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude,p.coords.accuracy]),e=>no(new Error(e&&e.code===1?"Location is off for Next Stop. Turn it on in Settings, or use the code.":"Couldn't get your location. Try again outside, or use the code.")),{enableHighAccuracy:true,timeout:15000,maximumAge:10000})})}
+const pad=n=>String(n).padStart(2,"0");
+const dLocal=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const tLocal=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+const ECATS=[["social","Social"],["music","Music"],["night","Nightlife"],["food","Food & drink"],["art","Arts"],["active","Active"],["outdoors","Outdoors"],["learn","Classes"]];
+function bizEventForm(b,ev){
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  const st=ev?new Date(ev.starts_at):new Date(Date.now()+864e5),en=ev&&ev.ends_at?new Date(ev.ends_at):null;
+  const bg=sheet(`<h3>${ev?"Edit event":"Post an event"}</h3><small>Shows up in Around town for everyone within about 40 miles${b.tier==="free"?"":", marked Featured"}.</small>
+   <form class="form" id="beF" style="padding:0;margin-top:10px">
+    <input name="title" maxlength="120" required placeholder="Event name, like Trivia Night" value="${esc(ev&&ev.title||"")}">
+    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px"><input type="date" name="date" required value="${dLocal(st)}"><input type="time" name="time" required value="${ev?tLocal(st):"19:00"}"><input type="time" name="end" value="${en?tLocal(en):""}" aria-label="Ends (optional)"></div>
+    <small style="color:var(--muted);margin-top:-4px">Date, start, and end time (optional)</small>
+    <input name="place" maxlength="160" placeholder="Venue name" value="${esc(ev&&ev.place||b.name||"")}">
+    <input name="address" maxlength="200" placeholder="Street address" value="${esc(ev&&ev.address||"")}">
+    <input name="city" maxlength="80" required placeholder="City, like Springfield, MO" value="${esc(ev&&ev.city||(typeof city==="function"?city():""))}">
+    <select name="cat">${ECATS.map(([k,t])=>`<option value="${k}" ${(ev&&ev.cat||"social")===k?"selected":""}>${t}</option>`).join("")}</select>
+    <input name="price" maxlength="60" placeholder="Price, like Free or $10" value="${esc(ev&&ev.price_text||"")}">
+    <select name="ages" aria-label="Ages"><option value="">Ages: not listed</option>${[["all","All ages"],["family","Family-friendly"],["18+","18 and over"],["21+","21 and over"]].map(([k,t])=>`<option value="${k}" ${(ev&&ev.ages)===k?"selected":""}>${t}</option>`).join("")}</select>
+    <input name="url" maxlength="400" inputmode="url" placeholder="Tickets or info link (https://...), optional" value="${esc(ev&&ev.url||"")}">
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" name="here" style="width:auto"> I'm at the venue now. Use my exact location.</label>
+    <button class="sub" type="submit">${ev?"Save":"Post it"}</button></form>
+   ${ev?`<button class="post-it ghost" data-bedel>Delete this event</button>`:""}<button class="post-it ghost" data-beback>Back</button>`);
+  bg.querySelector("[data-beback]").onclick=()=>bizSheet(b.id);
+  const del=bg.querySelector("[data-bedel]");if(del)del.onclick=async()=>{if(!del.dataset.armed){del.dataset.armed=1;del.textContent="Tap again to delete";return}
+    del.disabled=true;try{await rpcF("biz_event_delete",{p_id:ev.id});toast("Deleted.");if(window.pullLocal)pullLocal(true);bizSheet(b.id)}catch(e){del.disabled=false;toast(esc(e.message))}};
+  const f=bg.querySelector("#beF");
+  f.onsubmit=async e=>{e.preventDefault();const v=k=>String(f.elements[k].value||"").trim();const sub=f.querySelector(".sub");
+    const start=new Date(v("date")+"T"+v("time"));if(isNaN(start)){toast("Pick a date and start time.");return}
+    let end=null;if(v("end")){end=new Date(v("date")+"T"+v("end"));if(end<=start)end=new Date(end.getTime()+864e5)}
+    if(v("url")&&!/^https:\/\/\S+$/.test(v("url"))){toast("Links need to start with https://");return}
+    sub.disabled=true;sub.textContent="Saving\u2026";
+    let ll=null;
+    if(f.elements.here.checked){try{ll=await myPos()}catch(err){toast(esc(err.message));sub.disabled=false;sub.textContent=ev?"Save":"Post it";return}}
+    else if(ev&&ev.lat!=null&&String(ev.city||"").toLowerCase()===v("city").toLowerCase())ll=[ev.lat,ev.lng];
+    else ll=await geoCity(v("city"));
+    if(!ll){toast("Couldn't find that city. Try \"Springfield, MO\".");sub.disabled=false;sub.textContent=ev?"Save":"Post it";return}
+    try{await rpcF("biz_event_save",{p_business:b.id,p_id:ev?ev.id:null,p_title:v("title"),p_starts:start.toISOString(),p_ends:end?end.toISOString():null,
+        p_place:v("place")||null,p_address:v("address")||null,p_city:v("city"),p_lat:ll[0],p_lng:ll[1],p_cat:v("cat"),p_price:v("price")||null,p_url:v("url")||null,p_ages:v("ages")||null});
+      toast(ev?"Saved.":"Posted. It's in Around town now.");if(window.pullLocal)pullLocal(true);bizSheet(b.id)}
+    catch(err){toast(esc(err.message));sub.disabled=false;sub.textContent=ev?"Save":"Post it"}};
+}
+if(typeof bizSheet==="function"){let seq=0;const _bs=bizSheet;bizSheet=async function(bid){const my=++seq;await _bs.apply(this,arguments);if(my!==seq)return;
+  const a=A_();const b=(a.myBiz||[]).find(x=>x.id===bid)||(a.myBiz||[])[0];const bg=lastSheet();if(!b||!bg||bg.querySelector(".bevbox"))return;
+  let L=[];try{L=await rpcF("my_biz_events",{p_business:b.id})||[]}catch(e){}
+  if(my!==seq||!document.body.contains(bg)||bg.querySelector(".bevbox"))return;
+  const cap=b.tier==="free"?3:15;const box=document.createElement("div");box.className="bevbox tnbox";
+  box.innerHTML=`<b class="tnh">Events</b><small style="display:block;color:var(--muted)">Trivia, live music, classes, parties. They show in Around town for everyone nearby. ${L.length} of ${cap} upcoming.</small>
+   ${L.map((x,i)=>{const d=new Date(x.starts_at);return `<div class="mcard" data-bi="${i}"><div class="mhead"><span class="mtype">${esc(d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"}))}</span><b>${esc(x.title)}</b>${x.featured?`<span class="mtag">Featured</span>`:""}${AGES[x.ages]?`<span class="mtag">${AGES[x.ages]}</span>`:""}</div>
+     <small style="display:block">${esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}${x.place?" \u00b7 "+esc(x.place):""} \u00b7 ${x.going} going</small><div class="mbtns2"><button data-be="edit">Edit</button></div></div>`}).join("")}
+   ${L.length<cap?`<button class="post-it" data-benew style="margin-top:8px">Post an event</button>`:`<small style="display:block;margin-top:8px;color:var(--muted)">You're at your plan's limit.${b.tier==="free"?" Featured businesses get 15 and a Featured tag.":""}</small>`}`;
+  const anchor=bg.querySelector(".tnbox");(anchor&&anchor.parentElement?anchor.parentElement:bg.querySelector(".sheet")).insertBefore(box,anchor||null);
+  box.querySelectorAll("[data-bi]").forEach(c=>c.querySelector('[data-be="edit"]').onclick=()=>bizEventForm(b,L[+c.dataset.bi]));
+  const nb=box.querySelector("[data-benew]");if(nb)nb.onclick=()=>bizEventForm(b,null)};A_().bizSheet=bizSheet}
+/* Around town: featured and business-hosted events */
+if(typeof localCards==="function"){const _lc=localCards;localCards=function(){return _lc.apply(this,arguments).map(it=>it.raw&&it.raw.featured?Object.assign(it,{sc:it.sc+1.5}):it)}}
+const AGES={"all":"All ages","family":"Family-friendly","18+":"18+","21+":"21+"};
+const ageTag=a=>AGES[a]?`<span class="agetag${a==="21+"||a==="18+"?" adult":""}">${AGES[a]}</span>`:"";
+if(typeof localMini==="function"){const _lm=localMini;localMini=function(it){let h=_lm.apply(this,arguments);const r=it&&it.raw||{};const tags=(r.featured?'<span class="ftag">Featured</span>':"")+ageTag(r.ages);
+  if(tags)h=h.replace('<div class="evtxt">','<div class="evtxt"><span class="tagrow">'+tags+'</span>');return h}}
+window.lsHook=(x,bg)=>{if(x&&AGES[x.ages]){const t=bg&&bg.querySelector(".atown");if(t)t.insertAdjacentHTML("afterend",'<div style="margin-top:6px">'+ageTag(x.ages)+"</div>")}if(x&&x.business_id){const t=bg&&bg.querySelector(".atown");if(t)t.innerHTML=(x.featured?"Featured \u00b7 ":"")+"Hosted by "+esc(x.source||"a local business")+(window.VBADGE||"")}};
+
+/* ================= 2. comments: replies, likes, @mentions ================= */
+const MENTION_RX=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function bodyHTML(body,names){let h=esc(body);
+  names.filter(Boolean).sort((a,b)=>b.length-a.length).forEach(n=>{const e=esc("@"+n);h=h.split(e).join(`<span class="cmat">${e}</span>`)});return h}
+async function commentsSheet2(postId,post){
+  const a=A_(),me=meId();
+  const bg=sheet(`<h3>Comments</h3><div class="cmlist" id="nsC"><div class="empty" style="padding:8px">Loading\u2026</div></div>
+   <div class="cmreply" id="cmRep" hidden><span></span><button aria-label="Cancel reply">&times;</button></div>
+   <div class="cmsug" id="cmSug"></div>
+   <div class="quick">${(typeof QUICK!=="undefined"?QUICK:[]).map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><input id="cmt" class="pin" placeholder="Add a comment (@ to tag)" maxlength="400" autocomplete="off"><button class="sendc" id="cmtS">Send</button></div>
+   <small style="display:block;margin-top:8px">Next Stop keeps it positive. Comments are about effort, not looks.</small>`);
+  const box=bg.querySelector("#nsC"),inp=bg.querySelector("#cmt"),sug=bg.querySelector("#cmSug"),repBar=bg.querySelector("#cmRep");
+  let L=[],N={},mine=new Set(),likeN={},replyTo=null,cands=[];
+  const nameOf=u=>u===me?(typeof myName==="function"?myName():"You"):(N[u]||"Member");
+  const ownerId=post&&(post.uid||(post.srvId?me:""))||"";
+  const buildCands=async()=>{const ids=new Set();if(ownerId&&ownerId!==me)ids.add(ownerId);L.forEach(c=>{if(c.user_id!==me)ids.add(c.user_id)});
+    const fol=[...(a.following||[])].filter(x=>!ids.has(x)&&x!==me).slice(0,40);
+    if(fol.length){try{(await restF("public_profiles","id=in.("+fol.join(",")+")&select=id,name")).forEach(p=>{N[p.id]=p.name})}catch(e){}fol.forEach(x=>ids.add(x))}
+    cands=[...ids].filter(x=>N[x]).map(x=>({id:x,name:N[x]}))};
+  const draw=()=>{
+    if(!L.length){box.innerHTML=`<div class="empty" style="padding:8px">Be the first to cheer them on.</div>`;return}
+    const top=L.filter(c=>!c.parent_id||!L.some(p=>p.id===c.parent_id)),kids={};L.forEach(c=>{if(c.parent_id&&L.some(p=>p.id===c.parent_id))(kids[c.parent_id]=kids[c.parent_id]||[]).push(c)});
+    const row=(c,rep)=>{const on=mine.has(c.id),n=likeN[c.id]||0,own=c.user_id===me,canDel=own||(ownerId&&ownerId===me);
+      const mn=(c.mentions||[]).map(u=>N[u]||(u===me?nameOf(me):"")).filter(Boolean);
+      return `<div class="cmrow${rep?" rep":""}" data-cid="${esc(c.id)}"><div class="cmtop"><div class="cmtxt"><b class="cmn" ${own?"":`data-person="${esc(c.user_id)}"`}>${esc(nameOf(c.user_id))}</b>${bodyHTML(c.body,mn)}</div>
+        <button class="cmlike${on?" on":""}" data-clike="${esc(c.id)}" aria-label="${on?"Unlike":"Like"}">${HEART(on)}<span>${n||""}</span></button></div>
+        <div class="cmmeta"><span>${ago(c.created_at)}</span><a href="#" data-crply="${esc(c.id)}">Reply</a>${own?"":`<a href="#" data-crep="${esc(c.id)}">Report</a>`}${canDel?`<a href="#" data-cdel="${esc(c.id)}">Delete</a>`:""}</div></div>`};
+    box.innerHTML=top.map(c=>row(c,false)+(kids[c.id]||[]).map(k=>row(k,true)).join("")).join("");
+    box.querySelectorAll("[data-clike]").forEach(b=>b.onclick=()=>like(b.dataset.clike));
+    box.querySelectorAll("[data-crply]").forEach(x=>x.onclick=e=>{e.preventDefault();const c=L.find(v=>v.id===x.dataset.crply);if(!c)return;
+      replyTo={id:c.parent_id&&L.some(p=>p.id===c.parent_id)?c.parent_id:c.id,uid:c.user_id,name:nameOf(c.user_id)};
+      repBar.hidden=false;repBar.querySelector("span").textContent="Replying to "+replyTo.name;
+      if(c.user_id!==me&&!inp.value.includes("@"+replyTo.name))inp.value="@"+replyTo.name+" "+inp.value;inp.focus()});
+    box.querySelectorAll("[data-crep]").forEach(x=>x.onclick=e=>{e.preventDefault();a.reportSheet&&a.reportSheet("comment",x.dataset.crep,"this comment",()=>{L=L.filter(v=>v.id!==x.dataset.crep);draw()})});
+    box.querySelectorAll("[data-cdel]").forEach(x=>x.onclick=async e=>{e.preventDefault();if(!x.dataset.armed){x.dataset.armed=1;x.textContent="Tap again";return}
+      try{await restF("comments","id=eq."+x.dataset.cdel,{method:"DELETE"});await load();rerender()}catch(err){toast(esc(err.message))}})};
+  const rerender=()=>{try{const y=window.scrollY;render();window.scrollTo(0,y)}catch(e){}};
+  const load=async()=>{
+    L=await restF("comments","post_id=eq."+postId+"&select=id,user_id,body,created_at,parent_id,mentions,comment_likes(count)&order=created_at.asc&limit=300");
+    L.forEach(c=>{likeN[c.id]=(c.comment_likes&&c.comment_likes[0]&&c.comment_likes[0].count)||0});
+    const ids=new Set();L.forEach(c=>{ids.add(c.user_id);(c.mentions||[]).forEach(u=>ids.add(u))});if(ownerId)ids.add(ownerId);ids.delete(me);
+    const need=[...ids].filter(x=>!N[x]);
+    if(need.length){(await restF("public_profiles","id=in.("+need.slice(0,150).join(",")+")&select=id,name")).forEach(p=>{N[p.id]=p.name})}
+    if(me){try{mine=new Set((await restF("comment_likes","user_id=eq."+me+"&select=comment_id,comments!inner(post_id)&comments.post_id=eq."+postId)).map(r=>r.comment_id))}catch(e){mine=new Set()}}
+    if(post)post.com=L.length;
+    (window.NS_CPREV=window.NS_CPREV||{})[postId]=L.slice(-2).map(c=>[nameOf(c.user_id),c.body]);
+    draw()};
+  const like=async id=>{if(!a.user){a.codeSheet&&a.codeSheet("email",()=>{});return}
+    const on=!mine.has(id);on?mine.add(id):mine.delete(id);likeN[id]=Math.max(0,(likeN[id]||0)+(on?1:-1));draw();
+    try{if(on)await restF("comment_likes","",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:{comment_id:id}});
+        else await restF("comment_likes","comment_id=eq."+id+"&user_id=eq."+me,{method:"DELETE"})}
+    catch(err){on?mine.delete(id):mine.add(id);likeN[id]=Math.max(0,(likeN[id]||0)+(on?-1:1));draw();toast(esc(err.message))}};
+  /* @mentions: suggest people as you type */
+  const showSug=()=>{const v=inp.value,pos=inp.selectionStart==null?v.length:inp.selectionStart,m=/(^|\s)@([^\s@]{0,20})$/.exec(v.slice(0,pos));
+    if(!m||!cands.length){sug.innerHTML="";return}const q=m[2].toLowerCase();
+    const hits=cands.filter(c=>c.name.toLowerCase().split(/\s+/).some(w=>w.startsWith(q))||c.name.toLowerCase().startsWith(q)).slice(0,8);
+    sug.innerHTML=hits.map(c=>`<button type="button" data-mu="${esc(c.id)}">@${esc(c.name)}</button>`).join("");
+    sug.querySelectorAll("[data-mu]").forEach(b=>b.onclick=()=>{const c=cands.find(x=>x.id===b.dataset.mu);if(!c)return;
+      const before=v.slice(0,pos).replace(/@([^\s@]{0,20})$/,"@"+c.name+" ");inp.value=before+v.slice(pos);sug.innerHTML="";inp.focus();try{inp.setSelectionRange(before.length,before.length)}catch(e){}})};
+  inp.addEventListener("input",showSug);
+  repBar.querySelector("button").onclick=()=>{replyTo=null;repBar.hidden=true};
+  const send=async t=>{t=(t||"").trim();if(!t)return;if(!a.user){a.codeSheet&&a.codeSheet("email",()=>{});return}
+    const ment=[...new Set(cands.filter(c=>new RegExp("@"+MENTION_RX(c.name)+"(?![\\w])","i").test(t)).map(c=>c.id))].slice(0,5);
+    const btn=bg.querySelector("#cmtS");btn.disabled=true;
+    try{await restF("comments","",{method:"POST",headers:{Prefer:"return=minimal"},body:{post_id:postId,body:t.slice(0,400),parent_id:replyTo?replyTo.id:null,mentions:ment}});
+      inp.value="";sug.innerHTML="";replyTo=null;repBar.hidden=true;await load();box.scrollTop=box.scrollHeight;rerender()}
+    catch(e){toast(esc(e.message))}finally{btn.disabled=false}};
+  bg.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>send(b.dataset.q));
+  bg.querySelector("#cmtS").onclick=()=>send(inp.value);
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(inp.value)}});
+  try{await load();await buildCands()}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message||"Couldn't load comments")}</div>`}
+}
+if(A_().on)A_().commentsSheet=commentsSheet2;
+
+/* ================= 3. Next Stop Hunts ================= */
+window.NS_HUNTS=window.NS_HUNTS||[];let huntsAt=0,huntsKey="";
+const DEMO_HUNT={id:-1,demo:1,needs_code:false,title:"Downtown Springfield Hunt",descr:"Four spots around downtown. Find them all to earn the reward.",reward:"Free drip coffee at a partner cafe",biz:"Sample Cafe",finishers:37,
+  spots:[{id:-11,name:"The fountain on the square",clue:"Where the water dances in the middle of everything.",area_lat:37.209,area_lng:-93.292,radius_m:75},
+         {id:-12,name:"The big mural",clue:"Colors on brick, a block off the square. Look up.",area_lat:37.21,area_lng:-93.29,radius_m:75},
+         {id:-13,name:"The old theatre sign",clue:"It lights up at night and has seen a hundred years of shows.",area_lat:37.21,area_lng:-93.292,radius_m:75},
+         {id:-14,name:"The skate park",clue:"Where boards fly and the bowl is deepest.",area_lat:37.205,area_lng:-93.297,radius_m:100}]};
+function demoHunt(){const f=(S.huntDemo=S.huntDemo||{});const h=JSON.parse(JSON.stringify(DEMO_HUNT));h.spots.forEach(s=>s.found=!!f[s.id]);h.done=h.spots.every(s=>s.found);if(h.done)h.reward_code="NS-DEMO42";return h}
+function huntList(){const L=(window.NS_HUNTS||[]).slice();if(typeof isDemo==="function"&&isDemo())L.unshift(demoHunt());return L}
+async function pullHunts(force){const a=A_();if(!a.on||!a.rpc)return;const h=typeof homeLL==="function"?homeLL():null;if(!h)return;
+  const key=h.map(x=>Math.round(x*20)/20).join(",")+"|"+meId();if(!force&&key===huntsKey&&Date.now()-huntsAt<10*6e4)return;huntsKey=key;huntsAt=Date.now();
+  try{const L=await rpcF("hunts_near",{p_lat:h[0],p_lng:h[1],p_miles:40});window.NS_HUNTS=Array.isArray(L)?L:[];
+    if(tab==="explore"&&!document.querySelector(".sheet-bg,.ob,.welcome,.intro")){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){console.warn("hunts",e)}}
+window.pullHunts=pullHunts;
+const HUNT_IC=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>`;
+const DONE_IC=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+function huntsHTML(){const L=huntList();if(!L.length)return "";
+  return `<div class="hunts"><div class="hh"><b>Next Stop Hunts</b><small>Find spots around town</small></div>${L.map(h=>{const got=h.spots.filter(s=>s.found).length,tot=h.spots.length;
+    return `<button class="hrow${h.done?" done":""}" data-hunt="${esc(String(h.id))}"><span class="hic">${h.done?DONE_IC:HUNT_IC}</span><div><b>${esc(h.title)}</b><small>${h.done?"Finished":got+" of "+tot+" found"}${h.reward?" \u00b7 Reward: "+esc(h.reward):""}</small><div class="hbar"><i style="width:${tot?Math.round(got/tot*100):0}%"></i></div></div></button>`}).join("")}</div>`}
+if(typeof exploreView==="function"){const _ev=exploreView;exploreView=function(){const h=_ev.apply(this,arguments);pullHunts();const add=huntsHTML();if(!add)return h;
+  const t=document.createElement("template");t.innerHTML=h;const hub=t.content.querySelector(".hub");if(hub){hub.insertAdjacentHTML("afterend",add);return t.innerHTML}return h+add}}
+function huntSheet(id){const h=huntList().find(x=>String(x.id)===String(id));if(!h){toast("That hunt is over.");return}
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());
+  const got=h.spots.filter(s=>s.found).length,tot=h.spots.length;
+  const bg=sheet(`<span class="atown">Next Stop Hunt${h.biz?" \u00b7 with "+esc(h.biz):""}</span><h3 style="margin-top:6px">${esc(h.title)}</h3>
+   ${h.descr?`<p style="margin:6px 0 0;line-height:1.45">${esc(h.descr)}</p>`:""}
+   <div style="margin-top:12px"><b>${got} of ${tot} found</b>${h.finishers?`<small style="color:var(--muted)"> \u00b7 ${h.finishers} ${h.finishers===1?"person has":"people have"} finished</small>`:""}<div class="hbar"><i style="width:${tot?Math.round(got/tot*100):0}%"></i></div></div>
+   ${h.done?`<div class="hreward"><b>You finished the hunt!</b>${h.reward?`<small style="display:block;margin-top:4px">${esc(h.reward)}${h.biz?". Show this code at "+esc(h.biz)+".":". Show this code to claim it."}</small><div class="hcode">${esc(h.reward_code||"")}</div>`:""}</div>`:h.reward?`<div class="hreward"><b>Reward: ${esc(h.reward)}</b><small style="display:block;margin-top:4px;color:var(--muted)">Find every spot to unlock it.</small></div>`:""}
+   ${h.spots.map((s,i)=>`<div class="hspot${s.found?" found":""}"><div class="hsn"><b>${i+1}. ${esc(s.name)}</b><span>${s.found?"FOUND":"Not yet"}</span></div>${s.clue?`<p>${esc(s.clue)}</p>`:""}
+     ${s.found?"":`<div class="hbtns">${h.needs_code?"":`<button class="pri" data-hhere="${esc(String(s.id))}">I'm here</button>`}<button ${h.needs_code?'class="pri" ':""}data-hcode="${esc(String(s.id))}">Enter code</button><a href="https://maps.apple.com/?ll=${s.area_lat},${s.area_lng}&z=16&q=${encodeURIComponent("Search area")}" target="_blank" rel="noopener">Area map</a></div>`}</div>`).join("")}
+   <small style="display:block;color:var(--muted);margin:12px 0">${h.needs_code?"Each spot has a code posted there. Find it and type it in to check in.":`Get within about ${h.spots[0]?h.spots[0].radius_m:75} meters and tap "I'm here", or type the code posted at the spot.`} Stay safe and respect private property.</small>`);
+  const after=r=>{if(!r)return;if(r.found===false){toast(r.hint==="hot"?"You're close. Look around!":r.hint==="warm"?"Getting warmer. Keep going.":"Not close yet. Check the clue and the area map.");return}
+    if(r.done&&r.fresh)toast("Hunt complete! Your reward is unlocked.");else if(r.fresh)toast("Found it! "+r.got+" of "+r.total+".");else toast("You already found this one.");
+    if(h.demo){huntSheet(h.id);return}pullHunts(true).then(()=>huntSheet(h.id))};
+  const check=async(sid,lat,lng,code)=>{
+    if(h.demo){(S.huntDemo=S.huntDemo||{})[sid]=1;save();const d=demoHunt();const g=d.spots.filter(s=>s.found).length;return {found:true,fresh:true,got:g,total:d.spots.length,done:d.done}}
+    const a=A_();if(!a.user){a.codeSheet&&a.codeSheet("email",()=>huntSheet(h.id));toast("Sign in to check in.");return null}
+    return await rpcF("hunt_checkin",{p_spot:+sid,p_lat:lat,p_lng:lng,p_code:code})};
+  bg.querySelectorAll("[data-hhere]").forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent="Checking\u2026";
+    try{let p=[null,null];if(!h.demo)p=await myPos();after(await check(b.dataset.hhere,p[0],p[1],null))}catch(e){toast(esc(e.message))}finally{if(document.body.contains(b)){b.disabled=false;b.textContent="I'm here"}}});
+  bg.querySelectorAll("[data-hcode]").forEach(b=>b.onclick=()=>{const wrap=b.parentElement;if(wrap.querySelector(".hcin"))return;
+    wrap.insertAdjacentHTML("afterend",`<div class="hbtns hcin"><input class="pin" maxlength="6" placeholder="6-letter code" autocapitalize="characters" style="flex:2;text-transform:uppercase"><button class="pri">Check</button></div>`);
+    const row=wrap.nextElementSibling,ci=row.querySelector("input"),cb=row.querySelector("button");ci.focus();
+    cb.onclick=async()=>{const c=ci.value.trim().toUpperCase();if(c.length!==6){toast("Codes are 6 letters and numbers.");return}cb.disabled=true;
+      try{after(await check(b.dataset.hcode,null,null,c))}catch(e){toast(esc(e.message))}finally{cb.disabled=false}}})}
+window.huntSheet=huntSheet;
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-hunt]");if(!t)return;e.preventDefault();e.stopPropagation();huntSheet(t.dataset.hunt)},true);
+window.addEventListener("load",()=>{setTimeout(()=>pullHunts(),1500);const a=A_();if(a&&a.pull){const _p=a.pull;a.pull=async function(){const r=await _p.apply(this,arguments);pullHunts(true);return r}}});
+
+/* ================= 4. feedback ================= */
+function feedbackSheet(kind){
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());let k=kind||"bug";
+  const bg=sheet(`<h3>Send feedback</h3><small>Found a bug or have an idea? It goes straight to the Next Stop team.</small>
+   <div class="fbk">${[["bug","Something's broken"],["idea","An idea"],["other","Something else"]].map(([v,t])=>`<button data-fk="${v}" class="${v===k?"on":""}">${t}</button>`).join("")}</div>
+   <textarea class="fbta" id="fbT" maxlength="1000" placeholder="What happened, or what would make Next Stop better?"></textarea>
+   <button class="post-it" id="fbS" style="margin-top:10px">Send</button>`);
+  bg.querySelectorAll("[data-fk]").forEach(b=>b.onclick=()=>{k=b.dataset.fk;bg.querySelectorAll("[data-fk]").forEach(x=>x.classList.toggle("on",x===b))});
+  const ta=bg.querySelector("#fbT");setTimeout(()=>ta.focus(),200);
+  bg.querySelector("#fbS").onclick=async ev=>{const t=ta.value.trim();if(t.length<3){toast("Tell us a little more.");return}
+    const a=A_();if(!a.on||!a.rpc){toast("Feedback needs an internet connection.");return}ev.target.disabled=true;
+    const ua=navigator.userAgent||"",dev=(/iPhone/.test(ua)?"iPhone":/iPad/.test(ua)?"iPad":/Android/.test(ua)?"Android":/Mac/.test(ua)?"Mac":/Windows/.test(ua)?"Windows":"Web")+((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone?" app":" browser");
+    try{await rpcF("send_feedback",{p_kind:k,p_body:t,p_page:String(typeof tab==="string"?tab:""),p_device:dev});bg.remove();toast("Thanks! We read every note.")}
+    catch(e){ev.target.disabled=false;toast(esc(e.message))}}}
+window.feedbackSheet=feedbackSheet;
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-feedback]");if(!t)return;e.preventDefault();feedbackSheet()},true);
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(tab==="you"&&document.querySelector("[data-yback]")&&!document.getElementById("fbrow")){
+  const app=document.getElementById("app"),tb=app&&app.querySelector(".tabbar");const b=document.createElement("button");b.id="fbrow";b.className="fbrow";b.dataset.feedback="1";
+  b.innerHTML=`<div><b>Send feedback</b><small>Report a bug or share an idea</small></div><span aria-hidden="true">&rsaquo;</span>`;if(tb)app.insertBefore(b,tb);else if(app)app.appendChild(b)}}catch(e){}return r}}
+
+/* ================= admin: hunts + feedback ================= */
+function adminMoreHTML(){return `<div class="ssec2"><b>Feedback</b></div><div id="fbbox" class="admbox"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div>
+  <div class="ssec2"><b>Hunts</b></div><div id="hnbox" class="admbox"><div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i></div></div></div>`}
+async function loadFeedbackAdm(){const box=document.getElementById("fbbox");if(!box)return;let R;try{R=await rpcF("admin_feedback")}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message||"")}</div>`;return}
+  const L=R.recent||[];box.innerHTML=`<small style="display:block;color:var(--muted)">${R.open||0} open</small>`+(L.length?L.slice(0,30).map(f=>`<div class="admcard"${f.status==="done"?' style="opacity:.55"':""}><b>${esc({bug:"Bug",idea:"Idea",other:"Note"}[f.kind]||"Note")}</b> <span>${esc(f.body)}</span>
+     <small>${esc(f.who||"")} \u00b7 ${esc(f.device||"")}${f.page?" \u00b7 on "+esc(f.page):""} \u00b7 ${esc(new Date(f.created_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}</small>
+     <div class="row2"><button data-fbset="${f.id}" data-st="${f.status==="done"?"new":"done"}">${f.status==="done"?"Reopen":"Mark done"}</button></div></div>`).join(""):`<div class="empty" style="padding:8px">No feedback yet.</div>`);
+  box.querySelectorAll("[data-fbset]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpcF("admin_feedback_set",{p_id:+b.dataset.fbset,p_status:b.dataset.st});loadFeedbackAdm()}catch(e){b.disabled=false;toast(esc(e.message))}})}
+async function loadHuntsAdm(){const box=document.getElementById("hnbox");if(!box)return;let H;try{H=await rpcF("admin_hunts")}catch(e){box.innerHTML=`<div class="empty" style="padding:8px">${esc(e.message||"")}</div>`;return}
+  box.innerHTML=`<small style="display:block;color:var(--muted)">Pick spots people can walk to and post each spot's code there (a sign, sticker or the counter). Hunts with a reward need the code at every spot. Hunts without one also accept GPS.</small>
+   ${(H||[]).map(h=>`<div class="admcard" data-hid="${h.id}"><b>${esc(h.title)}</b>${h.active?"":` <span class="mtag">Off</span>`}<small>${esc(h.city)} \u00b7 ${h.spots.length} spots \u00b7 ${h.finishers} finished${h.reward?" \u00b7 Reward: "+esc(h.reward):""}</small>
+     ${h.spots.map(s=>`<small style="margin-top:6px">${esc(s.name)} \u00b7 code <span class="admcode">${esc(s.code)}</span> \u00b7 ${s.finds} found \u00b7 <a href="#" data-hsdel="${s.id}" style="color:var(--muted)">remove</a></small>`).join("")}
+     <div class="row2"><button data-hadd="${h.id}">Add a spot here</button><button data-htog="${h.id}">${h.active?"Turn off":"Turn on"}</button><button data-hdel="${h.id}">Delete</button></div></div>`).join("")}
+   <form class="form admform" id="hnF" style="padding:12px;border-radius:10px;background:var(--card,var(--surface));margin-top:10px">
+    <b>New hunt</b><input name="title" maxlength="80" required placeholder="Hunt name, like Downtown Springfield Hunt"><input name="descr" maxlength="300" placeholder="Short description (optional)">
+    <input name="reward" maxlength="160" placeholder="Reward for finishing, like Free coffee at Big Shots (optional)"><input name="city" maxlength="80" value="${esc(typeof city==="function"?city():"")}" placeholder="City">
+    <button class="sub" type="submit">Create hunt</button></form>`;
+  const H2=H||[];
+  box.querySelectorAll("[data-hadd]").forEach(b=>b.onclick=()=>spotForm(H2.find(h=>h.id===+b.dataset.hadd)));
+  box.querySelectorAll("[data-htog]").forEach(b=>b.onclick=async()=>{const h=H2.find(x=>x.id===+b.dataset.htog);b.disabled=true;
+    try{await rpcF("admin_hunt_save",{p_id:h.id,p_title:h.title,p_descr:h.descr,p_city:h.city,p_lat:h.lat,p_lng:h.lng,p_reward:h.reward,p_active:!h.active,p_ends:h.ends_at});loadHuntsAdm();pullHunts(true)}catch(e){b.disabled=false;toast(esc(e.message))}});
+  box.querySelectorAll("[data-hdel]").forEach(b=>b.onclick=async()=>{if(!b.dataset.armed){b.dataset.armed=1;b.textContent="Tap again";return}try{await rpcF("admin_hunt_delete",{p_id:+b.dataset.hdel});loadHuntsAdm();pullHunts(true)}catch(e){toast(esc(e.message))}});
+  box.querySelectorAll("[data-hsdel]").forEach(b=>b.onclick=async e=>{e.preventDefault();if(!b.dataset.armed){b.dataset.armed=1;b.textContent="tap again";return}try{await rpcF("admin_hunt_spot_delete",{p_id:+b.dataset.hsdel});loadHuntsAdm();pullHunts(true)}catch(err){toast(esc(err.message))}});
+  const f=document.getElementById("hnF");if(f)f.onsubmit=async e=>{e.preventDefault();const v=k=>String(f.elements[k].value||"").trim();const sb=f.querySelector(".sub");sb.disabled=true;
+    const ll=await geoCity(v("city"));if(!ll){toast("Couldn't find that city.");sb.disabled=false;return}
+    try{await rpcF("admin_hunt_save",{p_id:null,p_title:v("title"),p_descr:v("descr")||null,p_city:v("city"),p_lat:ll[0],p_lng:ll[1],p_reward:v("reward")||null,p_active:true,p_ends:null});toast("Hunt created. Now add spots.");loadHuntsAdm()}
+    catch(err){toast(esc(err.message));sb.disabled=false}}}
+function spotForm(h){if(!h)return;
+  const bg=sheet(`<h3>Add a spot to ${esc(h.title)}</h3><small>Stand at the spot and tap "Use where I am", or paste coordinates from Maps.</small>
+   <form class="form" id="spF" style="padding:0;margin-top:10px"><input name="name" maxlength="80" required placeholder="Spot name, like The big mural">
+    <input name="clue" maxlength="300" placeholder="Clue people see, like Colors on brick. Look up.">
+    <div style="display:flex;gap:8px"><input name="ll" placeholder="Latitude, longitude" style="flex:1"><button type="button" class="post-it ghost" id="spHere" style="flex:none;width:auto;margin:0;padding:0 12px">Use where I am</button></div>
+    <select name="radius"><option value="50">Within 50 m (exact spot)</option><option value="75" selected>Within 75 m</option><option value="150">Within 150 m (a park or block)</option><option value="300">Within 300 m</option></select>
+    <button class="sub" type="submit">Add spot</button></form>`);
+  const f=bg.querySelector("#spF");
+  bg.querySelector("#spHere").onclick=async ev=>{ev.target.disabled=true;try{const p=await myPos();f.elements.ll.value=p[0].toFixed(6)+", "+p[1].toFixed(6);toast("Got it (accurate to about "+Math.round(p[2])+" m).")}catch(e){toast(esc(e.message))}finally{ev.target.disabled=false}};
+  f.onsubmit=async e=>{e.preventDefault();const m=/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/.exec(f.elements.ll.value||"");if(!m){toast("Add the location first.");return}
+    const sb=f.querySelector(".sub");sb.disabled=true;
+    try{const r=await rpcF("admin_hunt_spot_save",{p_hunt:h.id,p_id:null,p_name:f.elements.name.value.trim(),p_clue:f.elements.clue.value.trim()||null,p_lat:+m[1],p_lng:+m[2],p_radius:+f.elements.radius.value});
+      bg.remove();toast("Spot added. Its code is "+esc(r.code)+".");loadHuntsAdm();pullHunts(true)}catch(err){sb.disabled=false;toast(esc(err.message))}}}
+window.adminMoreHTML=adminMoreHTML;window.adminMoreBind=()=>{loadFeedbackAdm();loadHuntsAdm()};
+if(typeof openTarget==="function"){const _ot=openTarget;openTarget=async function(o){if(o==="fb:new"){if(!S.profile||document.querySelector(".ob,.welcome")||!uid()){pendingOpen=o;return}
+  document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());const a=A_();if(a.isAdmin){tab="admin";render()}else toast("Dashboard is for admins.");return}
+  if(/^tab:(events|explore)$/.test(o)){if(!S.profile||document.querySelector(".ob,.welcome")){pendingOpen=o;return}document.querySelectorAll(".sheet-bg").forEach(x=>x.remove());tab=o.slice(4);render();window.scrollTo(0,0);return}
+  if(/^hunt:\d+$/.test(o)){tab="explore";render();await pullHunts(true);huntSheet(o.slice(5));return}
+  return _ot.apply(this,arguments)}}
+})();
 
 /* boot */
 if(uid())api.pull();else pullDeals();
