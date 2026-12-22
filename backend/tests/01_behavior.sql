@@ -1152,6 +1152,34 @@ delete from public.local_events where business_id='00000000-0000-0000-0000-00000
 delete from public.businesses where id='00000000-0000-0000-0000-0000000000b9';
 delete from public.notifications where ref like 'fb:%' or ref like 'cr:%' or ref like 'cm:%' or ref like 'cl:%';
 
+-- 8x. one-time Christmas week push
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok(public.queue_xmas_push(timestamptz '2026-12-23 17:00 America/Chicago')=0, 'the Christmas push waits until 5:30 PM');
+select public.t_ok(public.queue_xmas_push(timestamptz '2026-12-23 17:40 America/Chicago')>0, 'the Christmas push goes out Wednesday evening');
+select public.t_ok(public.queue_xmas_push(timestamptz '2026-12-23 17:50 America/Chicago')=0, 'and only once per person');
+select public.t_ok(public.queue_xmas_push(timestamptz '2026-12-24 17:40 America/Chicago')=0, 'and never on another day');
+delete from public.notifications where ref='xmas26'; delete from public.ns_local_log where kind='xmas26';
+
+-- 8y. ages on events
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok(public.ns_guess_ages('Comedy Night (21+)')='21+' and public.ns_guess_ages('Live Music - 18 and over')='18+'
+  and public.ns_guess_ages('All Ages Show')='all' and public.ns_guess_ages('Kids Craft Hour')='family'
+  and public.ns_guess_ages('Trivia Night') is null and public.ns_guess_ages('Route 21 Cleanup') is null
+  and public.ns_guess_ages('Kid Rock') is null and public.ns_guess_ages('Sly & the Family Stone') is null and public.ns_guess_ages('Family Guy Live') is null
+  and public.ns_guess_ages('Family Fun Night') = 'family', 'ages are read from event titles');
+insert into public.local_events(title,starts_at,lat,lng) values ('Family Storytime at the Library',now()+interval '1 day',37.2,-93.29);
+select public.t_ok((select ages from public.local_events where title='Family Storytime at the Library')='family', 'new events get their ages filled in');
+delete from public.local_events where title='Family Storytime at the Library';
+insert into public.businesses(id,owner,name,verified,tier) values ('00000000-0000-0000-0000-0000000000b8','00000000-0000-0000-0000-00000000000c','Late Bar',true,'free');
+set role authenticated; select public.t_as('C');
+select set_config('t.bage', public.biz_event_save('00000000-0000-0000-0000-0000000000b8',null,'Late Show',now()+interval '1 day',null,null,null,'Springfield, MO',37.2,-93.29,'night',null,null,'21+')::text, false);
+select public.t_ok((select x->>'ages' from json_array_elements(public.my_biz_events('00000000-0000-0000-0000-0000000000b8')) x limit 1)='21+', 'businesses set the ages');
+reset role; select set_config('request.jwt.claims','',false);
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select ages from public.events_near(37.2,-93.29,40) where id=current_setting('t.bage')::bigint)='21+', 'Around town shows the ages');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.businesses where id='00000000-0000-0000-0000-0000000000b8';
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
