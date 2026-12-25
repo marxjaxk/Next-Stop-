@@ -766,6 +766,7 @@ body.ns-live [data-act="bell"] .dot{display:none}body.ns-live.ns-unread [data-ac
 #lmap{position:absolute;inset:0;background:var(--bg);z-index:0}.lm-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-weight:600;padding:20px;text-align:center}
 .leaflet-container{font:inherit;background:var(--bg)}.leaflet-control-attribution{font-size:10px!important;background:rgba(0,0,0,.45)!important;color:#ccc!important}.leaflet-control-attribution a{color:#ddd!important}
 .app:has(#lmap) .leaflet-bottom{bottom:0}
+.glmap{position:absolute;inset:0}.glmap .mapboxgl-ctrl-top-left{top:128px}.glpin{cursor:pointer}.lm3d{font-size:13px!important;font-weight:800!important;color:var(--ink)}
 #lmap.lm-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
 .lpin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);background:var(--brand)}
 .lpin{color:#fff}.lpin .ic{width:16px;height:16px}.lpin.pl{background:#1F2937;font-size:14px}.lpin.sp{border-color:#FFD43B}.lpin.done{opacity:.55}
@@ -4373,7 +4374,48 @@ mapView=function(){if(LMAP_FAIL&&isSgf())return _svgMapView();
    <div class="mapwrap"><div id="lmap"><div class="lm-load">Loading map…</div></div>
    <div class="mzoom"><button data-lm="me" title="Center on me">◎</button></div>
    <div id="mcard"></div></div>`};
+/* Mapbox (once the admin adds a public token): vector map, night or day look, 3D buildings.
+   One Mapbox map is made per visit and moved back in each time the Map tab opens, because each new map counts as a load. */
+let GLM=null,MBT=null;const MB_V="3.28.1";
+const glOK=()=>{try{return !!document.createElement("canvas").getContext("webgl2")}catch(e){return false}};
+function mbToken(){if(MBT!==null)return Promise.resolve(MBT);
+  let cached="";try{cached=localStorage.getItem("ns_mbt")||""}catch(e){}
+  const api=window.NSAPI;
+  const fresh=(api&&api.rpc?Promise.race([api.rpc("map_token",{}),new Promise((_,no)=>setTimeout(()=>no(new Error("slow")),5000))]):Promise.reject(new Error("no api")))
+    .then(t=>{t=(typeof t==="string"&&/^pk\./.test(t))?t:"";MBT=t;try{t?localStorage.setItem("ns_mbt",t):localStorage.removeItem("ns_mbt")}catch(e){}return t})
+    .catch(()=>cached);
+  if(cached){fresh.catch(()=>{});return Promise.resolve(cached)}return fresh}
+window.mbReset=()=>{MBT=null;try{localStorage.removeItem("ns_mbt")}catch(e){}if(GLM){try{GLM.map.remove()}catch(e){}if(LMAP===GLM)LMAP=null;GLM=null}};
+function loadGL(){if(window.mapboxgl&&mapboxgl.Map)return Promise.resolve();if(window.__glP)return window.__glP;
+  window.__glP=new Promise((ok,no)=>{const c=document.createElement("link");c.rel="stylesheet";c.href="https://api.mapbox.com/mapbox-gl-js/v"+MB_V+"/mapbox-gl.css";document.head.appendChild(c);
+    const j=document.createElement("script");j.src="https://api.mapbox.com/mapbox-gl-js/v"+MB_V+"/mapbox-gl.js";j.onload=()=>{window.mapboxgl&&mapboxgl.Map?ok():(window.__glP=null,no())};j.onerror=()=>{window.__glP=null;no()};document.head.appendChild(j);
+    setTimeout(()=>{if(!(window.mapboxgl&&mapboxgl.Map)){window.__glP=null;no()}},15000)});
+  return window.__glP}
+const mbLook=()=>(typeof isDark==="function"?isDark():(look().mode||"dark")!=="light")?"night":"day";
+function glMark(ll,html,z,onTap){const el=document.createElement("div");el.className="glpin";el.innerHTML=html;el.style.zIndex=z;
+  if(onTap)el.addEventListener("click",e=>{e.stopPropagation();onTap()});else el.style.pointerEvents="none";
+  return new mapboxgl.Marker({element:el,anchor:"center"}).setLngLat([ll[1],ll[0]]).addTo(GLM.map)}
+function glMake(tok,el){const box=document.createElement("div");box.className="glmap";el.innerHTML="";el.appendChild(box);
+  const c=homeLL()||[37.209,-93.292],lk=mbLook();
+  const map=new mapboxgl.Map({container:box,accessToken:tok,style:"mapbox://styles/mapbox/standard",
+    config:{basemap:{lightPreset:lk,theme:"monochrome",showPointOfInterestLabels:false,showTransitLabels:false}},
+    center:[c[1],c[0]],zoom:S.home&&S.home.live?13:12,pitch:0,attributionControl:false,logoPosition:"top-left"});
+  map.addControl(new mapboxgl.AttributionControl({compact:true}),"top-left");
+  const g={map,box,tok,marks:[],me:null,look:lk,home:String(c),_loaded:false,
+    setView(ll,z){map.jumpTo({center:[ll[1],ll[0]],zoom:z})},
+    flyTo(ll,z){map.flyTo({center:[ll[1],ll[0]],zoom:z,duration:900})},
+    getBounds(){const b=map.getBounds(),w=b.getWest(),e=b.getEast(),s=b.getSouth(),n=b.getNorth();
+      return {pad(f){const dx=(e-w)*f,dy=(n-s)*f;return {contains(ll){return ll[0]>=s-dy&&ll[0]<=n+dy&&ll[1]>=w-dx&&ll[1]<=e+dx}}}}},
+    remove(){}};
+  map.on("load",()=>{g._loaded=true;drawLmap();showMapCard()});
+  map.on("moveend",()=>{if(LMAP===g)drawLmap()});
+  map.on("click",()=>{if(LMAP===g){mapSel=null;showMapCard()}});
+  map.on("pitchend",()=>{const b=document.querySelector('[data-lm="3d"]');if(b)b.textContent=map.getPitch()>10?"2D":"3D"});
+  map.on("error",e=>{const st=e&&e.error&&e.error.status;if(st===401||st===403){MBT="";try{localStorage.removeItem("ns_mbt")}catch(x){}
+    try{map.remove()}catch(x){}if(GLM===g)GLM=null;if(LMAP===g)LMAP=null;if(tab==="map")initMap()}});
+  return g}
 initMap=function(){if(LMAP_FAIL&&isSgf())return _svgInitMap();const el=$("#lmap");if(!el)return;
+  const leaflet=()=>{if(!document.body.contains(el))return;if(el.querySelector(".glmap"))el.innerHTML='<div class="lm-load">Loading map…</div>';
   loadLeaflet().then(()=>{if(!document.body.contains(el))return;LMAP&&LMAP.remove();
     const c=homeLL()||[37.209,-93.292];
     LMAP=L.map(el,{zoomControl:false,attributionControl:true,tap:true}).setView(c,S.home&&S.home.live?13:12);
@@ -4384,11 +4426,26 @@ initMap=function(){if(LMAP_FAIL&&isSgf())return _svgInitMap();const el=$("#lmap"
     const h=homeLL();if(h){LMAP_ME=L.marker(h,{icon:L.divIcon({className:"",html:'<div class="me-dot"></div>',iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,zIndexOffset:900}).addTo(LMAP)}
     LMAP.on("moveend",drawLmap);LMAP.on("click",()=>{mapSel=null;showMapCard()});
     drawLmap();showMapCard();
-  }).catch(()=>{LMAP_FAIL=true;if(isSgf()){render()}else el.innerHTML=`<div class="lm-load">The map couldn't load. Check your connection and try again.</div>`});
+  }).catch(()=>{LMAP_FAIL=true;if(isSgf()){render()}else el.innerHTML=`<div class="lm-load">The map couldn't load. Check your connection and try again.</div>`})};
+  const gl=()=>{if(!document.body.contains(el))return;
+    if(!GLM||GLM.tok!==MBT_USE){if(GLM){try{GLM.map.remove()}catch(e){}}GLM=glMake(MBT_USE,el)}
+    else{el.innerHTML="";el.appendChild(GLM.box)}
+    if(LMAP&&LMAP!==GLM){try{LMAP.remove()}catch(e){}}LMAP=GLM;LMAP_LAYER=null;el.classList.remove("lm-dark");
+    GLM.map.resize();setTimeout(()=>{if(GLM)GLM.map.resize()},80);
+    const lk=mbLook();if(lk!==GLM.look){GLM.look=lk;try{GLM.map.setConfigProperty("basemap","lightPreset",lk)}catch(e){}}
+    const h=homeLL(),c=h||[37.209,-93.292];if(String(c)!==GLM.home){GLM.home=String(c);if(!mapSel)GLM.setView(c,S.home&&S.home.live?13:12)}
+    if(GLM.me){GLM.me.remove();GLM.me=null}if(h)GLM.me=glMark(h,'<div class="me-dot"></div>',900,null);
+    const mz=document.querySelector(".mzoom");if(mz&&!mz.querySelector('[data-lm="3d"]')){const t=document.createElement("button");t.dataset.lm="3d";t.title="Tilt the map";t.className="lm3d";t.textContent=GLM.map.getPitch()>10?"2D":"3D";
+      t.onclick=()=>{const m=GLM&&GLM.map;if(!m)return;if(m.getPitch()>10)m.easeTo({pitch:0,bearing:0,duration:700});else m.easeTo({pitch:60,zoom:Math.max(m.getZoom(),15.5),duration:900})};mz.appendChild(t)}
+    if(GLM._loaded)drawLmap();showMapCard()};
+  let MBT_USE="";
+  if(MBT===""||!glOK())leaflet();
+  else mbToken().then(tok=>{if(!tok)return leaflet();MBT_USE=tok;return loadGL().then(gl)}).catch(()=>leaflet());
   document.querySelectorAll("[data-layer]").forEach(b=>b.onclick=()=>{const k=b.dataset.layer;mapLayer[k]=mapLayer[k]?0:1;b.classList.toggle("on",!!mapLayer[k]);mapSel=null;drawLmap();showMapCard()});
-  const me=document.querySelector('[data-lm="me"]');if(me)me.onclick=()=>{if(S.liveLoc){liveLocate(false)}else liveLocate(true);const h=homeLL();if(h&&LMAP)LMAP.setView(h,14)};
+  const me=document.querySelector('[data-lm="me"]');if(me)me.onclick=()=>{if(S.liveLoc){liveLocate(false)}else liveLocate(true);const h=homeLL();if(h&&LMAP)LMAP.flyTo?LMAP.flyTo(h,14):LMAP.setView(h,14)};
 };
-function drawLmap(){if(!LMAP||!LMAP_LAYER)return;LMAP_LAYER.clearLayers();
+function drawLmap(){const gl=!!GLM&&LMAP===GLM;if(!LMAP||(!gl&&!LMAP_LAYER))return;
+  if(gl){if(!GLM._loaded)return;GLM.marks.forEach(m=>m.remove());GLM.marks=[]}else LMAP_LAYER.clearLayers();
   const b=LMAP.getBounds().pad(.35);let n=0;
   for(const it of lmapItems()){if(!it.ll||!b.contains(it.ll))continue;if(++n>350)break;
     const sel=mapSel&&mapSel.k===it.k&&String(mapSel.id)===String(it.id);
@@ -4396,8 +4453,10 @@ function drawLmap(){if(!LMAP||!LMAP_LAYER)return;LMAP_LAYER.clearLayers();
     if(it.k==="ev"){const d=new Date(it.e.when);html=`<div class="lpin ev ${sel?'sel':''} ${S.rsvp[it.e.id]?'going':''}"><small>${d.toLocaleDateString([], {month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div>`}
     else if(it.k==="pl")html=`<div class="lpin pl ${sel?'sel':''}">${it.e}</div>`;
     else{const c=catOf(it.a);html=`<div class="lpin ${it.k==="sp"?"sp":""} ${sel?'sel':''} ${S.done.find(d=>d.id===it.a.id)?'done':''}" style="background:${c.g}">${window.EMO_ICON?EMO_ICON(c.e):c.e}</div>`}
+    const pick=()=>{mapSel={k:it.k==="sp"?"sp":it.k,id:String(it.id)};drawLmap();showMapCard()};
+    if(gl){GLM.marks.push(glMark(it.ll,html,sel?1000:it.k==="ev"?500:1,pick));continue}
     const m=L.marker(it.ll,{icon:L.divIcon({className:"",html,iconSize:it.k==="ev"?[34,38]:[30,30],iconAnchor:it.k==="ev"?[17,19]:[15,15]}),zIndexOffset:sel?1000:it.k==="ev"?500:0});
-    m.on("click",e=>{L.DomEvent.stopPropagation(e);mapSel={k:it.k==="sp"?"sp":it.k,id:String(it.id)};drawLmap();showMapCard()});
+    m.on("click",e=>{L.DomEvent.stopPropagation(e);pick()});
     LMAP_LAYER.addLayer(m)}
 }
 showMapCard=function(){const el=$("#mcard");if(!el)return;
@@ -5178,8 +5237,11 @@ function adminLocalHTML(){const L=(window.NS_LOCAL||[]).filter(x=>!x.ext_id);
 async function loadFeeds(){const box=document.getElementById("feedbox");if(!box)return;let F=[];
   try{F=await NSAPI.rpc("admin_feeds",{})}catch(e){box.innerHTML=`<small>${esc(e.message||"Couldn't load sources")}</small>`;return}
   const ago=t=>{if(!t)return "not yet";const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":Math.round(m/60)+" hr ago"};
-  const tm=F.find(x=>x.kind==="ticketmaster");
-  box.innerHTML=`<div class="feedcard ${tm&&tm.has_key?"":"warn"}"><b>Ticketmaster: concerts, comedy, sports and shows in every city</b>
+  const tm=F.find(x=>x.kind==="ticketmaster");let mt=null;try{mt=await NSAPI.rpc("map_token",{})}catch(e){}
+  box.innerHTML=`<div class="feedcard ${mt?"":"warn"}"><b>Mapbox: the in-app map</b>
+     <small>${mt?"On. The map uses Mapbox with 3D buildings. Paste a new token to replace it, or turn it off to go back to the plain map.":"Off. The plain map is showing. Paste your default public token from account.mapbox.com (it starts with pk.)."}</small>
+     <form id="mbForm" class="feedrow"><input name="k" type="password" autocomplete="off" placeholder="${mt?"Replace public token":"Mapbox public token (pk.)"}"><button class="lcdel" type="submit">Save</button>${mt?`<button class="lcdel" type="button" data-mboff="1">Turn off</button>`:""}</form></div>
+   <div class="feedcard ${tm&&tm.has_key?"":"warn"}"><b>Ticketmaster: concerts, comedy, sports and shows in every city</b>
      <small>${tm&&tm.has_key?`On. Covering ${Number(tm.areas||0)} area${tm.areas==1?"":"s"} people used this week · last update ${ago(tm.last_ok)}${tm.last_error?" · "+esc(tm.last_error):""}`:"Off until you add your free Consumer Key from developer.ticketmaster.com. Paste it here, never in a chat."}</small>
      <form id="tmForm" class="feedrow"><input name="k" type="password" autocomplete="off" placeholder="${tm&&tm.has_key?"Replace key":"Ticketmaster Consumer Key"}"><button class="lcdel" type="submit">Save</button></form></div>
    ${(()=>{const sg=F.find(x=>x.kind==="seatgeek");if(!sg)return "";return `<div class="feedcard ${sg.has_key?"":"warn"}"><b>SeatGeek: concerts, sports, comedy and theater in every city</b>
@@ -5191,6 +5253,10 @@ async function loadFeeds(){const box=document.getElementById("feedbox");if(!box)
      <input name="url" maxlength="500" placeholder="https://.../calendar.ics"><input name="src" maxlength="80" placeholder="Name (e.g. Gillioz Theatre)"><div class="feedrow"><button class="lcdel" type="submit">Add</button><button class="lcdel" type="button" data-frefresh="1">Refresh all now</button></div></form>`;
   const tf=document.getElementById("tmForm");tf.onsubmit=async e=>{e.preventDefault();const k=tf.k.value.trim();if(!k)return;
     try{await NSAPI.rpc("admin_set_tm_key",{p_key:k});tf.k.value="";toast("Ticketmaster is on. Events load over the next few minutes.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't save"))}};
+  const mf=document.getElementById("mbForm");if(mf){mf.onsubmit=async e=>{e.preventDefault();const k=mf.k.value.trim();if(!k)return;
+    try{await NSAPI.rpc("admin_set_map_token",{p_token:k});mf.k.value="";window.mbReset&&mbReset();toast("Mapbox is on. Open the Map to see it.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't save"))}};
+    const off=mf.querySelector("[data-mboff]");if(off)off.onclick=async()=>{if(!off.dataset.armed){off.dataset.armed=1;off.textContent="Tap again";return}
+      try{await NSAPI.rpc("admin_set_map_token",{p_token:""});window.mbReset&&mbReset();toast("Back to the plain map.");loadFeeds()}catch(err){toast(esc(err.message||""))}}}
   const sf=document.getElementById("sgForm");if(sf)sf.onsubmit=async e=>{e.preventDefault();const k=sf.k.value.trim();if(!k)return;
     try{await NSAPI.rpc("admin_set_sg_key",{p_key:k});sf.k.value="";toast("SeatGeek is on. Events load over the next few minutes.");loadFeeds()}catch(err){toast(esc(err.message||"Couldn't save"))}};
   const ff=document.getElementById("feedForm");ff.onsubmit=async e=>{e.preventDefault();
