@@ -1220,6 +1220,25 @@ delete from public.local_events where ext_id like 'sg:%';
 -- 8za. St. Louis calendars
 select public.t_ok((select count(*) from public.ns_feeds where city='St. Louis, MO' and lat between 38.5 and 38.7)=5, 'St. Louis calendars are set up at St. Louis, not Springfield');
 
+-- 8zb. Mapbox token for the map
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok(public.map_token() is null, 'no Mapbox token: the app keeps the plain map');
+set role authenticated; select public.t_as('B');
+select public.t_fails($$select public.admin_set_map_token('pk.eyJ1IjoibmV4dHN0b3AiLCJhIjoiY2x0ZXN0MTIzIn0.abcdefghijklmnop12')$$, 'only admins set the Mapbox token');
+select public.t_as('D');
+select public.t_fails($$select public.admin_set_map_token('sk.eyJ1IjoibmV4dHN0b3AiLCJhIjoiY2x0ZXN0MTIzIn0.abcdefghijklmnop12')$$, 'a secret Mapbox token is refused');
+select public.t_fails($$select public.admin_set_map_token('hello there')$$, 'the Mapbox token is checked');
+select public.admin_set_map_token('  pk.eyJ1IjoibmV4dHN0b3AiLCJhIjoiY2x0ZXN0MTIzIn0.abcdefghijklmnop12 ');
+reset role;
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok(public.map_token()='pk.eyJ1IjoibmV4dHN0b3AiLCJhIjoiY2x0ZXN0MTIzIn0.abcdefghijklmnop12', 'the app can read the public token, trimmed');
+select public.t_fails($$select public.admin_set_map_token('')$$, 'logged-out users cannot change the token');
+reset role; select set_config('request.jwt.claims','',false);
+set role authenticated; select public.t_as('D');
+select public.admin_set_map_token('');
+reset role; select set_config('request.jwt.claims','',false);
+select public.t_ok(public.map_token() is null, 'clearing the token goes back to the plain map');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
