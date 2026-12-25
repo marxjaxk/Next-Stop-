@@ -1239,6 +1239,18 @@ select public.admin_set_map_token('');
 reset role; select set_config('request.jwt.claims','',false);
 select public.t_ok(public.map_token() is null, 'clearing the token goes back to the plain map');
 
+-- 8zc. all-day events stay up for the whole day
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.local_events(title, starts_at, place, cat, city, lat, lng) values
+  ('AllDay Today', (date_trunc('day', now() at time zone 'America/Chicago')) at time zone 'America/Chicago', 'Arena', 'active', 'Springfield, MO', 37.21, -93.29),
+  ('AllDay Yesterday', (date_trunc('day', now() at time zone 'America/Chicago') - interval '1 day') at time zone 'America/Chicago', 'Arena', 'active', 'Springfield, MO', 37.21, -93.29),
+  ('Over Already', now() - interval '3 hours 7 minutes 13 seconds', 'Arena', 'active', 'Springfield, MO', 37.21, -93.29);
+set role anon; select set_config('request.jwt.claims','{"role":"anon"}',false);
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title='AllDay Today')=1, 'an all-day event shows until the day is over');
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title in ('AllDay Yesterday','Over Already'))=0, 'yesterday''s all-day event and finished events are gone');
+reset role; select set_config('request.jwt.claims','',false);
+delete from public.local_events where title in ('AllDay Today','AllDay Yesterday','Over Already');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
