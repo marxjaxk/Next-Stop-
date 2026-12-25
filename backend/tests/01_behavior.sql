@@ -1251,6 +1251,109 @@ select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) whe
 reset role; select set_config('request.jwt.claims','',false);
 delete from public.local_events where title in ('AllDay Today','AllDay Yesterday','Over Already');
 
+-- 8zd. honest event times
+reset role; select set_config('request.jwt.claims','',false);
+create temp table hd as select ((now() at time zone 'America/Chicago')::date + 6) as d;
+grant select on hd to public;
+do $t$ declare f bigint; ds text := to_char((select hd.d from hd),'YYYYMMDD'); begin
+  insert into public.ns_feeds(kind,url,source,city,cat,lat,lng) values ('ics','https://hd.example.org/?ical=1','HD Museum','Springfield, MO','social',37.21,-93.29) returning id into f;
+  perform public.ns_feed_ingest(f, E'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:h1\r\nSUMMARY:Big Eve Party\r\nDTSTART;VALUE=DATE:'||ds||E'\r\nURL:https://hd.example.org/event/eve/\r\nEND:VEVENT\r\n'
+    ||E'BEGIN:VEVENT\r\nUID:h2\r\nSUMMARY:Midnight Listed Expo\r\nDTSTART;TZID=America/Chicago:'||ds||E'T000000\r\nDTEND;TZID=America/Chicago:'||ds||E'T235959\r\nEND:VEVENT\r\n'
+    ||E'BEGIN:VEVENT\r\nUID:h3\r\nSUMMARY:Morning Yoga Nine\r\nDTSTART;TZID=America/Chicago:'||ds||E'T090000\r\nEND:VEVENT\r\n'
+    ||E'BEGIN:VEVENT\r\nUID:h4\r\nSUMMARY:Eastern Show\r\nDTSTART;TZID=America/New_York:'||ds||E'T200000\r\nEND:VEVENT\r\n'
+    ||E'BEGIN:VEVENT\r\nUID:h5\r\nSUMMARY:Rained Out Fair\r\nSTATUS:CANCELLED\r\nDTSTART:'||ds||E'T150000\r\nEND:VEVENT\r\nEND:VCALENDAR');
+end $t$;
+create function pg_temp.lt(p text) returns text language sql as $$ select to_char(starts_at at time zone 'America/Chicago','HH24:MI')||case when time_tba then ' tba' else '' end from public.local_events where title = p $$;
+select public.t_ok(pg_temp.lt('Big Eve Party')='21:00 tba', 'a date with no time is marked unknown, not 9 AM');
+select public.t_ok(pg_temp.lt('Midnight Listed Expo')='21:00 tba', 'midnight to midnight is marked unknown, not 12 AM');
+select public.t_ok(pg_temp.lt('Morning Yoga Nine')='09:00', 'a real 9 AM stays 9 AM');
+select public.t_ok(pg_temp.lt('Eastern Show')='19:00', 'calendar time zones are respected');
+select public.t_ok((select status from public.local_events where title='Rained Out Fair')='cancelled', 'a cancelled calendar event is marked');
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title='Rained Out Fair')=0, 'cancelled events leave the list');
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title='Big Eve Party' and time_tba and checked_at is not null and time_src is null)=1, 'the app gets the unknown-time flag and last checked');
+-- the page reader
+create function pg_temp.pr(h text) returns text language sql as $$ select coalesce(to_char(o_start at time zone 'America/Chicago','HH24:MI'),'-')||'/'||coalesce(to_char(o_end at time zone 'America/Chicago','HH24:MI'),'-')||'/'||coalesce(o_status,'-') from public.ns_page_read(h, date '2026-12-31', 'New Year''s Eve Party') $$;
+select public.t_ok(pg_temp.pr('<h1>Events</h1><h2>More Upcoming Events</h2><p>Hours 10am - 8pm</p><h1>New Year&#8217;s Eve Party</h1><h1>December 31</h1> Buy Tickets <h3>Thursday, December 31 from 5pm&#8211;9pm</h3><p>Balloon Drop at 8pm</p>')='17:00/21:00/-', 'reads 5pm-9pm under the title, ignoring building hours');
+select public.t_ok(pg_temp.pr('<script type="application/ld+json">{"@graph":[{"@type":["Event"],"name":"New Year''s Eve Party","startDate":"2026-12-31T20:00:00-06:00","endDate":"2027-01-01T01:00:00-06:00"}]}</script>')='20:00/01:00/-', 'reads the hidden event data');
+select public.t_ok(pg_temp.pr('<script type="application/ld+json">{"@type":"MusicEvent","name":"New Year''s Eve Party","startDate":"2026-12-31T20:00:00","eventStatus":"https://schema.org/EventCancelled"}</script>')='20:00/-/cancelled', 'reads a cancellation');
+select public.t_ok(pg_temp.pr('<script type="application/ld+json">[{"@type":"Event","name":"New Year''s Eve Party","startDate":"2026-12-31T14:00:00","eventStatus":"EventCancelled"},{"@type":"Event","name":"New Year''s Eve Party","startDate":"2026-12-31T20:00:00"}]</script>')='-/-/-', 'one showing cancelled is not the whole event');
+select public.t_ok(pg_temp.pr('<script type="application/ld+json">{"@type":"Event","name":"New Year''s Eve Fireworks","startDate":"2026-12-31T20:00:00","eventStatus":"https://schema.org/EventCancelled"}</script>')='-/-/-', 'ignores a similarly named event');
+select public.t_ok(pg_temp.pr('<script type="application/ld+json">{"@type":"Event","name":"New Year''s Eve Party","startDate":"2026-12-31T19:00:00+00:00"}</script>')='-/-/-', 'does not trust a missing time zone');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31 at 7pm. Also December 31 at 9pm.')='-/-/-', 'two different times: does not guess');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31, 2025 at 7pm')='-/-/-', 'last year''s page is ignored');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31 | Doors 7pm')='-/-/-', 'door times are not start times');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31, 6:00 PM Doors / 7:00 PM Show')='-/-/-', 'doors then show: does not guess');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>Registration closes Dec 31, 5 PM. Party starts at 8.')='-/-/-', 'a deadline is not a start time');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31, 2 PM & 7 PM')='-/-/-', 'two showings: does not guess');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>Last updated December 31, 2026 at 8:14 AM')='-/-/-', 'a page''s update stamp is not a start time');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31: 8 Amazing bands')='-/-/-', 'a number is not a time');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31, 8 amazing bands')='-/-/-', '8 amazing is not 8 AM');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31 <h2>Related Events</h2><h3>Comedy Night</h3>December 31 at 8:00 pm')='-/-/-', 'another event''s time is ignored');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31 <h3>Comedy Night</h3>December 31, 8:00 pm')='-/-/-', 'another event under its own heading is ignored');
+select public.t_ok(pg_temp.pr('<h1>Our calendar</h1>December 31 at 8pm')='-/-/-', 'no title on the page: nothing');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>Dec. 31st, 2026 from 11 - 2pm')='11:00/14:00/-', 'a range that crosses noon');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1><h2>Date and Time</h2>Dec 31, 2026 | 8:30 p.m.')='20:30/-/-', 'time after the year');
+select public.t_ok(pg_temp.pr(repeat('<style>a</script>', 60000))='-/-/-' and pg_temp.pr(repeat('<h1>December 31 ', 60000))='-/-/-' and pg_temp.pr('<h1>New Year''s Eve Party</h1>'||repeat('December 31, 7 ', 60000))='-/-/-', 'huge messy pages finish quickly');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>You may also like: Comedy Night, December 31 at 8:00 pm')='-/-/-', 'not a start time: something you may also like');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>Holiday hours: December 31, 10am - 4pm')='-/-/-', 'not a start time: holiday hours');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>Vendor setup: December 31 at 7am')='-/-/-', 'not a start time: vendor setup');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>Balloon Drop: December 31 at 8pm')='-/-/-', 'not a start time: one moment of the party');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1><h3>Balloon Drop: December 31 at 8pm</h3>')='-/-/-', 'not a start time: one moment of the party in a heading');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>Parking lot opens December 31 at 3 PM. Show at 7.')='-/-/-', 'not a start time: parking');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1><p>Come party.</p> December 31 at 8pm')='-/-/-', 'not a start time: words before the date');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1><p>When: Thu, December 31 at 8pm</p>')='20:00/-/-', 'When: line under the title');
+select public.t_ok(pg_temp.pr('<script type="application/ld+json">{"@type":"Event","name":"New Year''s Eve Party After Dark 21+","startDate":"2026-12-31T21:00:00","eventStatus":"EventCancelled"}</script><h1>New Year''s Eve Party After Dark 21+</h1>December 31 at 9pm')='-/-/-', 'a sister event with a longer name is a different event');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31, 10am - 4pm (holiday hours)')='-/-/-', 'not a start time: a label after the time');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31 at 8pm: Balloon Drop')='-/-/-', 'not a start time: a moment after the time');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31, 3 PM cutoff for online orders')='-/-/-', 'not a start time: a cutoff');
+select public.t_ok(pg_temp.pr('<h1>New Year&#8217;s Eve Party</h1>December 31 at 5pm for members, 7pm for everyone')='-/-/-', 'not a start time: member entry');
+-- robots.txt
+select public.t_ok(public.ns_robots_ok(E'User-agent: *\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php','/event/x/'), 'robots: allowed path');
+select public.t_ok(not public.ns_robots_ok(E'User-agent: Googlebot\nAllow: /\n\nUser-agent: *\nDisallow: /event/','/event/x/'), 'robots: blocked path');
+select public.t_ok(public.ns_robots_ok(E'User-agent: BadBot\nDisallow: /\nUser-agent: *\nDisallow:','/event/x/'), 'robots: another bot''s rules are not ours');
+select public.t_ok(not public.ns_robots_ok(E'User-agent: *\nDisallow: /*?ical','/e/?ical=1') and public.ns_robots_ok('', '/a'), 'robots: wildcards and an empty file');
+-- a found time sticks, people going hear about it, and the calendar can't undo it
+insert into public.local_going(event_id,user_id) select id,'00000000-0000-0000-0000-00000000000b' from public.local_events where title in ('Big Eve Party','Morning Yoga Nine');
+select public.t_ok(public.ns_page_apply((select id from public.local_events where title='Big Eve Party'), '<h1>Big Eve Party</h1>'||(select to_char(d,'FMMonth FMDD') from hd)||' from 5pm-9pm')='time found' and pg_temp.lt('Big Eve Party')='17:00', 'the page''s time is used');
+select public.t_ok((select count(*) from public.notifications where user_id='00000000-0000-0000-0000-00000000000b' and title='Time added: Big Eve Party')=1, 'people going are told the time');
+do $t$ declare f bigint := (select id from public.ns_feeds where url='https://hd.example.org/?ical=1'); ds text := to_char((select d from hd),'YYYYMMDD'); begin
+  perform public.ns_feed_ingest(f, E'BEGIN:VEVENT\r\nUID:h1\r\nSUMMARY:Big Eve Party\r\nDTSTART;VALUE=DATE:'||ds||E'\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:h3\r\nSUMMARY:Morning Yoga Nine\r\nSTATUS:CANCELLED\r\nDTSTART:'||ds||E'T090000\r\nEND:VEVENT'); end $t$;
+select public.t_ok(pg_temp.lt('Big Eve Party')='17:00', 'a calendar with no time does not erase the found time');
+select public.t_ok((select count(*) from public.notifications where user_id='00000000-0000-0000-0000-00000000000b' and title='Cancelled: Morning Yoga Nine')=1, 'people going are told it is cancelled');
+set role authenticated; select public.t_as('B');
+select public.t_ok((select count(*) from public.events_near(37.21,-93.29,40) where title='Morning Yoga Nine' and status='cancelled')=1, 'someone who is going still sees the cancelled event');
+select public.t_fails($$select public.admin_event_fix(1, now()+interval '1 day', false, null)$$, 'only admins fix times');
+select public.t_fails($$select time_src from public.local_events limit 1$$, 'where a time came from stays private');
+select public.t_fails($$select public.pages_run()$$, 'the page reader is not callable');
+select public.t_as('D');
+select public.admin_event_fix((select id from public.local_events where title='Big Eve Party'), ((select d from hd) + time '18:30') at time zone 'America/Chicago', false, null);
+reset role; select set_config('request.jwt.claims','',false);
+do $t$ declare f bigint := (select id from public.ns_feeds where url='https://hd.example.org/?ical=1'); ds text := to_char((select d from hd),'YYYYMMDD'); begin
+  perform public.ns_feed_ingest(f, E'BEGIN:VEVENT\r\nUID:h1\r\nSUMMARY:Big Eve Party\r\nDTSTART:'||ds||E'T100000\r\nEND:VEVENT'); end $t$;
+select public.t_ok(pg_temp.lt('Big Eve Party')='18:30', 'a time fixed by an admin always wins');
+do $t$ declare f bigint := (select id from public.ns_feeds where url='https://hd.example.org/?ical=1'); ds text := to_char((select hd.d from hd),'YYYYMMDD'); begin
+  perform public.ns_feed_ingest(f, E'BEGIN:VEVENT\r\nUID:h1\r\nSUMMARY:Big Eve Party\r\nSTATUS:CANCELLED\r\nDTSTART:'||ds||E'T100000\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:h3\r\nSUMMARY:Morning Yoga Nine\r\nDTSTART:'||ds||E'T090000\r\nEND:VEVENT\r\n'
+    ||E'BEGIN:VEVENT\r\nUID:h6\r\nSUMMARY:Cancelled With Tana Live Podcast\r\nDTSTART:'||ds||E'T190000\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:h7\r\nSUMMARY:Winter Fair - Canceled\r\nDTSTART:'||ds||E'T190000\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:h8\r\nSUMMARY:POSTPONED: Craft Day\r\nDTSTART;TZID=Etc/GMT+6:'||ds||E'T190000\r\nEND:VEVENT'); end $t$;
+select public.t_ok((select status from public.local_events where title='Big Eve Party')='cancelled', 'an admin time fix does not hide a later cancellation');
+select public.t_ok((select count(*) from public.notifications where user_id='00000000-0000-0000-0000-00000000000b' and title='Back on: Morning Yoga Nine')=1, 'people going are told it is back on');
+select public.t_ok((select string_agg(coalesce(status,'on'),',' order by title) from public.local_events where title in ('Cancelled With Tana Live Podcast','Winter Fair - Canceled','POSTPONED: Craft Day'))='on,postponed,cancelled', 'only a cancelled label counts, not a word in a name');
+do $t$ declare f bigint := (select id from public.ns_feeds where kind='civic_rss' limit 1); d text := to_char((select hd.d from hd),'FMMonth FMDD, YYYY'); x text; begin
+  foreach x in array array['','07:00 PM - 09:00 PM','08:00 PM - 09:00 PM'] loop
+    perform public.ns_feed_ingest(f, '<rss><channel><item><title>City Tree Night</title><link>https://city.example.org/e/1</link><c:EventDates xmlns:c="x">'||d||'</c:EventDates><c:EventTimes xmlns:c="x">'||x||'</c:EventTimes></item></channel></rss>');
+  end loop; end $t$;
+select public.t_ok((select count(*) from public.local_events where title='City Tree Night')=1 and pg_temp.lt('City Tree Night')='20:00', 'a changed time updates the city event instead of copying it');
+do $t$ declare f bigint := (select id from public.ns_feeds where url='https://hd.example.org/?ical=1'); ds text := to_char((select hd.d from hd),'YYYYMMDD'); b text := E'BEGIN:VEVENT\r\nUID:s1\r\nSUMMARY:Storytime Twin\r\nLOCATION:North\r\nDTSTART:'; begin
+  perform public.ns_feed_ingest(f, b||ds||E'T100000\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s2\r\nSUMMARY:Storytime Twin\r\nLOCATION:South\r\nDTSTART:'||ds||E'T110000\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s3\r\nSUMMARY:Storytime Twin\r\nLOCATION:north\r\nDTSTART:'||ds||E'T120000\r\nEND:VEVENT');
+  insert into public.local_going(event_id,user_id) select id,'00000000-0000-0000-0000-00000000000b' from public.local_events where title='Storytime Twin' and place in ('South','north');
+  for i in 1..4 loop perform public.ns_feed_ingest(f, E'BEGIN:VEVENT\r\nUID:s2\r\nSUMMARY:Storytime Twin\r\nLOCATION:South\r\nDTSTART:'||ds||'T1'||i||E'3000\r\nEND:VEVENT'); end loop;
+  perform public.ns_feed_ingest(f, E'BEGIN:VEVENT\r\nUID:s2\r\nSUMMARY:Storytime Twin\r\nLOCATION:South\r\nSTATUS:CANCELLED\r\nDTSTART:'||ds||E'T100000\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:s3\r\nSUMMARY:Storytime Twin\r\nLOCATION:north\r\nDTSTART:'||ds||E'T100000\r\nEND:VEVENT');
+end $t$;
+select public.t_ok((select string_agg(place||':'||(select count(*) from public.local_going g where g.event_id=e.id), ',' order by place collate "C") from public.local_events e where title='Storytime Twin')='North:1,South:1', 'same place merges, a different place stays its own event');
+select public.t_ok((select count(*) from public.notifications where user_id='00000000-0000-0000-0000-00000000000b' and title='New time: Storytime Twin')=3
+  and (select count(*) from public.notifications where user_id='00000000-0000-0000-0000-00000000000b' and title='Cancelled: Storytime Twin')=1, 'three time changes a day at most, but a cancellation always gets through');
+delete from public.ns_feeds where url='https://hd.example.org/?ical=1';
+delete from public.local_events where title in ('Big Eve Party','Midnight Listed Expo','Morning Yoga Nine','Eastern Show','Rained Out Fair','Cancelled With Tana Live Podcast','Winter Fair - Canceled','POSTPONED: Craft Day','City Tree Night','Storytime Twin');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
