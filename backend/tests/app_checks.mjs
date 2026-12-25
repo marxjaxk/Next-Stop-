@@ -13,6 +13,11 @@ scripts.forEach((s, i) => {
   try { new vm.Script(s, { filename: `index.html script ${i + 1}` }); ok(true, `script ${i + 1} has no syntax errors`); }
   catch (e) { ok(false, `script ${i + 1}: ${e.message}`); }
 });
+// The icon layer also squeezes line breaks out of the layout script as it loads, so it has to work on one line too.
+const layout = scripts.find((s) => s.includes("LAYOUT v3")) || "";
+ok(layout.length > 0, "layout script found");
+try { new vm.Script(layout.replace(/\s+/g, " ")); ok(true, "layout script works with its line breaks squeezed out"); }
+catch (e) { ok(false, "layout script breaks when squeezed onto one line (missing semicolon?): " + e.message); }
 // The app swaps emoji for icons in the page, including inside scripts that load after it.
 // An emoji written directly in the backend-link script gets mangled before it runs, so use \u escapes there.
 const back = scripts.find((s) => s.includes("NEXT STOP BACKEND LINK")) || "";

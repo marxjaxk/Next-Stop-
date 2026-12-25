@@ -1354,6 +1354,20 @@ select public.t_ok((select count(*) from public.notifications where user_id='000
 delete from public.ns_feeds where url='https://hd.example.org/?ical=1';
 delete from public.local_events where title in ('Big Eve Party','Midnight Listed Expo','Morning Yoga Nine','Eastern Show','Rained Out Fair','Cancelled With Tana Live Podcast','Winter Fair - Canceled','POSTPONED: Craft Day','City Tree Night','Storytime Twin');
 
+-- 8ze. page reader notes
+reset role; select set_config('request.jwt.claims','',false);
+insert into public.local_events(title,starts_at,place,cat,city,lat,lng,time_tba) values ('Notes Night', now()+interval '9 days','X','social','Springfield, MO',37.21,-93.29,true);
+select public.t_ok(public.ns_page_apply((select id from public.local_events where title='Notes Night'),'<html>Checking your browser</html>') like 'event name not on the page%'
+  and (select checked_at is null from public.local_events where title='Notes Night'), 'a security check page does not count as checked');
+select public.t_ok(public.ns_page_apply((select id from public.local_events where title='Notes Night'),'<h1>Notes&nbsp;Night</h1>')='no time on page', 'the real page counts');
+select public.t_ok(public.ns_page_apply((select id from public.local_events where title='Notes Night'),'<h1>Notes <em>Ni</em>ght</h1>')='no time on page' and public.ns_unescape('New Year&#8217;s &#038; You')='New Year’s & You', 'formatting and number codes in names are handled');
+delete from public.local_events where title='Notes Night';
+set role authenticated; select public.t_as('B');
+select public.t_fails($$select public.admin_page_checks()$$, 'only admins see page notes');
+select public.t_fails($$select public.admin_pages_recheck()$$, 'only admins ask for a recheck');
+select public.t_as('D'); select public.t_ok(json_typeof(public.admin_page_checks())='array' and public.admin_pages_recheck()>=0, 'admins see page notes');
+reset role;
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
