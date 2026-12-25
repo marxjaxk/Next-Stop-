@@ -442,6 +442,7 @@ svg{display:block}
 .skipwhy{display:none;margin-top:12px;background:var(--bg);border-radius:6px;padding:12px;font-size:14px}
 .whyrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .whyrow button{background:var(--raise);border-radius:4px;padding:8px 11px;font-size:13px;font-weight:600}
+.lcoff{margin-top:10px;padding:12px 14px;border-radius:10px;background:rgba(194,54,43,.14);border:1px solid rgba(194,54,43,.45)}.lcoff b,.lcoff small{display:block}.lcx{color:var(--brand-text);font-weight:800}.lfin{display:block;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;box-sizing:border-box}
 .rlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;justify-content:center}
 .rlinks button{font-size:13px;font-weight:700;color:var(--ink2);background:var(--bg);border-radius:4px;padding:8px 12px}
 .xp{display:grid;gap:10px;margin-top:12px}
@@ -1833,12 +1834,19 @@ window.lcKey=lcKey;
 function localCards(){const L=window.NS_LOCAL||[],hid=S.evHide||{};
   if(window.NS_LOCAL_AT!==(window.localKey?localKey():""))return [];
   /* repeat showings of the same event fold into one card: the next showing, with "+N more dates" */
-  const g={};L.slice().sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at)).forEach(x=>{const k=lcKey(x);(g[k]=g[k]||[]).push(x)});
+  const g={};L.slice().sort((a,b)=>(a.status?1:0)-(b.status?1:0)||new Date(a.starts_at)-new Date(b.starts_at)).forEach(x=>{const k=lcKey(x);(g[k]=g[k]||[]).push(x)});
   return Object.values(g).filter(arr=>!arr.some(x=>Object.prototype.hasOwnProperty.call(hid,"L"+x.id)))
    .map(arr=>Object.assign({},arr[0],{more:arr.length-1}))
    .map(x=>{const hrs=(new Date(x.starts_at)-Date.now())/36e5;return {lc:1,id:"L"+x.id,raw:x,when:x.starts_at,cat:x.cat,c:/free/i.test(x.price_text||"")?0:1,price:x.price_text||"",sc:1+2*tasteOf(x.cat)+5*Math.exp(-Math.max(0,hrs)/36)-(hrs>24*21?3:0)}})}
+/* a time we actually know, or an honest "see details for time" (the calendar listed a date but no time) */
+function lcTime(x,ex){const d=new Date(x.starts_at);if(x.time_tba)return ex||"see details for time";
+  if(d.getHours()===0&&d.getMinutes()===0&&x.cat!=="night"&&x.cat!=="music")return "all day";
+  return d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
+window.lcTime=lcTime;
+function lcChecked(x){if(!x.checked_at||x.business_id)return "";const m=Math.round((Date.now()-new Date(x.checked_at))/6e4);if(!(m>=0))return "";
+  return " Last checked "+(m<60?"in the last hour":m<1440?Math.round(m/60)+(m<90?" hour":" hours")+" ago":new Date(x.checked_at).toLocaleDateString([],{month:"short",day:"numeric"}))+"."}
 function localMini(it){const x=Object.assign({},it.raw,{more:it.raw.more||0}),d=new Date(x.starts_at),c=CAT[x.cat]||CAT.social;
-  return `<div class="evwrap"><button class="evmini" data-local="${esc(String(x.id))}"><div class="evdate" style="background:${c.g}"><small>${d.toLocaleDateString([],{month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(x.title)}</b><small>${esc(d.toLocaleDateString([],{weekday:"short"}))} ${d.getHours()===0&&d.getMinutes()===0&&x.cat!=="night"&&x.cat!=="music"?"all day":esc(d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))} · ${esc(x.place||"")}</small><small><span class="atown">Around town</span>${x.more?` · +${x.more} more date${x.more>1?"s":""}`:""}${(()=>{const r=window.rateLine?rateLine(x.id):"";return r?` · <b class="rline">${r}</b>`:""})()}${(()=>{const g=window.goShort?goShort(x.id):"";return g?` · <b class="gofr">${g}</b>`:""})()}${x.price_text?" · "+esc(x.price_text):""}</small></div></button><button class="evx" data-localhide="${esc(String(x.id))}" aria-label="Not for me">&times;</button></div>`}
+  return `<div class="evwrap"><button class="evmini" data-local="${esc(String(x.id))}"><div class="evdate" style="background:${c.g}"><small>${d.toLocaleDateString([],{month:"short"}).toUpperCase()}</small><b>${d.getDate()}</b></div><div class="evtxt"><b>${esc(x.title)}</b><small>${x.status?`<span class="lcx">${x.status==="cancelled"?"Cancelled":"Postponed"}</span> · `:""}${esc(d.toLocaleDateString([],{weekday:"short"}))}${x.time_tba?",":""} ${esc(lcTime(x))} · ${esc(x.place||"")}</small><small><span class="atown">Around town</span>${x.more?` · +${x.more} more date${x.more>1?"s":""}`:""}${(()=>{const r=window.rateLine?rateLine(x.id):"";return r?` · <b class="rline">${r}</b>`:""})()}${(()=>{const g=window.goShort?goShort(x.id):"";return g?` · <b class="gofr">${g}</b>`:""})()}${x.price_text?" · "+esc(x.price_text):""}</small></div></button><button class="evx" data-localhide="${esc(String(x.id))}" aria-label="Not for me">&times;</button></div>`}
 function tonightMini(x){return `<button class="evmini" data-tnopen="${esc(x.day)}" data-tncat="${esc(x.cat)}"><div class="evdate tn"><small>TONIGHT</small><b>${x.cat==="music"?"&#9835;":"&#9733;"}</b></div><div class="evtxt"><b>${esc(x.what)}</b><small>${esc(x.biz)}${VBADGE}${x.time?" · "+esc(x.time):""}</small>${x.more?`<small>${esc(x.more)}</small>`:""}</div></button>`}
 function evSkeleton(n){return `<div class="evlist">${Array.from({length:n},()=>`<div class="skel"><i class="sk-d"></i><div><i class="sk-l w1"></i><i class="sk-l w2"></i><i class="sk-l w3"></i></div></div>`).join("")}</div>`}
 function stillSyncing(){const a=window.NSAPI;return !!(a&&a.on&&a.user&&!window.NS_SYNCED)}
@@ -4702,7 +4710,7 @@ function dropPicks(w){const out=[];
   try{const L=(window.NS_LOCAL||[]).filter(x=>{const t=new Date(x.starts_at).getTime();return t>=w.start-4*36e5&&t<=w.end&&!(S.evHide||{})["L"+x.id]});
     const tq=k=>{try{return tasteOf(k)||0}catch(e){return 0}};
     L.sort((a,b)=>(tq(b.cat)-tq(a.cat))||(new Date(a.starts_at)-new Date(b.starts_at)));
-    L.slice(0,2).forEach(x=>out.push({k:"L",id:x.id,t:x.title,s:new Date(x.starts_at).toLocaleDateString([], {weekday:"short"})+" "+new Date(x.starts_at).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+(x.place?" · "+x.place:"")}))}catch(e){}
+    L.slice(0,2).forEach(x=>out.push({k:"L",id:x.id,t:x.title,s:new Date(x.starts_at).toLocaleDateString([], {weekday:"short"})+" "+lcTime(x,"(see details)")+(x.place?" · "+x.place:"")}))}catch(e){}
   const wk=ymd(new Date(w.start));const pool=ACTS.filter(a=>available(a)&&notDone(a)&&inBudget(a)&&!a.h&&a.l<=Math.min(5,level()+1)&&a.id!==(S.mystery||{}).id).sort((x,y)=>hashStr(wk+"d"+x.id)-hashStr(wk+"d"+y.id));
   for(const a of pool){if(out.length>=3)break;out.push({k:"A",id:a.id,t:a.t,s:BUDGET_L[a.c]+" · "+whereL(a)})}
   return out}
@@ -4778,13 +4786,14 @@ const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platfor
 function icsDate(d){return new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")}
 function icsEsc(t){return String(t||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n|\r/g,"\\n")}
 window.calSheet=function(o){const st=new Date(o.start),en=o.end?new Date(o.end):new Date(st.getTime()+2*36e5);if(isNaN(st))return toast("No time listed for this one.");
-  const g="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(o.title||"Next Stop")+"&dates="+icsDate(st)+"/"+icsDate(en)+"&location="+encodeURIComponent(o.place||"")+"&details="+encodeURIComponent((o.url?o.url+"\n\n":"")+"Found on Next Stop");
-  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Next Stop//EN","BEGIN:VEVENT","UID:"+Date.now()+"-"+Math.random().toString(36).slice(2)+"@nextstop","DTSTAMP:"+icsDate(new Date()),"DTSTART:"+icsDate(st),"DTEND:"+icsDate(en),"SUMMARY:"+icsEsc(o.title),o.place?"LOCATION:"+icsEsc(o.place):"",o.url&&/^https:\/\/[^\s]+$/.test(o.url)?"URL:"+o.url:"","DESCRIPTION:"+icsEsc((o.url?o.url+"\n\n":"")+"Found on Next Stop"),"BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(o.title),"END:VALARM","END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
+  const dz=(x,n)=>{const q=new Date(x.getFullYear(),x.getMonth(),x.getDate()+n);return q.getFullYear()+String(q.getMonth()+1).padStart(2,"0")+String(q.getDate()).padStart(2,"0")};
+  const g="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(o.title||"Next Stop")+"&dates="+(o.allday?dz(st,0)+"/"+dz(st,1):icsDate(st)+"/"+icsDate(en))+"&location="+encodeURIComponent(o.place||"")+"&details="+encodeURIComponent((o.url?o.url+"\n\n":"")+"Found on Next Stop");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Next Stop//EN","BEGIN:VEVENT","UID:"+Date.now()+"-"+Math.random().toString(36).slice(2)+"@nextstop","DTSTAMP:"+icsDate(new Date()),...(o.allday?["DTSTART;VALUE=DATE:"+dz(st,0),"DTEND;VALUE=DATE:"+dz(st,1)]:["DTSTART:"+icsDate(st),"DTEND:"+icsDate(en)]),"SUMMARY:"+icsEsc(o.title),o.place?"LOCATION:"+icsEsc(o.place):"",o.url&&/^https:\/\/[^\s]+$/.test(o.url)?"URL:"+o.url:"","DESCRIPTION:"+icsEsc((o.url?o.url+"\n\n":"")+"Found on Next Stop"),"BEGIN:VALARM",o.allday?"TRIGGER:-PT15H":"TRIGGER:-PT2H","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(o.title),"END:VALARM","END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
   const data="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);
   const bg=sheet(`<h3>Add to calendar</h3><small>${esc(o.title||"")}</small>
     <a class="post-it" id="calApple" href="${data}" download="next-stop.ics" style="display:block;text-align:center;text-decoration:none;margin-top:12px">${isIOS()?"iPhone Calendar":"Calendar file (.ics)"}</a>
     <a class="post-it ghost" href="${esc(g)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Google Calendar</a>
-    <small style="display:block;margin-top:10px;color:var(--muted)">${isIOS()?"If iPhone Calendar doesn't open, use Google Calendar.":"It includes a reminder 2 hours before."}</small>`);
+    <small style="display:block;margin-top:10px;color:var(--muted)">${isIOS()?"If iPhone Calendar doesn't open, use Google Calendar.":o.allday?"No start time is posted yet, so it goes on as an all-day event.":"It includes a reminder 2 hours before."}</small>`);
   const a=bg.querySelector("#calApple");
   if(isIOS()&&window.matchMedia&&matchMedia("(display-mode: standalone)").matches){a.removeAttribute("download");a.setAttribute("target","_blank")}
   return bg};
@@ -5198,23 +5207,41 @@ function goLine(id,me){const g=(window.NS_LGO||{})[id]||{going:0,friends:[]};con
   if(others>0)return others+(others===1?" other person is":" others are")+" going";return me?"You're the first. Bring someone.":"Be the first to say you're going."}
 function goShort(id){const g=(window.NS_LGO||{})[id];if(!g)return "";const F=(g.friends||[]);if(F.length)return esc((F[0].name||"A friend").split(" ")[0])+(F.length>1?` +${F.length-1}`:"")+" going";return g.going>=3?g.going+" going":""}
 window.goShort=goShort;window.goLine=goLine;
+function wrongTimeSheet(x){let k="Wrong time";
+  const bg=sheet(`<h3>What's wrong?</h3><small>${esc(x.title)}</small><div class="rpts">${["Wrong time","Cancelled or postponed","Wrong place","Something else"].map((t,i)=>`<button class="rpt${i?"":" on"}" data-wk="${t}">${t}</button>`).join("")}</div>
+    <input id="wtNote" class="lfin" maxlength="200" placeholder="What's the right info? (optional)" style="margin-top:12px"><button class="post-it" id="wtGo" style="margin-top:12px">Send</button>`);
+  bg.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>{k=b.dataset.wk;bg.querySelectorAll("[data-wk]").forEach(y=>y.classList.toggle("on",y===b))});
+  const go=bg.querySelector("#wtGo");go.onclick=async()=>{if(go.disabled)return;go.disabled=true;const n=bg.querySelector("#wtNote").value.trim();
+    try{await NSAPI.rpc("send_feedback",{p_kind:"bug",p_body:k+": "+x.title+" ("+new Date(x.starts_at).toLocaleDateString([],{month:"short",day:"numeric"})+", "+lcTime(x)+", event #"+x.id+")"+(n?". They say: "+n:""),p_page:"event:"+x.id,p_device:null});bg.remove();toast("Thanks. We'll check it.")}
+    catch(err){go.disabled=false;toast(esc(err.message||"Couldn't send that. Try again."))}}}
+function fixTimeSheet(x,old){const d=new Date(x.starts_at),z=n=>String(n).padStart(2,"0");
+  const bg=sheet(`<h3>Fix this event</h3><small>${esc(x.title)}. Your fix stays even when the calendar updates.</small><form id="fxF">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><input class="lfin" name="date" type="date" required aria-label="Date" value="${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}"><input class="lfin" name="time" type="time" aria-label="Start time, leave empty if unknown" value="${x.time_tba?"":z(d.getHours())+":"+z(d.getMinutes())}"></div>
+    <small style="display:block;margin:6px 0">Leave the time empty if nobody has posted it.</small>
+    <select class="lfin" name="st" aria-label="Status"><option value="">It's on</option><option value="cancelled"${x.status==="cancelled"?" selected":""}>Cancelled</option><option value="postponed"${x.status==="postponed"?" selected":""}>Postponed</option></select>
+    <button class="post-it" type="submit" style="margin-top:12px">Save</button></form>`);
+  bg.querySelector("#fxF").onsubmit=async e=>{e.preventDefault();const f=e.target.elements,b=e.target.querySelector("[type=submit]");b.disabled=true;
+    try{await NSAPI.rpc("admin_event_fix",{p_id:x.id,p_starts:new Date(f.date.value+"T"+(f.time.value||"12:00")).toISOString(),p_tba:!f.time.value,p_status:f.st.value||null});
+      bg.remove();old&&old.remove();await pullLocal(true);const y=window.scrollY;render();window.scrollTo(0,y);toast("Fixed for everyone")}catch(err){b.disabled=false;toast(esc(err.message||"Couldn't save"))}}}
 function localSheet(id){const x=(window.NS_LOCAL||[]).find(v=>String(v.id)===String(id));if(!x)return;const d=new Date(x.starts_at),u=safeUrl(x.url);
-  const when=d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})+", "+(d.getHours()===0&&d.getMinutes()===0&&x.cat!=="night"&&x.cat!=="music"?"all day":d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
-  const bg=sheet(`<span class="atown">Around town</span><h3 style="margin-top:6px">${esc(x.title)}</h3>
+  const when=d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})+", "+lcTime(x);
+  const bg=sheet(`<span class="atown">Around town</span>${x.status?`<div class="lcoff"><b>${x.status==="cancelled"?"This event is cancelled":"This event is postponed"}</b><small>Check the official page for the latest.</small></div>`:""}<h3 style="margin-top:6px">${esc(x.title)}</h3>
     <div class="evinfo"><div><b>${esc(when)}</b></div><div><b>${esc(x.place||"")}</b>${x.address?`<small style="display:block;color:var(--muted)">${esc(x.address)}</small>`:""}</div>${x.price_text?`<div><b>${esc(x.price_text)}</b></div>`:""}</div>
-    ${(()=>{const k=lcKey(x);const o=(window.NS_LOCAL||[]).filter(v=>v.id!==x.id&&lcKey(v)===k).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));return o.length?`<div class="evinfo"><div><small style="color:var(--muted)">Other dates</small><b style="display:block">${o.map(v=>{const t=new Date(v.starts_at);return esc(t.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" "+t.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}))}).join("<br>")}</b></div></div>`:""})()}
+    ${(()=>{const k=lcKey(x);const o=(window.NS_LOCAL||[]).filter(v=>v.id!==x.id&&lcKey(v)===k).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));return o.length?`<div class="evinfo"><div><small style="color:var(--muted)">Other dates</small><b style="display:block">${o.map(v=>{const t=new Date(v.starts_at);return esc(t.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" "+lcTime(v,"(see details for time)"))}).join("<br>")}</b></div></div>`:""})()}
     ${(()=>{const r=(window.NS_LRATE||{})[x.id];return r?`<div class="evinfo"><div><b>&#9733; ${Number(r.avg_stars).toFixed(1)} from ${r.n} people</b>${r.again_pct!=null?`<small style="display:block;color:var(--muted)">${r.again_pct}% would go again</small>`:""}</div></div>`:""})()}
-    ${(()=>{const on=(window.NS_MYGO||new Set()).has(+x.id);return `<div class="gorow"><button class="gobtn${on?" on":""}" data-lgo="${esc(String(x.id))}">${on?"You're going":"I'm going"}</button><small class="gonum">${goLine(+x.id,on)}${on?"<br>We'll remind you that morning.":""}</small></div>`})()}
-    <small style="display:block;color:var(--muted);margin:6px 0 12px">Times and prices can change. Check the official page before you go.${x.source?" Listed by "+esc(x.source)+".":""}</small>
+    ${(()=>{const on=(window.NS_MYGO||new Set()).has(+x.id);if(x.status&&!on)return "";return `<div class="gorow"><button class="gobtn${on?" on":""}" data-lgo="${esc(String(x.id))}">${on?"You're going":"I'm going"}</button><small class="gonum">${goLine(+x.id,on)}${on?"<br>We'll remind you that morning.":""}</small></div>`})()}
+    <small style="display:block;color:var(--muted);margin:6px 0 12px">Times and prices can change. Check the official page before you go.${x.source?" Listed by "+esc(x.source)+".":""}${esc(lcChecked(x))}</small>
     ${u?`<a class="post-it" href="${esc(u)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Tickets &amp; info</a>`:""}
     <a class="post-it ghost" href="${gmap((x.address||x.place||"")+"")}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Directions</a>
     <button class="post-it ghost" data-lplan="1" style="margin-top:8px">Plan with friends</button>
     <button class="post-it ghost" data-lshare="1" style="margin-top:8px">Share</button>
     <button class="post-it ghost" data-lcal="1" style="margin-top:8px">Add to calendar</button>
+    <div class="rlinks"><a href="#" data-lwrong="1">Report wrong time</a>${window.NSAPI&&NSAPI.isAdmin&&!x.business_id?`<a href="#" data-lfix="1">Fix time (admin)</a>`:""}</div>
     ${window.checkInTip?checkInTip():""}`);
   try{window.lsHook&&lsHook(x,bg)}catch(e){}
   {const gb=bg.querySelector("[data-lgo]");if(gb)gb.onclick=async()=>{if(!window.toggleGoing){toast("Sign in to say you're going.");return}gb.disabled=true;const r=await toggleGoing(x.id);gb.disabled=false;if(r===null)return;gb.classList.toggle("on",r);gb.textContent=r?"You're going":"I'm going";const n=bg.querySelector(".gonum");if(n)n.innerHTML=goLine(+x.id,r)+(r?"<br>We'll remind you that morning.":"");if(r)bumpTaste(x.cat,2)}}
-  {const cb=bg.querySelector("[data-lcal]");if(cb)cb.onclick=()=>calSheet({title:x.title,start:x.starts_at,end:x.ends_at,place:x.address||x.place,url:x.url})}
+  {const cb=bg.querySelector("[data-lcal]");if(cb)cb.onclick=()=>calSheet({title:x.title,start:x.starts_at,end:x.ends_at,place:x.address||x.place,url:x.url,allday:x.time_tba})}
+  {const w=bg.querySelector("[data-lwrong]");if(w)w.onclick=e=>{e.preventDefault();wrongTimeSheet(x)};const fx=bg.querySelector("[data-lfix]");if(fx)fx.onclick=e=>{e.preventDefault();fixTimeSheet(x,bg)}}
   {const sb=bg.querySelector("[data-lshare]");if(sb)sb.onclick=async()=>{sb.disabled=true;const on=(window.NS_MYGO||new Set()).has(+x.id);await shareCard({kicker:on?"I'm going":"Happening near me",title:x.title,lines:[when,x.place||""],text:(on?"I'm going to ":"Who's in? ")+x.title});sb.disabled=false}}
   bg.querySelector("[data-lplan]").onclick=()=>{bg.remove();if(window.NSAPI&&NSAPI.on)inviteSheet({t:x.title,p:x.place||""});else toast("Sign in to plan with friends.")}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-local],[data-localhide]");if(!t)return;e.preventDefault();e.stopPropagation();
@@ -5233,7 +5260,7 @@ function adminLocalHTML(){const L=(window.NS_LOCAL||[]).filter(x=>!x.ext_id);
     <input name="url" maxlength="400" placeholder="Official link (https://...)">
     <input name="source" maxlength="80" placeholder="Who's putting it on">
     <button class="post-it" type="submit">Add event</button></form>
-   <div style="margin-top:10px">${L.slice(0,40).map(x=>`<div class="svrow" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(x.title)}</b><small style="display:block">${esc(new Date(x.starts_at).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} · ${esc(x.place||"")}</small></span><button class="lcdel" data-lcdel="${esc(String(x.id))}">Remove</button></div>`).join("")}</div>`}
+   <div style="margin-top:10px">${L.slice(0,40).map(x=>`<div class="svrow" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${esc(x.title)}</b><small style="display:block">${esc(new Date(x.starts_at).toLocaleDateString([],{month:"short",day:"numeric"})+", "+lcTime(x))} · ${esc(x.place||"")}</small></span><button class="lcdel" data-lcdel="${esc(String(x.id))}">Remove</button></div>`).join("")}</div>`}
 async function loadFeeds(){const box=document.getElementById("feedbox");if(!box)return;let F=[];
   try{F=await NSAPI.rpc("admin_feeds",{})}catch(e){box.innerHTML=`<small>${esc(e.message||"Couldn't load sources")}</small>`;return}
   const ago=t=>{if(!t)return "not yet";const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?m+" min ago":Math.round(m/60)+" hr ago"};
@@ -7186,6 +7213,8 @@ const place=p=>String(p||"").replace(/ Springfield MO$/,"");
 const tm=d=>d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 /* calendars list all-day events at midnight */
 const allDay=(d,cat)=>d.getHours()===0&&d.getMinutes()===0&&cat!=="night"&&cat!=="music";
+/* no known time: say "Today", never "Tonight" */
+const dw=x=>dayWord(x.tba||x.all?new Date(x.d.getFullYear(),x.d.getMonth(),x.d.getDate(),12):x.d);
 function dayWord(d){const k=ymd(d),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);
   if(k===ymd(n))return d.getHours()>=17?"Tonight":"Today";if(k===ymd(t))return "Tomorrow";
   return d.toLocaleDateString([],(d-n)<6*864e5?{weekday:"long"}:{weekday:"short",month:"short",day:"numeric"})}
@@ -7198,9 +7227,9 @@ const _th=themeSheet;themeSheet=function(){_th.apply(this,arguments);const b=doc
 let day=null;
 function items(){const hid=S.evHide||{},now=Date.now()-3*36e5;
   const a=allEvents().filter(e=>!hid[e.id]&&evNearMe(e)).map(e=>({key:e.id,t:e.t,cat:e.cat,photo:e.photo,place:place(e.place),d:new Date(e.when),sc:evScore(e),at:`data-ev="${esc(e.id)}"`}));
-  let b=[];try{b=localCards().map(l=>({key:l.raw.title,t:l.raw.title,cat:l.cat,place:l.raw.place||"",d:new Date(l.when),all:allDay(new Date(l.when),l.cat),sc:l.sc,at:`data-local="${esc(String(l.raw.id))}"`}))}catch(e){}
-  return a.concat(b).filter(x=>!isNaN(x.d)&&(x.d>now||(x.all&&ymd(x.d)===ymd(new Date())))).sort((x,y)=>y.sc-x.sc)}
-const card=x=>`<button class="gl-pc" ${x.at}>${photo(x)}<b>${esc(x.t)}</b><small>${esc(dayWord(x.d))}, ${x.all?"all day":esc(tm(x.d))}<br>${esc(x.place)}</small></button>`;
+  let b=[];try{b=localCards().map(l=>({key:l.raw.title,t:l.raw.title,cat:l.cat,place:l.raw.place||"",d:new Date(l.when),all:allDay(new Date(l.when),l.cat),tba:!!l.raw.time_tba,off:l.raw.status,sc:l.sc,at:`data-local="${esc(String(l.raw.id))}"`}))}catch(e){}
+  return a.concat(b).filter(x=>!x.off&&!isNaN(x.d)&&(x.d>now||(x.all&&ymd(x.d)===ymd(new Date())))).sort((x,y)=>y.sc-x.sc)}
+const card=x=>`<button class="gl-pc" ${x.at}>${photo(x)}<b>${esc(x.t)}</b><small>${esc(dw(x))}, ${x.tba?"see details for time":x.all?"all day":esc(tm(x.d))}<br>${esc(x.place)}</small></button>`;
 const GEAR0=`<button class="iconbtn" data-plus aria-label="Create"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="iconbtn" data-act="search" aria-label="Search">${I.search}</button><button class="iconbtn" data-act="bell" aria-label="Notifications">${I.bell}<span class="dot"></span></button>`;
 function homeHTML(cityrow){
   const L=items(),sync=typeof stillSyncing==="function"&&stillSyncing(),n=new Date();
@@ -7210,7 +7239,7 @@ function homeHTML(cityrow){
   const onDay=L.filter(x=>ymd(x.d)===pick),hero=pick&&day?onDay[0]:(onDay[0]||L[0]);
   const bar=`<div class="gl-bar"><div class="wordmark">${NSWORD(36,"#FFFFFF")}</div><div>${GEAR0}</div></div>${cityrow}`;
   let h=`<div class="gl-hero">`;
-  if(hero)h+=photo(hero)+bar+`<button class="gl-card" ${hero.at}><span class="k">Your next stop, ${esc(dayWord(hero.d).replace(/^(Tonight|Today|Tomorrow)$/,s=>s.toLowerCase()))}</span><h2>${esc(hero.t)}</h2><div class="gl-row"><span>${hero.all?"All day":esc(tm(hero.d))}<br>${esc(hero.place)}</span><i>See it</i></div></button>`;
+  if(hero)h+=photo(hero)+bar+`<button class="gl-card" ${hero.at}><span class="k">Your next stop, ${esc(dw(hero).replace(/^(Tonight|Today|Tomorrow)$/,s=>s.toLowerCase()))}</span><h2>${esc(hero.t)}</h2><div class="gl-row"><span>${hero.tba?"See details for time":hero.all?"All day":esc(tm(hero.d))}<br>${esc(hero.place)}</span><i>See it</i></div></button>`;
   else h+=photo({key:"x"+(pick||""),t:"meet people",cat:"social"})+bar+(sync?`<div class="gl-card"><span class="k">One second</span><h2>Finding what's happening near you</h2></div>`
     :`<button class="gl-card" data-tab="spin"><span class="k">${day?"Nothing posted that day yet":"Nothing posted near "+esc(townName())+" yet"}</span><h2>Let the dice pick your next stop</h2><div class="gl-row"><span>One tap gives you something new to try.</span><i>Roll</i></div></button>`);
   h+=`</div><div class="gl-days">${days.map((d,i)=>{const k=keys[i];return `<button data-glday="${k}" class="${k===pick?"on":""}${has(k)?"":" no"}" aria-pressed="${k===pick}" aria-label="${esc(d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"}))}${has(k)?", has events":""}">${esc(d.toLocaleDateString([],{weekday:"short"}))}<b>${d.getDate()}</b><u></u></button>`}).join("")}</div>`;
@@ -7240,11 +7269,12 @@ function dress(bg,o){const sh=bg&&bg.querySelector(".sheet");if(!sh||bg.classLis
   const x=document.createElement("button");x.className="gx-x";x.setAttribute("aria-label","Back");x.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.500 6.500"/></svg>';x.onclick=e=>{e.stopPropagation();bg.remove()};bg.insertBefore(x,sh);
   const grab=sh.querySelector(".grab");sh.querySelectorAll(":scope>.tile,:scope>h3,:scope>.atown").forEach(n=>n.remove());
   const head=document.createElement("div");
-  head.innerHTML=`<span class="gx-k">${esc([o.kick,o.place].filter(Boolean).join(" at "))}${o.badge?VBADGE:""}</span>${o.vis?`<span class="gx-v">${esc(o.vis)}</span>`:""}<h2>${esc(o.t)}</h2><div class="gx-st"><div><b>${esc(d.toLocaleDateString([],{month:"short",day:"numeric"}))}</b><small>${esc(d.toLocaleDateString([],{weekday:"long"}))}</small></div><div>${o.all?"<b>All day</b><small>Check times</small>":`<b>${esc(tm(d))}</b><small>Starts</small>`}</div><div class="gx-n">${goHTML(o.going)}</div></div>`;
+  head.innerHTML=`<span class="gx-k">${esc([o.kick,o.place].filter(Boolean).join(" at "))}${o.badge?VBADGE:""}</span>${o.vis?`<span class="gx-v">${esc(o.vis)}</span>`:""}<h2>${esc(o.t)}</h2><div class="gx-st"><div><b>${esc(d.toLocaleDateString([],{month:"short",day:"numeric"}))}</b><small>${esc(d.toLocaleDateString([],{weekday:"long"}))}</small></div><div>${o.tba?"<b>See details</b><small>for the time</small>":o.all?"<b>All day</b><small>Check times</small>":`<b>${esc(tm(d))}</b><small>Starts</small>`}</div><div class="gx-n">${goHTML(o.going)}</div></div>`;
   grab?grab.after(head):sh.prepend(head);
   const go=sh.querySelector(".gobtn,#evGo,#evDel");
   const more=document.createElement("div");more.className="gx-more";
   [...sh.querySelectorAll(":scope>.post-it")].filter(n=>n!==go).forEach(n=>more.appendChild(n));if(more.children.length)sh.appendChild(more);
+  const rl=sh.querySelector(":scope>.rlinks");if(rl)sh.appendChild(rl);
   const tip=sh.querySelector(":scope>.citip");if(tip)sh.appendChild(tip);
   if(go){const a=document.createElement("div");a.className="gx-act";a.appendChild(go);sh.appendChild(a);
     if(go.id==="evGo"){go.textContent=o.mine?"You're going. Tap to undo":"I'm in";go.classList.toggle("on",!!o.mine);go.removeAttribute("style")}
@@ -7259,7 +7289,7 @@ const _ev=evSheet;evSheet=function(e){const before=lastBg();_ev.apply(this,argum
 const _hook=window.lsHook;window.lsHook=function(x,bg){if(_hook)_hook.apply(this,arguments);
   setTimeout(()=>{if(!bg.isConnected)return;const cnt=()=>{const g=(window.NS_LGO||{})[x.id];return g&&g.going||((window.NS_MYGO||new Set()).has(+x.id)?1:0)};
     const inf=bg.querySelector(".evinfo");if(inf&&inf.firstElementChild)inf.firstElementChild.remove();
-    dress(bg,{key:x.title,t:x.title,cat:x.cat,place:x.place||"",d:new Date(x.starts_at),all:allDay(new Date(x.starts_at),x.cat),kick:x.business_id?"Hosted by "+(x.source||"a local business"):"Around town",badge:!!x.business_id,going:cnt(),count:cnt})},0)};
+    dress(bg,{key:x.title,t:x.title,cat:x.cat,place:x.place||"",d:new Date(x.starts_at),all:allDay(new Date(x.starts_at),x.cat),tba:!!x.time_tba,kick:x.business_id?"Hosted by "+(x.source||"a local business"):"Around town",badge:!!x.business_id,going:cnt(),count:cnt})},0)};
 
 /* ---------- map: glass over the 3D city ---------- */
 const _mv=mapView;mapView=function(){const h=_mv.apply(this,arguments);
