@@ -1217,6 +1217,9 @@ reset role; select set_config('request.jwt.claims','',false);
 delete from public.ns_config where key='sg_key'; update public.ns_feeds set active=false where kind='seatgeek';
 delete from public.local_events where ext_id like 'sg:%';
 
+-- 8za. St. Louis calendars
+select public.t_ok((select count(*) from public.ns_feeds where city='St. Louis, MO' and lat between 38.5 and 38.7)=5, 'St. Louis calendars are set up at St. Louis, not Springfield');
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
