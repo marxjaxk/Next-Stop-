@@ -845,7 +845,7 @@ html,body{overscroll-behavior-y:contain}
 .st-hide{justify-self:start;font-size:12.5px;color:var(--muted);font-weight:700;padding-top:2px}
 .vbadge{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#1D9BF0;color:#fff;margin-left:4px;vertical-align:-2px}
 .safetips{display:grid;gap:10px;margin:12px 0 14px}.safetips>div{background:var(--bg);border-radius:8px;padding:10px 12px;display:grid;gap:2px}.safetips small{color:var(--muted)}
-.setgroups{padding:4px 16px 6px;display:grid;gap:14px}.setg-h{font-size:12.5px;font-weight:800;color:var(--muted);margin:0 2px 6px}.setg-c{background:var(--card,#fff);border-radius:10px;overflow:hidden}.setg-c>.sbtn{margin:0!important;border-radius:0!important;border-bottom:1px solid var(--line,rgba(0,0,0,.06))}.setg-c>.sbtn:last-child{border-bottom:0}.setg-c>.bizbanner{margin:0!important;border-radius:0!important}
+.setgroups{padding:4px 16px 6px;display:grid;gap:14px}.setg-h{font-size:12.5px;font-weight:800;color:var(--muted);margin:0 2px 6px}.setg-c{background:var(--card,#fff);border-radius:10px;overflow:hidden}.setg-c>.sbtn>svg:last-child{margin-left:auto}.setg-c>.sbtn{width:100%;justify-content:flex-start;gap:8px;text-align:left;margin:0!important;border-radius:0!important;border-bottom:1px solid var(--line,rgba(0,0,0,.06))}.setg-c>.sbtn:last-child{border-bottom:0}.setg-c>.bizbanner{margin:0!important;border-radius:0!important}
 .fgo{display:flex!important;align-items:center;gap:6px;color:var(--ink)!important;font-weight:700;margin-top:3px}.fgavs{display:inline-flex}.fgav{position:relative;width:20px;height:20px;border-radius:50%;background:#0E0F12;color:#fff;font-size:8.5px;font-style:normal;display:grid;place-items:center;overflow:hidden;border:2px solid var(--card,#fff);margin-left:-6px}.fgav:first-child{margin-left:0}.fgav i{font-style:normal}.fgav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .skel{display:flex;gap:12px;align-items:center;background:var(--card,#fff);border-radius:10px;padding:12px;margin:0 0 8px}.skel>div{flex:1;display:grid;gap:7px}.sk-d{width:52px;height:52px;border-radius:8px;flex:none}.sk-l{display:block;height:11px;border-radius:6px}.sk-l.w1{width:75%}.sk-l.w2{width:55%}.sk-l.w3{width:40%}
 .sk-d,.sk-l{background:linear-gradient(90deg,var(--bg) 25%,rgba(0,0,0,.04) 50%,var(--bg) 75%);background-size:300% 100%;animation:skm 1.2s ease-in-out infinite}@keyframes skm{from{background-position:100% 0}to{background-position:0 0}}@media (prefers-reduced-motion:reduce){.sk-d,.sk-l{animation:none}}
@@ -1621,7 +1621,7 @@ const INK=()=>isDark()?"#F2F3F5":"#0E0F12";
 function applyTheme(){const t=TH(),d=isDark(),r=document.documentElement;
   const v=d?{bg:"#0E0F12",surface:"#17191E",raise:"#202329",ink:"#F2F3F5",ink2:"#C4C7CE",muted:"#8A8F98",line:"#2A2D35",glass:"rgba(22,24,29,.92)",night:"#050608"}
            :{bg:"#ECEEF1",surface:"#FFFFFF",raise:"#FFFFFF",ink:"#101216",ink2:"#33363C",muted:"#6E737C",line:"#DCDFE4",glass:"rgba(255,255,255,.94)",night:"#0E0F12"};
-  Object.entries(v).forEach(([k,x])=>r.style.setProperty("--"+k,x));
+  Object.entries(v).forEach(([k,x])=>r.style.setProperty("--"+k,x));r.style.setProperty("--card",v.surface);
   [["brand-text",isDark()?mixC(t.brand,"#FFFFFF",.4):t.brand],["brand",t.brand],["brand-2",t.hi],["brand-hi",t.hi],["brand-deep",t.deep],["brand-soft",t.soft],["accent",t.accent],["volt",t.volt]].forEach(([k,x])=>r.style.setProperty("--"+k,x));
   r.dataset.mode=d?"dark":"light";r.dataset.preset=look().preset;r.style.colorScheme=d?"dark":"light";
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?"#0B0C0F":"#FFFFFF";
@@ -7058,6 +7058,206 @@ pullTonight(true);
 })();
 
 
+</script>
+<script>/* ===================== GLASS v1: the frosted dark look (preview: add ?glass=1 to the link, ?glass=0 to leave) ===================== */
+(function(){
+let on=false;
+try{const m=/[?&]glass=([01])\b/.exec(location.search);if(m)localStorage.setItem("ns_glass",m[1]);on=localStorage.getItem("ns_glass")==="1"}catch(e){on=/[?&]glass=1\b/.test(location.search)}
+/* the switch: admins see it while this is a preview, and anyone who has the look on can turn it off */
+{const _y=youView;youView=function(){const h=_y.apply(this,arguments);if(!on&&!(window.NSAPI&&NSAPI.isAdmin))return h;
+  return h.replace('<div class="settings">',`<div class="settings"><button class="sbtn" data-glswitch="1">Colors: ${on?"go back to the regular look":"try the new glass look (preview)"}</button>`)}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-glswitch]");if(!b)return;e.preventDefault();e.stopPropagation();
+  try{localStorage.setItem("ns_glass",on?"0":"1")}catch(x){toast("Your browser is blocking saved settings.");return}
+  location.replace(location.pathname)},true);
+if(!on)return;
+window.NS_GLASS=true;
+const root=document.documentElement;root.dataset.glass="1";
+/* always dark in this look; the person's saved light/dark choice is left alone */
+isDark=function(){return true};
+const _at=applyTheme;applyTheme=function(){_at.apply(this,arguments);
+  const v={bg:"#0B0706",surface:"#1D1310",card:"#1D1310",raise:"#241814",ink:"#FFFFFF",ink2:"#EADFDA",muted:"#BDADA6",line:"rgba(255,255,255,.14)",glass:"rgba(34,20,15,.6)",night:"#2A1A15"};
+  for(const k in v)root.style.setProperty("--"+k,v[k]);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content="#0B0706"};
+const css=document.createElement("style");css.textContent=`
+html[data-glass]{background:#0B0706;--gb:1px solid rgba(255,255,255,.2);--gs:inset 0 1px 0 rgba(255,255,255,.3),0 14px 36px rgba(0,0,0,.38);--gf:blur(20px) saturate(170%)}
+html[data-glass] body{background:transparent;font-family:Archivo,-apple-system,BlinkMacSystemFont,sans-serif}
+html[data-glass] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(75% 42% at 8% 88%,rgba(200,14,4,.42),transparent),radial-gradient(70% 40% at 100% 104%,rgba(224,134,30,.32),transparent),#0B0706}
+html[data-glass] .app{padding-bottom:130px}
+html[data-glass] .tabbar{left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom)*.6);max-width:430px;margin:0 auto;border-radius:36px;border:var(--gb);background:rgba(34,20,15,.62);box-shadow:var(--gs);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] .tabbar .in{padding:7px;align-items:center;max-width:none}
+html[data-glass] .tabbar button{min-height:54px;justify-content:center;border-radius:28px;padding:0;font-size:11px;color:rgba(255,255,255,.88)}
+html[data-glass] .tabbar button.on:not([data-tab=spin]){color:#fff;background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+html[data-glass] .tabbar .fab{width:54px;height:54px;margin:0 auto;border-radius:50%!important;background:#E10600!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 20px rgba(225,6,0,.5)!important}
+html[data-glass] .tabbar .fab svg,html[data-glass] .tabbar .fab svg *{color:#fff}
+html[data-glass] .plusfab{bottom:calc(98px + env(safe-area-inset-bottom)*.6);background:rgba(70,40,30,.62);border:var(--gb);box-shadow:var(--gs);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] .top{background:rgba(11,7,6,.72);border-bottom:0;-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] .iconbtn,html[data-glass] .top .row .iconbtn{width:46px;height:46px;border-radius:50%!important;color:#fff;background:rgba(60,38,30,.5);border:var(--gb);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+html[data-glass] [data-act=darkmode]{display:none!important}
+html[data-glass] .citychip,html[data-glass] .wxchip{border-radius:20px!important;background:rgba(40,24,18,.5);border:var(--gb);color:#fff;min-height:36px;padding-left:14px;padding-right:14px}
+html[data-glass] .citychip span,html[data-glass] .wxchip span{color:rgba(255,255,255,.86)}
+html[data-glass] .evmini,html[data-glass] .hubt,html[data-glass] .irow,html[data-glass] .fsum,html[data-glass] .pprow,html[data-glass] .evempty,html[data-glass] .skel,html[data-glass] .micro,html[data-glass] .hk,html[data-glass] .drop,html[data-glass] .tslide>*,html[data-glass] .starter,html[data-glass] .tdeal,html[data-glass] .bizbanner,html[data-glass] .huntcard,html[data-glass] .mapteaser{background:rgba(255,255,255,.075)!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:22px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;color:#fff!important}
+html[data-glass] .fsum.open{border-radius:22px 22px 0 0!important}
+html[data-glass] .evdate{border-radius:14px!important}
+html[data-glass] .evchips button{border-radius:22px;min-height:42px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff}
+html[data-glass] .evchips button.on{background:#fff;color:#160B08}
+html[data-glass] .evtools button,html[data-glass] .post-it{border-radius:28px!important}
+html[data-glass] .evtools button:not(.pri){background:rgba(255,255,255,.12);border:var(--gb);color:#fff}
+html[data-glass] .evtools .pri{background:#E10600;color:#fff}
+html[data-glass] .evgo{background:rgba(255,255,255,.16);color:#fff;min-height:34px}html[data-glass] .evgo.on{background:#fff;color:#A80500}
+html[data-glass] .evx{background:rgba(255,255,255,.12);color:#fff}
+html[data-glass] .sheet-bg{background:rgba(6,3,2,.55)}
+html[data-glass] .sheet{border-radius:34px 34px 0 0!important;background:linear-gradient(180deg,rgba(40,24,18,.84),rgba(20,10,8,.94) 45%);border-top:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%)}
+html[data-glass] .sheet .grab{background:rgba(255,255,255,.42)}
+html[data-glass] .sheet input,html[data-glass] .sheet textarea,html[data-glass] .sheet select{border-radius:14px!important;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+html[data-glass] .post-it.ghost{background:rgba(255,255,255,.12)!important;color:#fff!important;border:var(--gb)}
+html[data-glass] .seg button.on{color:#fff}
+html[data-glass] .setg-c{border-radius:22px;border:1px solid rgba(255,255,255,.13)}html[data-glass] .setg-c .bizbanner{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;border-bottom:1px solid rgba(255,255,255,.13)!important;width:100%;margin:0!important}html[data-glass] .bizbanner .go2{color:#fff;background:#E10600}
+/* home */
+html[data-glass] .app:has(.gl-hero) .plusfab{display:none}
+.gl-hero{position:relative;overflow:hidden;min-height:clamp(430px,64vh,560px);display:flex;flex-direction:column}
+.gl-ph{position:absolute;inset:0 0 40px;background-size:cover;background-position:center}.gl-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.gl-hero>.gl-ph{-webkit-mask-image:linear-gradient(#000 58%,transparent);mask-image:linear-gradient(#000 58%,transparent)}.gl-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,7,6,.6) 0,rgba(11,7,6,.08) 34%,rgba(11,7,6,.1))}
+.gl-bar{position:relative;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 0}.gl-bar>div:last-child{display:flex;gap:10px}
+.gl-bar .iconbtn{-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+.gl-hero .cityrow{position:relative;padding:12px 16px 0;margin:0}
+.gl-card{position:relative;margin:auto 16px 6px;padding:18px 20px 20px;border-radius:30px;text-align:left;color:#fff;background:rgba(30,17,12,.54);border:var(--gb);box-shadow:var(--gs);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf);width:calc(100% - 32px)}
+.gl-card .k{display:block;font-size:14px;font-weight:600;color:rgba(255,255,255,.9)}
+.gl-card h2{margin:5px 0 0;font-size:28px;line-height:1.08;font-weight:750;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.gl-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px;font-size:15px;line-height:1.35;color:rgba(255,255,255,.92)}
+.gl-row i{font-style:normal;flex:none;height:46px;padding:0 22px;border-radius:23px;display:grid;place-items:center;background:#E10600;color:#fff;font-size:16px;font-weight:750;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.gl-days{display:flex;justify-content:space-between;gap:5px;padding:14px 16px 0}
+.gl-days button{flex:1;max-width:54px;height:68px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:12px;font-weight:600}
+.gl-days b{font-size:18px;line-height:1.1}.gl-days u{width:5px;height:5px;border-radius:50%;background:#FF5A4F}.gl-days button.no{color:rgba(255,255,255,.66)}.gl-days button.no u{background:transparent}
+.gl-days button.on{background:#fff;border-color:#fff;color:#160B08}.gl-days button.on u{background:#E10600}.gl-days button.on.no u{background:transparent}
+.gl-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:24px 18px 12px}.gl-h h3{font-size:20px;font-weight:750;letter-spacing:-.01em}.gl-h a{color:#fff;font-size:14px;font-weight:650;text-decoration:none;opacity:.9;padding:6px 0}
+.gl-sc{display:flex;gap:12px;overflow-x:auto;padding:0 16px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.gl-sc::-webkit-scrollbar{display:none}
+.gl-pc{position:relative;flex:none;width:170px;height:216px;border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.16);text-align:left;color:#fff}
+.gl-pc .gl-ph{inset:0}.gl-pc .gl-ph::after{background:linear-gradient(180deg,rgba(0,0,0,.72),rgba(0,0,0,.18) 48%,rgba(0,0,0,.72))}
+.gl-pc b{position:absolute;left:14px;right:12px;top:14px;font-size:16.5px;line-height:1.15;font-weight:750;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.gl-pc small{position:absolute;left:14px;right:12px;bottom:12px;font-size:13px;line-height:1.3;font-weight:600;color:#fff;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gl-none{margin:0 16px;padding:18px;border-radius:24px;background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.13);font-size:15px;line-height:1.4;color:rgba(255,255,255,.92)}
+html[data-glass] .seg{padding-left:16px;padding-top:14px;gap:20px}
+/* event page */
+.sheet-bg.gx{background:#0B0706;align-items:flex-end}
+.gx .gx-ph{position:absolute;top:0;left:0;right:0;height:64vh;max-width:560px;margin:0 auto}.gx .gx-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.gx .gx-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,7,6,.45) 0,transparent 26%,transparent 60%,#0B0706 100%)}
+.gx-x{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top));left:max(16px,calc(50% - 224px));width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(40,24,18,.46);border:var(--gb);box-shadow:var(--gs);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] .gx .sheet{position:relative;max-height:66dvh!important;padding:10px 20px 0!important;background:linear-gradient(180deg,rgba(30,17,12,.6),rgba(18,8,6,.9) 40%)}
+.gx-k{display:block;font-size:15px;font-weight:600;color:rgba(255,255,255,.9);margin-top:10px}
+.gx-v{display:inline-block;margin-top:8px;padding:5px 11px;border-radius:14px;font-size:13px;font-weight:650;background:rgba(255,255,255,.16);border:var(--gb)}
+.gx-act>#evDel{background:rgba(255,255,255,.13)!important;box-shadow:none}
+.gx h2{margin:5px 0 0;font-size:31px;line-height:1.06;font-weight:750;letter-spacing:-.025em;overflow-wrap:anywhere}
+.gx-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:18px 0 14px;padding:14px 0;border:solid rgba(255,255,255,.15);border-width:1px 0}
+.gx-st b{display:block;font-size:20px;font-weight:750;letter-spacing:-.02em}.gx-st small{display:block;margin-top:3px;font-size:13px;color:rgba(255,255,255,.82)}
+html[data-glass] .gx .evinfo{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:14px 16px;margin:12px 0}
+html[data-glass] .gx .maplink{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px}
+html[data-glass] .gx-more>*{background:rgba(255,255,255,.13)!important;color:#fff!important;border:var(--gb)}
+.gx-more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.gx-more>*{margin:0!important;width:100%;font-size:15px!important;padding:14px 8px!important}
+.gx-act{position:sticky;bottom:0;margin:0 -20px;padding:12px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(18,8,6,0),#120806 26%)}
+.gx-act>button{display:block;width:100%;height:58px;margin:0!important;padding:0;border-radius:29px!important;background:#E10600!important;color:#fff!important;font-size:18px;font-weight:750;border:1px solid rgba(255,255,255,.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 28px rgba(225,6,0,.36)}
+.gx-act>button.on{background:#fff!important;color:#A80500!important}
+.gx .gorow{background:none;border:0;padding:0;margin:0 0 8px;display:block}.gx .gonum{font-size:15px;color:rgba(255,255,255,.92)}
+/* map */
+html[data-glass] .app:has(.mapwrap) .top{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;pointer-events:none;padding-left:0;padding-right:0}html[data-glass] .app:has(.mapwrap) .top>*{pointer-events:auto}
+.gm-s{display:flex;gap:10px;padding:12px 16px 0}.gm-s button{color:#fff;background:rgba(52,36,30,.58);border:var(--gb);box-shadow:var(--gs);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+.gm-b{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center}html[data-glass] .gm-q{flex:1;height:52px;border-radius:26px!important;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:16px;font-weight:600;text-align:left}
+html[data-glass] .mlayers{padding:10px 16px 0;gap:8px;background:none}
+html[data-glass] .mlayers button{min-height:42px;padding:0 16px;border-radius:21px!important;color:#fff;background:rgba(52,36,30,.6);border:var(--gb);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}html[data-glass] .mlayers button.on{background:#fff!important;color:#160B08!important}
+html[data-glass] .mzoom{top:calc(150px + env(safe-area-inset-top));gap:0;border-radius:26px;overflow:hidden;background:rgba(52,36,30,.58);border:var(--gb);box-shadow:var(--gs);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] .mzoom button{width:50px;height:50px;background:none;box-shadow:none;border-radius:0;color:#fff}html[data-glass] .mzoom button+button{border-top:1px solid rgba(255,255,255,.16)}
+html[data-glass] #mcard{bottom:calc(98px + env(safe-area-inset-bottom)*.6)}
+html[data-glass] #mcard .mc{border-radius:28px;color:#fff;background:rgba(44,26,20,.72);border:var(--gb);box-shadow:var(--gs);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] #mcard .mc a,html[data-glass] #mcard .mc button{border-radius:22px!important}html[data-glass] #mcard .mbtns>:not(.pri){background:rgba(255,255,255,.14);color:#fff}html[data-glass] #mcard .pri{background:#E10600!important;color:#fff!important}
+html[data-glass] .glmap canvas{filter:brightness(1.4)}html[data-glass] .glmap .mapboxgl-ctrl-top-left{top:calc(126px + env(safe-area-inset-top))}
+html[data-glass] .lpin{border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px rgba(0,0,0,.45)}html[data-glass] .lpin.pl{background:rgba(92,60,47,.92)}html[data-glass] .lpin.ev{background:#E10600;border-radius:14px;color:#fff}html[data-glass] .lpin.ev *{color:#fff}html[data-glass] .lpin.sel{box-shadow:0 0 0 7px rgba(225,6,0,.3),0 8px 26px rgba(225,6,0,.7)}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){html[data-glass] .tabbar,.gl-card,html[data-glass] #mcard .mc,html[data-glass] .sheet{background:#24150F!important}}
+@media (prefers-reduced-transparency:reduce){html[data-glass] .tabbar,.gl-card,html[data-glass] #mcard .mc,html[data-glass] .sheet,.gm-s button{background:#24150F!important}}
+`;document.head.appendChild(css);
+
+/* ---------- photos: every event gets one that matches what it is ---------- */
+const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))%100000,7);
+function photo(o){let n=null;try{n=netPhotoFor({id:hash(o.key),t:o.t,p:o.place||"",cat:o.cat})}catch(e){}
+  const src=o.photo||(n&&n.src)||"",g=(CAT[o.cat]||CAT.social).g;
+  return `<div class="gl-ph" style="background:${g}">${/^(https:|data:image\/|blob:)/.test(src)?`<img src="${esc(src)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</div>`}
+const place=p=>String(p||"").replace(/ Springfield MO$/,"");
+const tm=d=>d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+function dayWord(d){const k=ymd(d),n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);
+  if(k===ymd(n))return d.getHours()>=17?"Tonight":"Today";if(k===ymd(t))return "Tomorrow";
+  return d.toLocaleDateString([],(d-n)<6*864e5?{weekday:"long"}:{weekday:"short",month:"short",day:"numeric"})}
+/* ---------- home ---------- */
+let day=null;
+function items(){const hid=S.evHide||{},now=Date.now()-3*36e5;
+  const a=allEvents().filter(e=>!hid[e.id]&&evNearMe(e)).map(e=>({key:e.id,t:e.t,cat:e.cat,photo:e.photo,place:place(e.place),d:new Date(e.when),sc:evScore(e),at:`data-ev="${esc(e.id)}"`}));
+  let b=[];try{b=localCards().map(l=>({key:l.raw.title,t:l.raw.title,cat:l.cat,place:l.raw.place||"",d:new Date(l.when),sc:l.sc,at:`data-local="${esc(String(l.raw.id))}"`}))}catch(e){}
+  return a.concat(b).filter(x=>!isNaN(x.d)&&x.d>now).sort((x,y)=>y.sc-x.sc)}
+const card=x=>`<button class="gl-pc" ${x.at}>${photo(x)}<b>${esc(x.t)}</b><small>${esc(dayWord(x.d))}, ${esc(tm(x.d))}<br>${esc(x.place)}</small></button>`;
+const GEAR0=`<button class="iconbtn" data-plus aria-label="Create"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="iconbtn" data-act="search" aria-label="Search">${I.search}</button><button class="iconbtn" data-act="bell" aria-label="Notifications">${I.bell}<span class="dot"></span></button>`;
+function homeHTML(cityrow){
+  const L=items(),sync=typeof stillSyncing==="function"&&stillSyncing(),n=new Date();
+  const days=Array.from({length:7},(_,i)=>new Date(n.getFullYear(),n.getMonth(),n.getDate()+i)),keys=days.map(ymd),has=k=>L.some(x=>ymd(x.d)===k);
+  if(day&&!keys.includes(day))day=null;
+  const pick=day||keys.find(has)||(L.length?null:keys[0]);
+  const onDay=L.filter(x=>ymd(x.d)===pick),hero=pick&&day?onDay[0]:(onDay[0]||L[0]);
+  const bar=`<div class="gl-bar"><div class="wordmark">${NSWORD(36,"#FFFFFF")}</div><div>${GEAR0}</div></div>${cityrow}`;
+  let h=`<div class="gl-hero">`;
+  if(hero)h+=photo(hero)+bar+`<button class="gl-card" ${hero.at}><span class="k">Your next stop, ${esc(dayWord(hero.d).replace(/^(Tonight|Today|Tomorrow)$/,s=>s.toLowerCase()))}</span><h2>${esc(hero.t)}</h2><div class="gl-row"><span>${esc(tm(hero.d))}<br>${esc(hero.place)}</span><i>See it</i></div></button>`;
+  else h+=photo({key:"x"+(pick||""),t:"meet people",cat:"social"})+bar+(sync?`<div class="gl-card"><span class="k">One second</span><h2>Finding what's happening near you</h2></div>`
+    :`<button class="gl-card" data-tab="spin"><span class="k">${day?"Nothing posted that day yet":"Nothing posted near "+esc(townName())+" yet"}</span><h2>Let the dice pick your next stop</h2><div class="gl-row"><span>One tap gives you something new to try.</span><i>Roll</i></div></button>`);
+  h+=`</div><div class="gl-days">${days.map((d,i)=>{const k=keys[i];return `<button data-glday="${k}" class="${k===pick?"on":""}${has(k)?"":" no"}" aria-pressed="${k===pick}" aria-label="${esc(d.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"}))}${has(k)?", has events":""}">${esc(d.toLocaleDateString([],{weekday:"short"}))}<b>${d.getDate()}</b><u></u></button>`}).join("")}</div>`;
+  const same=onDay.filter(x=>x!==hero),rest=L.filter(x=>x!==hero&&!same.includes(x));
+  if(same.length)h+=`<div class="gl-h"><h3>Also ${esc((w=>/^(Today|Tonight)$/.test(w)?"today":w==="Tomorrow"?"tomorrow":w)(dayWord(same[0].d)))}</h3></div><div class="gl-sc">${same.slice(0,10).map(card).join("")}</div>`;
+  let tn=[];try{tn=tonightCards()}catch(e){}
+  if(tn.length)h+=`<div class="gl-h"><h3>Tonight's specials</h3></div><div class="evlist">${tn.slice(0,3).map(tonightMini).join("")}</div>`;
+  h+=`<div class="gl-h"><h3>More to say yes to</h3><a href="#" data-goto="events">See all</a></div>`+(rest.length?`<div class="gl-sc">${rest.slice(0,10).map(card).join("")}</div>`:`<div class="gl-none">That's everything posted right now. Know about something? <a href="#" data-host="1" style="color:#fff;font-weight:750">Host an event</a></div>`);
+  return h}
+const _he=homeEvents,_fv=feedView;
+feedView=function(){homeEvents=()=>"";let old;try{old=_fv.apply(this,arguments)}finally{homeEvents=_he}
+  const t=document.createElement("template");t.innerHTML=old;const top=t.content.querySelector(".top");let cr="",sg="";
+  if(top){const c=top.querySelector(".cityrow"),s=top.querySelector(".seg");cr=c?c.outerHTML:"";sg=s?s.outerHTML:"";top.remove()}
+  /* the Following / You / Near you switch sits right above the posts it changes */
+  const secs=[...t.content.querySelectorAll(".section")].filter(x=>/From people you follow|Check-ins near you/.test(x.textContent));
+  const holder=document.createElement("template");holder.innerHTML=sg;
+  if(secs[0])secs[0].replaceWith(holder.content);else t.content.prepend(holder.content);
+  const d=document.createElement("div");d.appendChild(t.content);return homeHTML(cr)+d.innerHTML};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-glday],[data-seg]");if(!b)return;
+  if(b.dataset.glday){e.preventDefault();day=b.dataset.glday;const y=window.scrollY;render();window.scrollTo(0,y);const f=document.querySelector(`[data-glday="${day}"]`);if(f)f.focus({preventScroll:true});return}
+  const y=window.scrollY;setTimeout(()=>{if(tab==="feed")window.scrollTo(0,y)},0)},true);
+
+/* ---------- event page: photo on top, glass panel under it ---------- */
+const goHTML=n=>(n=+n||0)?`<b>${n}</b><small>Going</small>`:`<b>Be first</b><small>to say yes</small>`;
+function dress(bg,o){const sh=bg&&bg.querySelector(".sheet");if(!sh||bg.classList.contains("gx"))return;bg.classList.add("gx");
+  const d=o.d,ph=document.createElement("div");ph.className="gx-ph";ph.innerHTML=photo(o);const im=ph.firstElementChild;im.style.inset="0";bg.insertBefore(ph,sh);
+  const x=document.createElement("button");x.className="gx-x";x.setAttribute("aria-label","Back");x.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.500 6.500"/></svg>';x.onclick=e=>{e.stopPropagation();bg.remove()};bg.insertBefore(x,sh);
+  const grab=sh.querySelector(".grab");sh.querySelectorAll(":scope>.tile,:scope>h3,:scope>.atown").forEach(n=>n.remove());
+  const head=document.createElement("div");
+  head.innerHTML=`<span class="gx-k">${esc([o.kick,o.place].filter(Boolean).join(" at "))}${o.badge?VBADGE:""}</span>${o.vis?`<span class="gx-v">${esc(o.vis)}</span>`:""}<h2>${esc(o.t)}</h2><div class="gx-st"><div><b>${esc(d.toLocaleDateString([],{month:"short",day:"numeric"}))}</b><small>${esc(d.toLocaleDateString([],{weekday:"long"}))}</small></div><div><b>${esc(tm(d))}</b><small>Starts</small></div><div class="gx-n">${goHTML(o.going)}</div></div>`;
+  grab?grab.after(head):sh.prepend(head);
+  const go=sh.querySelector(".gobtn,#evGo,#evDel");
+  const more=document.createElement("div");more.className="gx-more";
+  [...sh.querySelectorAll(":scope>.post-it")].filter(n=>n!==go).forEach(n=>more.appendChild(n));if(more.children.length)sh.appendChild(more);
+  const tip=sh.querySelector(":scope>.citip");if(tip)sh.appendChild(tip);
+  if(go){const a=document.createElement("div");a.className="gx-act";a.appendChild(go);sh.appendChild(a);
+    if(go.id==="evGo"){go.textContent=o.mine?"You're going. Tap to undo":"I'm in";go.classList.toggle("on",!!o.mine);go.removeAttribute("style")}
+    if(go.classList.contains("gobtn")){const set=()=>{if(go.textContent==="I'm going")go.textContent="I'm in"};set();new MutationObserver(()=>{set();const n=bg.querySelector(".gx-n");if(n&&o.count)n.innerHTML=goHTML(o.count())}).observe(go,{childList:true,attributes:true,attributeFilter:["class"]})}}
+  sh.scrollTop=0}
+const lastBg=()=>{const b=document.querySelectorAll(".sheet-bg");return b[b.length-1]};
+const _ev=evSheet;evSheet=function(e){const before=lastBg();_ev.apply(this,arguments);const bg=lastBg();if(!e||!e.when||!bg||bg===before)return;
+  const inf=bg.querySelector(".evinfo");if(inf){const k=[...inf.children];[0,3].forEach(i=>k[i]&&k[i].remove())}
+  let host="",vis="";try{host=evHost(e).n}catch(x){}try{vis=visLabel(e)}catch(x){}
+  const sm=bg.querySelector(".sheet>small");if(sm)sm.remove();
+  dress(bg,{key:e.id,t:e.t,cat:e.cat,photo:e.photo,place:place(e.place),d:new Date(e.when),kick:host?"Hosted by "+host:"",vis,going:evCount(e),mine:!!S.rsvp[e.id]})};
+const _hook=window.lsHook;window.lsHook=function(x,bg){if(_hook)_hook.apply(this,arguments);
+  setTimeout(()=>{if(!bg.isConnected)return;const cnt=()=>{const g=(window.NS_LGO||{})[x.id];return g&&g.going||((window.NS_MYGO||new Set()).has(+x.id)?1:0)};
+    const inf=bg.querySelector(".evinfo");if(inf&&inf.firstElementChild)inf.firstElementChild.remove();
+    dress(bg,{key:x.title,t:x.title,cat:x.cat,place:x.place||"",d:new Date(x.starts_at),kick:x.business_id?"Hosted by "+(x.source||"a local business"):"Around town",badge:!!x.business_id,going:cnt(),count:cnt})},0)};
+
+/* ---------- map: glass over the 3D city ---------- */
+const _mv=mapView;mapView=function(){const h=_mv.apply(this,arguments);
+  return h.replace(/<div class="row">[\s\S]*?<\/div>/,`<div class="gm-s"><button class="gm-b" data-goto="explore" aria-label="Back to Explore"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.500 6.500"/></svg></button><button class="gm-q" data-act="search">${I.search}<span>Search ${esc(townName())}</span></button></div>`)};
+const _im=initMap;initMap=function(){_im.apply(this,arguments);let n=0;
+  const t=()=>{if(tab!=="map")return;if(typeof GLM!=="undefined"&&GLM&&GLM._loaded){if(!GLM._gl){GLM._gl=1;if(!mapSel)GLM.map.jumpTo({pitch:50,zoom:14});const b=document.querySelector('[data-lm="3d"]');if(b)b.textContent=GLM.map.getPitch()>10?"2D":"3D"}return}if(++n<60)setTimeout(t,200)};t()};
+applyTheme();if(S.profile&&!document.querySelector(".ob,.welcome,.sheet-bg"))render();
+})();
 </script>
 </body>
 </html>
