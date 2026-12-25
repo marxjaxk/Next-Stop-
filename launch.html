@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Next Stop · Say yes. We'll make the plans.</title>
-<meta name="description" content="Next Stop gives you something new to do tonight, real events near you, and people to do it with. Get early access.">
+<title>Next Stop · Beta drops Jan 8 in Springfield</title>
+<meta name="description" content="Next Stop finds real things to do near you, gives you ideas you'd never think of, and helps you bring people along. Beta drops Jan 8 in Springfield.">
 <meta property="og:title" content="Next Stop">
 <meta property="og:description" content="Something new to do tonight, and people to do it with.">
 <meta property="og:image" content="icons/icon-512.png">
@@ -25,18 +25,17 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
 .brand img{width:34px;height:34px;border-radius:8px}
 .open{font-weight:800;font-size:15px;text-decoration:none;border-bottom:2px solid var(--red);padding-bottom:2px}
 
-/* the one bold thing: the sign */
+/* the one bold thing: the logo */
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:36px 0 64px}
 h1{font-size:clamp(46px,8.4vw,104px);line-height:.92;font-weight:900;font-stretch:78%;letter-spacing:-.02em}
 h1 span{display:block}
-.lede{font-size:clamp(18px,2.2vw,21px);color:var(--mute);max-width:30ch;margin:22px 0 26px}
-.sign{position:relative;aspect-ratio:1;width:100%;max-width:400px;justify-self:end}
-.sign svg{width:100%;height:100%;display:block}
-.sign .ring{fill:none;stroke:var(--red);stroke-width:10}
-.sign .face{fill:var(--red)}
-.sign text{font-family:Archivo,sans-serif;font-weight:900;font-stretch:80%;fill:#fff;letter-spacing:.5px}
-@media (prefers-reduced-motion:no-preference){.sign .face{transform-origin:200px 200px;animation:pop .9s cubic-bezier(.2,.8,.2,1.15) .15s both}
-  @keyframes pop{from{transform:scale(.6) rotate(-22.5deg);opacity:0}to{transform:none;opacity:1}}}
+.beta{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px;background:var(--red);color:#fff;border-radius:999px;padding:7px 14px 7px 12px;margin-bottom:22px}
+.beta::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.lede{font-size:clamp(18px,2.2vw,21px);color:var(--mute);max-width:34ch;margin:22px 0 26px}
+.mark{width:100%;max-width:400px;justify-self:end}
+.mark img{width:100%;height:auto;display:block}
+@media (prefers-reduced-motion:no-preference){.mark img{animation:rise .9s cubic-bezier(.2,.8,.2,1.1) .1s both}
+  @keyframes rise{from{transform:translateY(18px) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}}
 
 form{display:grid;grid-template-columns:1fr 150px auto;gap:8px;max-width:560px}
 input,select{font:inherit;font-size:16px;padding:14px 14px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);min-width:0}
@@ -54,6 +53,15 @@ button[disabled]{opacity:.6}
 .steps p{color:#C9C9C9;font-size:16px}
 .steps div::before{counter-increment:s;content:"0" counter(s);display:block;font-weight:900;font-size:14px;color:var(--red);margin-bottom:8px}
 
+.change{padding:72px 0 24px}
+.change h2{font-size:clamp(30px,4.6vw,48px);line-height:1;font-weight:900;font-stretch:80%;max-width:20ch}
+.change .intro{font-size:19px;color:var(--mute);max-width:52ch;margin-top:16px}
+.rows{margin-top:36px;display:grid;gap:0}
+.rows div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;padding:26px 0;border-top:1px solid var(--line)}
+.rows b{font-size:clamp(21px,2.6vw,28px);line-height:1.15;font-weight:900;font-stretch:85%}
+.rows p{color:var(--mute);font-size:17px}
+.inside{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.inside span{border:2px solid var(--ink);border-radius:999px;padding:7px 14px;font-weight:700;font-size:15px}
 .biz{padding:64px 0;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
 .biz ul{list-style:none;padding:0;display:grid;gap:14px;margin-top:4px}
 .biz li{padding-left:22px;position:relative}
@@ -63,7 +71,8 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color
 
 @media (max-width:760px){
   .hero{grid-template-columns:1fr;padding:10px 0 44px;gap:8px}
-  .sign{order:-1;max-width:190px;justify-self:start}
+  .mark{order:-1;max-width:190px;justify-self:start}
+  .rows div{grid-template-columns:1fr;gap:8px}
   form{grid-template-columns:1fr}
   .steps,.biz{grid-template-columns:1fr}
   .biz form{grid-template-columns:1fr}
@@ -74,13 +83,14 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color
 <div class="wrap">
   <header>
     <a class="brand" href="./"><img src="icons/icon-192.png" alt="">Next Stop</a>
-    <a class="open" href="./">Open the app</a>
+    <a class="open" href="#wl">Join the beta</a>
   </header>
 
   <section class="hero">
     <div>
+      <span class="beta">Beta drops Jan 8 · Springfield</span>
       <h1><span>Say yes.</span><span>We'll make</span><span>the plans.</span></h1>
-      <p class="lede">Something new to do tonight, real events near you, and people to do it with.</p>
+      <p class="lede">Next Stop finds real things to do near you, gives you ideas you'd never think of, and helps you bring people along. Springfield first. Your city next.</p>
       <form id="wl" novalidate>
         <input type="email" name="email" placeholder="Your email" autocomplete="email" required aria-label="Email"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <select name="city" aria-label="Your city">
@@ -91,18 +101,11 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color
           <option value="St. Louis, MO">St. Louis</option>
           <option value="Other">Somewhere else</option>
         </select>
-        <button type="submit">Get early access</button>
+        <button type="submit">Join the beta</button>
       </form>
-      <p class="note" id="wlnote" role="status">We'll email you when your city opens. No spam.</p>
+      <p class="note" id="wlnote" role="status">We'll email you the second it opens. No spam.</p>
     </div>
-    <div class="sign" aria-hidden="true">
-      <svg viewBox="0 0 400 400">
-        <polygon class="ring" points="121,8 279,8 392,121 392,279 279,392 121,392 8,279 8,121"/>
-        <polygon class="face" points="129,28 271,28 372,129 372,271 271,372 129,372 28,271 28,129"/>
-        <text x="200" y="182" text-anchor="middle" font-size="66">NEXT</text>
-        <text x="200" y="252" text-anchor="middle" font-size="66">STOP</text>
-      </svg>
-    </div>
+    <div class="mark"><img src="icons/icon-512.png" alt="Next Stop" width="512" height="512"></div>
   </section>
 </div>
 
@@ -111,11 +114,27 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color
     <h2>Stop scrolling for something to do.</h2>
     <div class="steps">
       <div><b>Tell it your vibe</b><p>Your budget, who you're with, how far you'll drive. Three quick questions.</p></div>
-      <div><b>Get a real plan</b><p>Spin for an idea, open the Mystery Stop, or grab the Weekend Drop every Friday at 4.</p></div>
+      <div><b>Get a real plan</b><p>Every idea comes with where to go, when, what it costs and what to bring. No more group-chat back and forth.</p></div>
       <div><b>Bring people</b><p>See which friends are going, start a group, and settle it in the group chat.</p></div>
     </div>
   </div>
 </section>
+
+<div class="wrap">
+  <section class="change">
+    <h2>What changes when you always have a next stop.</h2>
+    <p class="intro">Most weekends don't fail because there's nothing to do. They fail because nobody knows what's going on, and making plans is a chore. Next Stop fixes both.</p>
+    <div class="rows">
+      <div><b>"There's nothing to do here" stops being true.</b><p>Real events pulled every few hours from city calendars, venues and local businesses, sorted by what you're into and how close they are.</p></div>
+      <div><b>Your weekends stop blurring together.</b><p>Spin for an idea you'd never think of, open a Mystery Stop when you can't decide, and get the Weekend Drop every Friday at 4.</p></div>
+      <div><b>Meeting people gets easier.</b><p>Join groups for things you actually like, plan it in the group chat, and see which friends are already going.</p></div>
+      <div><b>You end up knowing your city better than anyone.</b><p>Stamp your City Passport, run Next Stop Hunts around town, and rate the spots worth going back to.</p></div>
+    </div>
+    <div class="inside" aria-label="What's inside">
+      <span>Events near you</span><span>Spin &amp; Mystery Stop</span><span>Weekend Drop</span><span>Groups &amp; chat</span><span>Friends going</span><span>Next Stop Hunts</span><span>Local deals</span><span>Reminders</span><span>Ratings</span>
+    </div>
+  </section>
+</div>
 
 <div class="wrap">
   <section class="biz" id="business">
