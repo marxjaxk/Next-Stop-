@@ -1368,6 +1368,30 @@ select public.t_fails($$select public.admin_pages_recheck()$$, 'only admins ask 
 select public.t_as('D'); select public.t_ok(json_typeof(public.admin_page_checks())='array' and public.admin_pages_recheck()>=0, 'admins see page notes');
 reset role;
 
+-- 8zf. real pages have scripts, styles and other data all through them
+select public.t_ok((select o_start = timestamptz '2026-12-31 17:00-06' and o_end = timestamptz '2026-12-31 21:00-06' from public.ns_page_read(
+  '<html><head><script>var a=1;</script><style>x{}</style><script type="application/ld+json">{"@type":"WebSite","name":"X"}</script>'||
+  '<script type="application/ld+json" class="yoast">{"@graph":[{"@type":"Event","name":"New Year&#8217;s Eve Party","startDate":"2026-12-31T00:00:00-06:00","endDate":"2026-12-31T23:59:59-06:00"}]}</script></head>'||
+  '<body><noscript>a</noscript><span class="current">New Year&#8217;s Eve Party</span><h1 class="t" >
+	New Year&#8217;s Eve Party</h1> <div>December 31</div> <a>Buy Tickets</a><script>b()</script><h3>Thursday, December 31 from 5pm–9pm</h3><p>Face painting</p><p>Countdown and Balloon Drop at 8pm</p><style>y{}</style>'||
+  '<h4> Today''s Hours </h4>10am – 8pm<noscript>b</noscript><script>c()</script></body></html>', date '2026-12-31', 'New Year’s Eve Party')), 'a page with scripts before, between and after still reads 5 to 9 PM');
+select public.t_ok((select o_start = timestamptz '2026-12-31 19:30-06' from public.ns_page_read(
+  '<script>1</script><script type="application/ld+json">{"@type":"WebSite"}</script><script type="application/ld+json">{"@type":"Event","name":"Two Block Show","startDate":"2026-12-31T19:30:00-06:00"}</script><p>x</p><script>2</script>', date '2026-12-31', 'Two Block Show')), 'event data is found in the second of several data blocks');
+select public.t_ok((select bool_and(r.o_start is null and r.o_status is null) from unnest(array[
+  '<h1>Hidden Show</h1><!-- <script type="application/ld+json">{"@type":"Event","name":"Hidden Show","startDate":"2026-12-31T15:00:00-06:00","eventStatus":"https://schema.org/EventCancelled"}</script> --><p>x</p>',
+  '<h1>Hidden Show</h1><!-- <p>December 31, 3pm</p> --><p>December 31. Time to be announced.</p>',
+  '<h1>Hidden Show</h1><p><s>December 31, 3pm</s> Time to be announced</p>',
+  '<h1>Hidden Show</h1><template><h3>December 31 at 1pm</h3></template><p>x</p>',
+  '<script type="application/ld+json">[{"@type":"Event","name":"Hidden Show","startDate":"2026-12-31T14:00:00-06:00","eventStatus":"https://schema.org/EventCancelled"},{"@type":"Event","name":"Hidden Show","startDate":"2026-12-31","eventStatus":"https://schema.org/EventScheduled"}]</script>'
+ ]) h, public.ns_page_read(h, date '2026-12-31', 'Hidden Show') r), 'hidden or crossed-out text, and a cancelled showing''s time, are not used');
+do $t$ declare t0 timestamptz := clock_timestamp(); begin
+  perform public.ns_page_read(repeat('<script>var a="<b>";</script><p>words <b>x</b></p><style>q{}</style>', 20000), date '2026-12-31', 'Big Page');
+  perform public.ns_page_read(repeat('<script ', 100000), date '2026-12-31', 'Big Page');
+  perform public.ns_page_read(repeat('<script>', 100000), date '2026-12-31', 'Big Page');
+  raise notice 'big pages: %', clock_timestamp()-t0;
+  perform public.t_ok(clock_timestamp()-t0 < interval '20 seconds', 'big or broken pages do not hang the reader');
+end $t$;
+
 -- 9. delete my account: groups pass to a member (or go away), my data is gone, others' isn't
 reset role;
 select public.t_ok((select count(*) from public.groups where leader='00000000-0000-0000-0000-00000000000a')>0, 'A leads a group before deleting');
